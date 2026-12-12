@@ -323,3 +323,49 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
 - **What we learned:** test the order of events, not just the end state. The P-key bug only showed up when the key came while the map was still flying.
 - **Not changed:** the hourly weather chart (not on the list). Presentation mode is meant for the 1920×1080 recording; on a small laptop window it leaves the map narrow.
 - **Team Leader support:** 
+
+### 2026-12-12 — Dashboard redesign: "Ember Ops" (visual and layout only)
+- **Who:** Ansh (wrote the Ember Ops spec in CLAUDE.md and picked the 4 reference images in `design/inspiration/`), with Claude Code (rebuilt the UI in `dashboard/index.html`, checked it and drafted this entry; see AI_DISCLOSURE.md)
+- **Rollback point:** the previous dashboard is tagged `dashboard-v1` (commit 397b12a). The spec and reference images were committed separately in 556e5ca.
+- **What we did:**
+  - **Map as the hero.** The map now fills the whole screen. Every panel floats over it with a 16 px inset:
+    - top bar
+    - 4 KPI tiles
+    - ranked list on the left
+    - scar detail on the right
+    - square map controls
+    - legend card
+    - timeline
+  - **New style.** Dark, mostly opaque panels with a 12 px radius; one orange "ember" accent; big light numerals (Inter Tight); IDs and timestamps in JetBrains Mono; hatched bars.
+  - **KPI tiles.** Scars monitored, Send crew today, Recheck, VIIRS detections · 24H. Each is counted from `dashboard/data/` for the selected day and counts up once.
+  - **Ranked list rows.** Each row has the ID, a status chip, a C+0 … C+30 progress line with today's dot, the rank and score, and a small meta line. An ember line marks "TOP 5 · CREW CAPACITY".
+  - **Detail panel:**
+    - the score with its 10th–90th percentile band as a hatched bar
+    - a 2×2 weather grid (gust, min RH, wind-from dial, VIIRS)
+    - the top-3 "why" reasons with bars
+    - the recolored daily chart
+  - **Timeline.**
+    - Daily mode shows a density waveform of Send-crew and Recheck scars per day.
+    - Replay shows per-day ticks.
+    - Both have a NOW marker and orange pins for CONTAINED, SANTA ANA ONSET and PALISADES IGNITION.
+  - **Callout card.** It now has an L-shaped orange corner and an alert icon, and it also appears on the selected scar in daily mode.
+- **Kept exactly as before:**
+  - data loading, the daily rule, replay logic, the P key and the safety-strip text
+  - Apart from two layout lines, the logic functions match `dashboard-v1` byte for byte: P now also re-measures the open map area, and daily mode fits California into the space between the panels.
+  - `diff -w` shows the safety text is identical.
+  - No new numbers; everything shown comes from `dashboard/data/`.
+- **Things to know when presenting:**
+  - The wind-from dial shows a real direction only for Lachman, because hourly wind direction is only stored for the case study (taken at the hour of the peak gust in the next 72 h). Other scars say "NO HOURLY DIRECTION" rather than guess.
+  - "VIIRS DETECTIONS · 24H" means S-NPP detections on that Pacific-time day. In replay that's the replay area; in daily mode it's the listed scars + 375 m.
+- **Checked:**
+  - Headless screenshots at 1920×1080 and 1440×900 for replay Jan 5, 6 and 7, daily mode (with and without a selected scar) and presentation mode.
+  - Real Chrome: load, replay stepping, P on and off, switching modes, stepping in daily mode, selecting a scar, and the layer and basemap buttons.
+  - No console errors anywhere. `node --check` passes.
+  - Every safety line is visible at both target sizes.
+- **What broke and how we fixed it:**
+  - At 1440×900 the KPI tiles shrank, so their labels wrapped and captions were cut off. Fixed with a set tile width, single-line labels and shorter captions.
+  - The detail header ("NEAREST SCAR") overflowed at 1440. It now wraps.
+  - On Jan 7 at 1440 the callout line "VIIRS 0 BEFORE IGNITION · 3 AFTER" ran under the right panel. It now has its own line.
+  - In a window smaller than 1440 wide, the safety strip was cut off on the right, which hid "NO PERSONAL DATA · PUBLIC DATA ONLY". Below 1420 px it now wraps to two lines, and the timeline moves up to make room.
+- **What we learned:** a floating layout has no fixed map area, so anything placed "on the map" has to measure which space is still open. That includes the replay framing, California's fit and the callout's corner. Hard-coded offsets broke as soon as the screen size changed.
+- **Team Leader support:** 
