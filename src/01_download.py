@@ -98,7 +98,7 @@ def main():
     print("[01_download] Raw data status:")
     frap = check("FRAP fire perimeters", sorted(cfg.RAW_FRAP.glob("California_Historic_Fire_Perimeters_*.gpkg")))
     check("USFS RDS-2025-0011", sorted(cfg.RAW_USFS.glob("Data/*.gdb")))
-    firms = check("FIRMS VIIRS CSVs (emailed archive)", sorted(cfg.RAW_FIRMS.glob("*.csv")))
+    firms = check("FIRMS VIIRS archive (emailed zips)", sorted(cfg.RAW_FIRMS.glob("DL_FIRE_*.zip")))
     wfigs = download_wfigs()
     if not firms:
         print("\n  FIRMS not here yet: steps 03 and 05+ will wait. Steps 02 and 04 can run.")

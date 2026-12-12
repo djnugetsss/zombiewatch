@@ -11,6 +11,12 @@ What it does, in plain English:
   Every answer is saved to data/raw/weather/<fire_id>.csv, so running the
   script again only downloads fires it hasn't seen yet.
 
+  Second job, for the dashboard's daily rule: for every scar whose 30-day
+  list period touches 2022-2025 (validation and test years), it also gets
+  hourly gusts and humidity for days C .. C+32 (data/raw/weather_window/).
+  That covers the "next 72 hours" forecast for every day the scar is on the
+  daily list (C+0 .. C+30).
+
   Honest limits: Open-Meteo's historical data comes from weather models
   (reanalysis) on a grid several km wide, so it smooths out local gusts.
   Palisades on Jan 7-9, 2025 shows a max gust of about 45 mph, while gusts
@@ -18,50 +24,28 @@ What it does, in plain English:
   in for the *forecast* a crew would have had on the containment day.
 
 Input:  data/processed/labels.csv, data/processed/fires.geojson
-Output: data/raw/weather/<fire_id>.csv (hourly cache)
+Output: data/raw/weather/<fire_id>.csv (hourly cache, 72 h after containment)
+        data/raw/weather_window/<fire_id>.csv (hourly cache, days C .. C+32)
         data/processed/weather_72h.csv (fire_id, max_gust_mph, min_rh_pct)
 Prints: how many fires were downloaded vs already cached, and any failures.
 Owner: Model lead.
 """
 
 import sys
-import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import geopandas as gpd
 import pandas as pd
-import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config as cfg  # noqa: E402
+from shared import fetch_open_meteo  # noqa: E402
 
 OUT = cfg.PROCESSED / "weather_72h.csv"
 HOURLY = ["wind_gusts_10m", "wind_speed_10m", "wind_direction_10m", "relative_humidity_2m"]
-
-
-def fetch(fire_id, lat, lon, start, end):
-    params = {"latitude": round(lat, 4), "longitude": round(lon, 4),
-              "start_date": start, "end_date": end, "hourly": ",".join(HOURLY),
-              "wind_speed_unit": "mph", "timezone": cfg.LOCAL_TZ}
-    for attempt in range(6):
-        try:
-            r = requests.get(cfg.OPEN_METEO_URL, params=params, timeout=60)
-            if r.status_code == 429:          # too many requests: wait and retry
-                time.sleep(60)
-                continue
-            r.raise_for_status()
-            h = r.json()["hourly"]
-            df = pd.DataFrame({"time": h["time"], **{v: h[v] for v in HOURLY}})
-            tmp = cfg.RAW_WEATHER / f"{fire_id}.csv.tmp"
-            df.to_csv(tmp, index=False)
-            tmp.rename(cfg.RAW_WEATHER / f"{fire_id}.csv")   # never leave a half-written file
-            time.sleep(cfg.OPEN_METEO_PAUSE_S)
-            return True
-        except (requests.RequestException, KeyError, ValueError) as e:
-            print(f"    {fire_id}: retry {attempt + 1} after {e}")
-            time.sleep(5 * (attempt + 1))
-    return False
+WINDOW_HOURLY = ["wind_gusts_10m", "relative_humidity_2m"]
+WINDOW_DAYS = cfg.MONITOR_LAST_DAY + cfg.HORIZON_HOURS // 24   # C .. C+32 = 33 days
 
 
 def main():
@@ -81,7 +65,8 @@ def main():
     def job(fid):
         c = pd.Timestamp(cont[fid])
         end = (c + pd.Timedelta(hours=cfg.WEATHER_HOURS) - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
-        return fid, fetch(fid, centers[fid].y, centers[fid].x, c.strftime("%Y-%m-%d"), end)
+        return fid, fetch_open_meteo(cfg.RAW_WEATHER / f"{fid}.csv", centers[fid].y, centers[fid].x,
+                                     c.strftime("%Y-%m-%d"), end, HOURLY)
 
     failed = []
     with ThreadPoolExecutor(max_workers=cfg.OPEN_METEO_WORKERS) as pool:
@@ -105,8 +90,39 @@ def main():
     print(f"  max gust (mph): median {out['max_gust_mph'].median():.1f}, "
           f"over {cfg.BASELINE2_GUST_MPH} mph: {(out['max_gust_mph'] > cfg.BASELINE2_GUST_MPH).sum():,}")
     print(f"  min RH (%): median {out['min_rh_pct'].median():.0f}")
+    failed += window_weather(labels, centers)
     if failed:
-        sys.exit(f"{len(failed)} fires failed to download; run again to retry them.")
+        sys.exit(f"{len(failed)} downloads failed; run again to retry them.")
+
+
+def window_weather(labels, centers):
+    """Hourly gusts + humidity for days C .. C+32, for scars on the daily list in 2022-2025."""
+    cont = pd.to_datetime(labels.set_index("fire_id")["cont_date"], utc=True).dt.tz_convert(None).dt.normalize()
+    first = pd.Timestamp(f"{min(cfg.VAL_YEARS)}-01-01")
+    ids = cont[cont + pd.Timedelta(days=cfg.MONITOR_LAST_DAY) >= first].index.tolist()
+    cfg.RAW_WEATHER_WINDOW.mkdir(parents=True, exist_ok=True)
+
+    def cached(f):
+        p = cfg.RAW_WEATHER_WINDOW / f"{f}.csv"
+        return p.exists() and len(pd.read_csv(p)) == WINDOW_DAYS * 24
+    todo = [f for f in ids if not cached(f)]
+    print(f"\n  daily-rule weather (days C..C+{WINDOW_DAYS - 1}): {len(ids):,} scars, "
+          f"{len(ids) - len(todo):,} cached, {len(todo):,} to download")
+
+    def job(fid):
+        c = cont[fid]
+        end = (c + pd.Timedelta(days=WINDOW_DAYS - 1)).strftime("%Y-%m-%d")
+        return fid, fetch_open_meteo(cfg.RAW_WEATHER_WINDOW / f"{fid}.csv", centers[fid].y, centers[fid].x,
+                                     c.strftime("%Y-%m-%d"), end, WINDOW_HOURLY)
+    failed = []
+    with ThreadPoolExecutor(max_workers=cfg.OPEN_METEO_WORKERS) as pool:
+        for i, (fid, ok) in enumerate(pool.map(job, todo), 1):
+            if not ok:
+                failed.append(fid)
+            if i % 250 == 0:
+                print(f"  {i:,} / {len(todo):,}", flush=True)
+    print(f"  daily-rule weather: {len(ids) - len(failed):,} scars ready, {len(failed)} failed")
+    return failed
 
 
 if __name__ == "__main__":

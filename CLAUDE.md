@@ -55,7 +55,7 @@ zombiewatch/
 | Fire points of origin 2014– | NIFC WFIGS Wildland Fire Incident Locations (ArcGIS FeatureServer, joined to FRAP on IRWIN ID) | Where each new fire started, for the primary label |
 | Containment success/failure labels 2017–2024 | USFS Research Data Archive RDS-2025-0011 (fireline QA/QC dataset) | Cross-check our reignition labels |
 | Hourly weather (wind speed, gusts, relative humidity) | Open-Meteo Historical Weather API (free, no key) | Wind/humidity risk features |
-| Lachman/Palisades case | News reporting + federal indictment details (Skull Rock / Temescal Ridge Trail area, Jan 1–7 2025) | Case-study replay |
+| Lachman/Palisades case | NIFC WFIGS record 2025-CALFD-000042 (origin point, discovery 00:17 PT, containment 04:46 PT on Jan 1 2025), cross-checked with news reporting (Skull Rock / Temescal Ridge Trail area, ~8 acres) | Case-study replay (`src/08_lachman_replay.py`) |
 
 Notes:
 - **FRAP file checked (Dec 11):** `data/raw/frap/California_Historic_Fire_Perimeters_*.gpkg`, layer `California_Fire_Perimeters__all_`. Covers 1878–2025 (5,463 fires since 2012; 521 in 2025, including PALISADES 2025-01-07→2025-01-31 and EATON). Fields: YEAR_, FIRE_NAME, ALARM_DATE, CONT_DATE (dates are day-level, `T00:00:00Z`), GIS_ACRES, CAUSE, AGENCY, IRWINID. 50 fires since 2012 have no CONT_DATE, so drop them. Many small fires have CONT_DATE = ALARM_DATE.
@@ -65,7 +65,8 @@ Notes:
 - **FIRMS requests submitted Dec 11** (S-NPP, NOAA-20, NOAA-21; United States; 2012-01-20→2025-12-31). Clip to California in code. **Use S-NPP as the primary source for all years so coverage is the same every year. Use NOAA-20/21 only as a separate sensitivity check, never mixed into training.**
 - **WFIGS Incident Locations checked (Dec 12):** downloaded once by `src/01_download.py` to `data/raw/wfigs/` (112,210 California incidents, 2014+, because IRWIN started in 2014). Real field names: `IrwinID` (with braces), `FireDiscoveryDateTime` (UTC), `InitialLatitude`/`InitialLongitude`, `POOState` (`US-CA`), `IncidentTypeCategory` (WF/RX/CX). **We use the record's point geometry as the origin, not `InitialLatitude`/`InitialLongitude`.** The Initial fields are empty for 11,636 incidents. Where they exist, they're within 1 km of the fire's own FRAP outline only 43% of the time, versus 78% for the point geometry. FRAP fires have no IRWIN ID in 2012–2013, and only ~55–70% have a usable origin in 2014–2019, versus ~90% in 2022–2025.
 - FIRMS archive requests go out by email and can take hours, so **request first**.
-- Lachman (~8 acres) may be missing from FRAP because of size thresholds. If so, draw its perimeter by hand from the reported location and document that choice.
+- **FIRMS archive arrived (Dec 12):** three zips in `data/raw/firms/` (`DL_FIRE_SV-C2_*` S-NPP 2012-01-20→2025-12-30, `J1V-C2` NOAA-20 2018-04-01→, `J2V-C2` NOAA-21 2023-03-01→), read straight from the zip by `src/03_join_detections.py`. Columns: latitude, longitude, acq_date + acq_time (UTC, HHMM), confidence (l/n/h), frp, daynight, type (0 = vegetation). We drop confidence `l` and type ≠ 0. Clip = California bounding box, then the 375 m perimeter join (no state-boundary file yet). S-NPP in the CA box: 935,159 kept points. Only **173 of 3,891 fires (4%)** have any S-NPP detection on C+1…C+30.
+- **Lachman outline (done Dec 12):** not in FRAP, but it *is* in WFIGS as `2025-CALFD-000042` (unnamed there; matched by time, place and containment time to news reports). The hand-drawn outline is a plain 8-acre circle (radius ~102 m) around that WFIGS point, labeled "schematic" everywhere, because the real burn shape isn't public. The point is 0.16 km from the Skull Rock trailhead (Hikespeak coordinates, cross-check only).
 
 ## Key definitions (don't change without logging why)
 - **Containment date (C):** from the perimeter dataset.
@@ -88,17 +89,18 @@ Notes:
 - max wind gust and min relative humidity over the 72 h after containment (local days C … C+2), Open-Meteo hourly at the perimeter centroid (`src/05_weather.py`). Historical weather stands in for the forecast a crew would have had.
 
 ## Features (v2, after FIRMS arrives)
-- days since containment; count and max FRP of post-containment detections so far
-- next-72h mean wind speed; Santa Ana flag (offshore 0–90° with gusts > 40 mph)
+- **Built Dec 12 (`06`, used in `07` as "model v2", evaluation only):** `firms_n_30d` and `firms_maxfrp_30d`: count and max FRP of S-NPP detections in the scar (+375 m) on local days C+1…C+30; the model uses log(1 + x). **Not known on containment day, and they count the new fire's own heat when it starts in or next to the scar**, so `07` always reports a leakage check (each reignition re-scored with only detections from before its new fire) and a NOAA-20/21 swap. The daily rule, dashboard ranking and Lachman keep the v1 score.
+- Still to do: the same counts "so far" (C+1 … D−1) as a daily feature for a fire-day model; days since containment; next-72h mean wind speed; Santa Ana flag (offshore 0–90° with gusts > 40 mph)
 
 ## Modeling
 - **Baseline 1 (status quo):** "contained = safe" (always predicts 0). This shows what's being missed.
-- **Baseline 2 (simple rule):** any post-containment detection + gust > 35 mph → risk. Needs FIRMS. Until then we report **Baseline 2a (wind only):** max gust > 35 mph in the 72 h after containment → risk.
+- **Baseline 2 (simple rule):** any post-containment detection (C+1…C+30) + gust > 35 mph → risk. Built Dec 12, reported with model v2 (same leakage caveat). **Baseline 2a (wind only):** max gust > 35 mph in the 72 h after containment → risk.
 - **Model (decided Dec 12):** **logistic regression is the primary model** (standardized features, balanced class weights), because it's simple to explain and holds up with few positives. **XGBoost** (shallow, class-weighted) is reported only as a comparison.
-- **Alert rule:** flag the top 10% of fires by score as Recheck or Send crew; Send crew = top 3%. Thresholds are set on the 2022 validation scores, never on test.
+- **Scoring the score (unchanged):** at containment, flag the top 10% of fires by score (top 3% = high). Cutoffs set on 2022 validation scores, never on test. This gives the main headline.
+- **Daily rule (the dashboard's statuses, decided Dec 12):** every day D, each scar from its containment day C through C+30 is on one statewide list ranked by risk score. **SEND CREW** = in the day's top N (N = 5) **and** red-flag weather in the next 72 h (max gust > 40 mph **or** min RH < 15%, Open-Meteo hourly at the scar). **RECHECK** = top N without red flag. **LOWER RISK** = not in the top N (still verify). N = 5 is an assumed statewide daily recheck capacity, fixed before any daily-rule numbers were computed; N = 3 and 10 are always reported. "Red flag" is our own simple rule, not the NWS official criteria. A reignition counts as caught only if the scar was at SEND CREW on a day **before** the new fire's start date. Compared against "top N alone", "red flag alone" and 500 random shufflings of the ranking. Computed in `07`, saved to `results/daily_status.csv` and `metrics.json["daily_rule"]`.
 - **Split:** by time. **Train 2014–2021** (2012–2013 dropped: no IRWIN ids, so their labels are incomplete), validate 2022, test 2023–2025. Never shuffle across years.
 - **Metrics (v1, per fire):** recall (caught X of Y), precision, false alarms per 100 fires, PR-AUC, median lead time (days from containment to the new fire, for the ones we caught), with 95% Wilson intervals and confusion matrices. Reported for the 2 km label and the 1 km sensitivity label.
-- **Case study:** run the model as of Jan 2–6, 2025 on the Lachman scar using the actual Santa Ana forecast. Report honestly whether satellites saw anything. If not, show how much the wind-only component would have flagged it.
+- **Case study (`08`):** score Lachman at containment with the trained model (same 9 features, same 200-refit band), then apply the daily rule each morning Jan 1–7, 2025, ranking Lachman against every scar on that day's statewide list. Weather = Open-Meteo hourly (reanalysis standing in for the forecast). Timeline events come from data: CONTAINED (WFIGS), SANTA ANA ONSET (first hour at the scar with wind from 0–90° and gusts > 40 mph), PALISADES IGNITION (earliest WFIGS discovery of the Palisades Fire). Satellite check (FIRMS, S-NPP primary, NOAA-20/21 separately): detections inside the schematic outline + 375 m while burning, between containment and the Palisades ignition, and after; reported as found.
 
 ## Dashboard design: "operations center," not vibecoded
 Look and feel: a serious, official intelligence/operations console, the kind a fire agency command center would run. Think Palantir-style or "god's eye view" mission software. The dashboard is our own original design: no Palantir name, logo, or copied UI.
@@ -127,7 +129,8 @@ Look and feel: a serious, official intelligence/operations console, the kind a f
 
 ## Coding conventions
 - Scripts are numbered and idempotent: `src/01_download.py`, `src/02_clean_perimeters.py`, …
-- `src/09_export_dashboard.py` writes the dashboard layers (`dashboard/data/scars.geojson`, `detections.geojson`); `08` writes only the Lachman replay layer.
+- `src/09_export_dashboard.py` writes the dashboard layers (`dashboard/data/scars.geojson`, `detections.geojson` (S-NPP only: scar detections C+0…C+30 and the Jan 1–8 2025 replay box), `meta.json`); `08` writes only the Lachman replay layer (`dashboard/data/lachman_replay.geojson`).
+- Helpers used by more than one step (Open-Meteo download, the daily rule, scoring, plain-English reasons) live in `src/shared.py`, so 07, 08 and 09 can't drift apart.
 - Every threshold and definition lives in `src/config.py`. Never hardcode them in scripts.
 - Each script prints a short summary and writes to `data/processed/` or `results/`.
 - Put a docstring at the top of each script explaining what it does in plain English, so teammates can explain it to judges.

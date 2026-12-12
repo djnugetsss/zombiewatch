@@ -1,13 +1,92 @@
 {
-  "generated_utc": "2026-12-12T09:56:30+00:00",
-  "mode": "EVAL \u00b7 2023\u201325 TEST FIRES \u00b7 SCORED AT CONTAINMENT",
-  "counts": {
-    "LOWER RISK": 747,
-    "SEND CREW": 115,
-    "RECHECK": 93
-  },
+  "generated_utc": "2026-12-12T22:38:48+00:00",
+  "mode": "DAILY LIST \u00b7 TOP 5 \u00d7 RED FLAG \u00b7 2023\u201325 EVAL",
+  "period": [
+    "2023-01-01",
+    "2025-12-31"
+  ],
   "scars": 955,
-  "test_result": {
+  "rule": {
+    "top_n": 5,
+    "red_flag_gust_mph_over": 40,
+    "red_flag_rh_pct_under": 15,
+    "forecast_hours": 72,
+    "list_days": "C+0 .. C+30",
+    "caught_means": "marked SEND CREW on a day before the new fire's start date",
+    "n_chosen": "before any daily-rule numbers were computed (assumed crew capacity)"
+  },
+  "daily_result": {
+    "send_crew": {
+      "fires": 955,
+      "positives": 20,
+      "fires_flagged": 201,
+      "caught": 6,
+      "missed": 14,
+      "recall": 0.3,
+      "recall_95ci": [
+        0.145,
+        0.519
+      ],
+      "precision": 0.03,
+      "precision_95ci": [
+        0.014,
+        0.064
+      ],
+      "false_alarms_per_100_fires": 20.4,
+      "median_lead_days": 21.0
+    },
+    "top_n_alone": {
+      "fires": 955,
+      "positives": 20,
+      "fires_flagged": 261,
+      "caught": 6,
+      "missed": 14,
+      "recall": 0.3,
+      "recall_95ci": [
+        0.145,
+        0.519
+      ],
+      "precision": 0.023,
+      "precision_95ci": [
+        0.011,
+        0.049
+      ],
+      "false_alarms_per_100_fires": 26.7,
+      "median_lead_days": null
+    },
+    "red_flag_alone": {
+      "fires": 955,
+      "positives": 20,
+      "fires_flagged": 866,
+      "caught": 19,
+      "missed": 1,
+      "recall": 0.95,
+      "recall_95ci": [
+        0.764,
+        0.991
+      ],
+      "precision": 0.022,
+      "precision_95ci": [
+        0.014,
+        0.034
+      ],
+      "false_alarms_per_100_fires": 88.7,
+      "median_lead_days": null
+    },
+    "per_day": {
+      "mean": 1.98,
+      "max": 5,
+      "days_with_any": 725,
+      "days": 1096
+    },
+    "random_ranking": {
+      "runs": 500,
+      "expected_caught": 2.94,
+      "p_value_random_catches_at_least_as_many": 0.034
+    }
+  },
+  "daily_headline": "Under the daily rule (top 5 scars statewide AND red-flag weather in the next 72 h), ZombieWatch would have sent a crew to 6 of 20 2023\u20132025 scars before their new fire started (recall 30%, 95% CI 14%\u201352%), with on average 2.0 Send-crew scars a day statewide; shuffling the ranking at random catches about 2.9.",
+  "containment_result": {
     "caught": 9,
     "positives": 20,
     "flagged": 208,
@@ -19,19 +98,12 @@
     "precision": 0.043,
     "false_alarms_per_100_fires": 20.8
   },
-  "headline": "On 955 California fires contained in 2023\u20132025 that it never saw, ZombieWatch's logistic regression flagged 208 scars (22%) and caught 9 of 20 reignitions (recall 45%, 95% CI 26%\u201366%), a median of 17 days before the new fire started, versus 0 of 20 for \"contained = safe\" and about 4.4 expected by flagging the same number of scars at random.",
-  "alert_rule": {
-    "flag_top_pct": 10,
-    "send_crew_top_pct": 3,
-    "cutoffs_lr": {
-      "flag": 0.6894321230109801,
-      "send_crew": 0.7496920940536632
-    },
-    "cutoffs_xgb": {
-      "flag": 0.5303699970245361,
-      "send_crew": 0.6855689883232117
-    },
-    "set_on": "validation (2022)"
+  "headline": "On 955 California fires contained in 2023\u20132025 that it never saw, ZombieWatch's logistic regression flagged 208 scars (22%) and caught 9 of 20 reignitions (recall 45%, 95% CI 26%\u201366%), a median of 17 days before the new fire started, versus 0 of 20 for \"contained = safe\" and about 4.4 expected by flagging the same number of scars at random. Adding NASA FIRMS satellite detections from the 30 days after containment (model v2, evaluation only) caught 12 of 20 instead of 9 (precision 4% \u2192 5%), but 2 of those catches came from the new fire's own heat: counting only detections from before each new fire started, v2 catches 10 (precision 4%). Only 1 of the 20 test reignitions showed any satellite heat in the scar before its new fire.",
+  "firms": {
+    "archive_last_day": "2025-12-30",
+    "scar_points": 403,
+    "replay_points": 802,
+    "v2_headline": "Adding NASA FIRMS satellite detections from the 30 days after containment (model v2, evaluation only) caught 12 of 20 instead of 9 (precision 4% \u2192 5%), but 2 of those catches came from the new fire's own heat: counting only detections from before each new fire started, v2 catches 10 (precision 4%). Only 1 of the 20 test reignitions showed any satellite heat in the scar before its new fire."
   },
   "sources": [
     {
@@ -43,12 +115,12 @@
       "freshness": "2026-12-12"
     },
     {
-      "name": "Open-Meteo historical weather",
-      "freshness": "hourly, 72 h after containment"
+      "name": "Open-Meteo historical weather (ERA5)",
+      "freshness": "hourly, stands in for the 72 h forecast"
     },
     {
-      "name": "NASA FIRMS VIIRS 375 m",
-      "freshness": "ARCHIVE PENDING"
+      "name": "NASA FIRMS VIIRS 375 m (S-NPP)",
+      "freshness": "archive through 2025-12-30"
     }
   ]
 }

@@ -1,0 +1,142 @@
+{
+  "filters": {
+    "box": {
+      "lat_min": 32.5,
+      "lat_max": 42.1,
+      "lon_min": -124.5,
+      "lon_max": -114.1
+    },
+    "drop_confidence": "l",
+    "keep_type": 0,
+    "buffer_m": 375,
+    "window": "alarm date .. C+30 (local days)"
+  },
+  "primary": "SV-C2",
+  "sensitivity_only": [
+    "J1V-C2",
+    "J2V-C2"
+  ],
+  "sensors": {
+    "SV-C2": {
+      "in_file": 7150394,
+      "in_ca_box": 1080478,
+      "low_confidence": 49912,
+      "not_vegetation": 95407,
+      "kept": 935159,
+      "first_day": "2012-01-20",
+      "last_day": "2025-12-30",
+      "pairs_alarm_to_c30": 721072,
+      "fires_with_any": 1859,
+      "pairs_c1_to_c30": 9874,
+      "fires_with_post_containment": 173,
+      "share_of_fires_with_post_containment": 0.044,
+      "fires_with_post_containment_by_year": {
+        "2012": 15,
+        "2013": 6,
+        "2014": 14,
+        "2015": 17,
+        "2016": 13,
+        "2017": 25,
+        "2018": 16,
+        "2019": 5,
+        "2020": 13,
+        "2021": 10,
+        "2022": 9,
+        "2023": 9,
+        "2024": 14,
+        "2025": 7
+      },
+      "fires_by_year": {
+        "2012": 252,
+        "2013": 214,
+        "2014": 146,
+        "2015": 228,
+        "2016": 264,
+        "2017": 449,
+        "2018": 275,
+        "2019": 258,
+        "2020": 354,
+        "2021": 267,
+        "2022": 227,
+        "2023": 200,
+        "2024": 392,
+        "2025": 365
+      }
+    },
+    "J1V-C2": {
+      "in_file": 4206744,
+      "in_ca_box": 743871,
+      "low_confidence": 34206,
+      "not_vegetation": 59017,
+      "kept": 650648,
+      "first_day": "2018-04-01",
+      "last_day": "2025-12-30",
+      "pairs_alarm_to_c30": 525922,
+      "fires_with_any": 1059,
+      "pairs_c1_to_c30": 723,
+      "fires_with_post_containment": 86,
+      "share_of_fires_with_post_containment": 0.022,
+      "fires_with_post_containment_by_year": {
+        "2018": 12,
+        "2019": 4,
+        "2020": 20,
+        "2021": 10,
+        "2022": 5,
+        "2023": 9,
+        "2024": 18,
+        "2025": 8
+      },
+      "fires_by_year": {
+        "2012": 252,
+        "2013": 214,
+        "2014": 146,
+        "2015": 228,
+        "2016": 264,
+        "2017": 449,
+        "2018": 275,
+        "2019": 258,
+        "2020": 354,
+        "2021": 267,
+        "2022": 227,
+        "2023": 200,
+        "2024": 392,
+        "2025": 365
+      }
+    },
+    "J2V-C2": {
+      "in_file": 1325249,
+      "in_ca_box": 128634,
+      "low_confidence": 7036,
+      "not_vegetation": 20384,
+      "kept": 101214,
+      "first_day": "2023-03-01",
+      "last_day": "2025-12-31",
+      "pairs_alarm_to_c30": 63314,
+      "fires_with_any": 411,
+      "pairs_c1_to_c30": 178,
+      "fires_with_post_containment": 30,
+      "share_of_fires_with_post_containment": 0.008,
+      "fires_with_post_containment_by_year": {
+        "2023": 8,
+        "2024": 14,
+        "2025": 8
+      },
+      "fires_by_year": {
+        "2012": 252,
+        "2013": 214,
+        "2014": 146,
+        "2015": 228,
+        "2016": 264,
+        "2017": 449,
+        "2018": 275,
+        "2019": 258,
+        "2020": 354,
+        "2021": 267,
+        "2022": 227,
+        "2023": 200,
+        "2024": 392,
+        "2025": 365
+      }
+    }
+  }
+}

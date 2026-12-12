@@ -425,5 +425,1038 @@
       "odds_ratio_per_sd": 0.6
     }
   },
-  "headline": "On 955 California fires contained in 2023\u20132025 that it never saw, ZombieWatch's logistic regression flagged 208 scars (22%) and caught 9 of 20 reignitions (recall 45%, 95% CI 26%\u201366%), a median of 17 days before the new fire started, versus 0 of 20 for \"contained = safe\" and about 4.4 expected by flagging the same number of scars at random."
+  "headline": "On 955 California fires contained in 2023\u20132025 that it never saw, ZombieWatch's logistic regression flagged 208 scars (22%) and caught 9 of 20 reignitions (recall 45%, 95% CI 26%\u201366%), a median of 17 days before the new fire started, versus 0 of 20 for \"contained = safe\" and about 4.4 expected by flagging the same number of scars at random. Adding NASA FIRMS satellite detections from the 30 days after containment (model v2, evaluation only) caught 12 of 20 instead of 9 (precision 4% \u2192 5%), but 2 of those catches came from the new fire's own heat: counting only detections from before each new fire started, v2 catches 10 (precision 4%). Only 1 of the 20 test reignitions showed any satellite heat in the scar before its new fire.",
+  "daily_rule": {
+    "rule": {
+      "top_n": 5,
+      "red_flag_gust_mph_over": 40,
+      "red_flag_rh_pct_under": 15,
+      "forecast_hours": 72,
+      "list_days": "C+0 .. C+30",
+      "caught_means": "marked SEND CREW on a day before the new fire's start date",
+      "n_chosen": "before any daily-rule numbers were computed (assumed crew capacity)"
+    },
+    "top_3": {
+      "validation": {
+        "daily_rule_send_crew": {
+          "fires": 227,
+          "positives": 8,
+          "fires_flagged": 44,
+          "caught": 1,
+          "missed": 7,
+          "recall": 0.125,
+          "recall_95ci": [
+            0.022,
+            0.471
+          ],
+          "precision": 0.023,
+          "precision_95ci": [
+            0.004,
+            0.118
+          ],
+          "false_alarms_per_100_fires": 18.9,
+          "median_lead_days": 29.0
+        },
+        "top_n_alone": {
+          "fires": 227,
+          "positives": 8,
+          "fires_flagged": 60,
+          "caught": 1,
+          "missed": 7,
+          "recall": 0.125,
+          "recall_95ci": [
+            0.022,
+            0.471
+          ],
+          "precision": 0.017,
+          "precision_95ci": [
+            0.003,
+            0.089
+          ],
+          "false_alarms_per_100_fires": 26.0,
+          "median_lead_days": null
+        },
+        "red_flag_alone": {
+          "fires": 227,
+          "positives": 8,
+          "fires_flagged": 197,
+          "caught": 8,
+          "missed": 0,
+          "recall": 1.0,
+          "recall_95ci": [
+            0.676,
+            1
+          ],
+          "precision": 0.041,
+          "precision_95ci": [
+            0.021,
+            0.078
+          ],
+          "false_alarms_per_100_fires": 83.3,
+          "median_lead_days": null
+        },
+        "send_crew_scars_per_day": {
+          "mean": 1.25,
+          "max": 3,
+          "days_with_any": 238,
+          "days": 365
+        }
+      },
+      "test": {
+        "daily_rule_send_crew": {
+          "fires": 955,
+          "positives": 20,
+          "fires_flagged": 138,
+          "caught": 3,
+          "missed": 17,
+          "recall": 0.15,
+          "recall_95ci": [
+            0.052,
+            0.36
+          ],
+          "precision": 0.022,
+          "precision_95ci": [
+            0.007,
+            0.062
+          ],
+          "false_alarms_per_100_fires": 14.1,
+          "median_lead_days": 21.0
+        },
+        "top_n_alone": {
+          "fires": 955,
+          "positives": 20,
+          "fires_flagged": 175,
+          "caught": 3,
+          "missed": 17,
+          "recall": 0.15,
+          "recall_95ci": [
+            0.052,
+            0.36
+          ],
+          "precision": 0.017,
+          "precision_95ci": [
+            0.006,
+            0.049
+          ],
+          "false_alarms_per_100_fires": 18.0,
+          "median_lead_days": null
+        },
+        "red_flag_alone": {
+          "fires": 955,
+          "positives": 20,
+          "fires_flagged": 866,
+          "caught": 19,
+          "missed": 1,
+          "recall": 0.95,
+          "recall_95ci": [
+            0.764,
+            0.991
+          ],
+          "precision": 0.022,
+          "precision_95ci": [
+            0.014,
+            0.034
+          ],
+          "false_alarms_per_100_fires": 88.7,
+          "median_lead_days": null
+        },
+        "send_crew_scars_per_day": {
+          "mean": 1.26,
+          "max": 3,
+          "days_with_any": 674,
+          "days": 1096
+        }
+      }
+    },
+    "top_5": {
+      "validation": {
+        "daily_rule_send_crew": {
+          "fires": 227,
+          "positives": 8,
+          "fires_flagged": 61,
+          "caught": 1,
+          "missed": 7,
+          "recall": 0.125,
+          "recall_95ci": [
+            0.022,
+            0.471
+          ],
+          "precision": 0.016,
+          "precision_95ci": [
+            0.003,
+            0.087
+          ],
+          "false_alarms_per_100_fires": 26.4,
+          "median_lead_days": 29.0
+        },
+        "top_n_alone": {
+          "fires": 227,
+          "positives": 8,
+          "fires_flagged": 80,
+          "caught": 1,
+          "missed": 7,
+          "recall": 0.125,
+          "recall_95ci": [
+            0.022,
+            0.471
+          ],
+          "precision": 0.013,
+          "precision_95ci": [
+            0.002,
+            0.067
+          ],
+          "false_alarms_per_100_fires": 34.8,
+          "median_lead_days": null
+        },
+        "red_flag_alone": {
+          "fires": 227,
+          "positives": 8,
+          "fires_flagged": 197,
+          "caught": 8,
+          "missed": 0,
+          "recall": 1.0,
+          "recall_95ci": [
+            0.676,
+            1
+          ],
+          "precision": 0.041,
+          "precision_95ci": [
+            0.021,
+            0.078
+          ],
+          "false_alarms_per_100_fires": 83.3,
+          "median_lead_days": null
+        },
+        "send_crew_scars_per_day": {
+          "mean": 1.88,
+          "max": 5,
+          "days_with_any": 250,
+          "days": 365
+        }
+      },
+      "test": {
+        "daily_rule_send_crew": {
+          "fires": 955,
+          "positives": 20,
+          "fires_flagged": 201,
+          "caught": 6,
+          "missed": 14,
+          "recall": 0.3,
+          "recall_95ci": [
+            0.145,
+            0.519
+          ],
+          "precision": 0.03,
+          "precision_95ci": [
+            0.014,
+            0.064
+          ],
+          "false_alarms_per_100_fires": 20.4,
+          "median_lead_days": 21.0
+        },
+        "top_n_alone": {
+          "fires": 955,
+          "positives": 20,
+          "fires_flagged": 261,
+          "caught": 6,
+          "missed": 14,
+          "recall": 0.3,
+          "recall_95ci": [
+            0.145,
+            0.519
+          ],
+          "precision": 0.023,
+          "precision_95ci": [
+            0.011,
+            0.049
+          ],
+          "false_alarms_per_100_fires": 26.7,
+          "median_lead_days": null
+        },
+        "red_flag_alone": {
+          "fires": 955,
+          "positives": 20,
+          "fires_flagged": 866,
+          "caught": 19,
+          "missed": 1,
+          "recall": 0.95,
+          "recall_95ci": [
+            0.764,
+            0.991
+          ],
+          "precision": 0.022,
+          "precision_95ci": [
+            0.014,
+            0.034
+          ],
+          "false_alarms_per_100_fires": 88.7,
+          "median_lead_days": null
+        },
+        "send_crew_scars_per_day": {
+          "mean": 1.98,
+          "max": 5,
+          "days_with_any": 725,
+          "days": 1096
+        }
+      }
+    },
+    "top_10": {
+      "validation": {
+        "daily_rule_send_crew": {
+          "fires": 227,
+          "positives": 8,
+          "fires_flagged": 98,
+          "caught": 4,
+          "missed": 4,
+          "recall": 0.5,
+          "recall_95ci": [
+            0.215,
+            0.785
+          ],
+          "precision": 0.041,
+          "precision_95ci": [
+            0.016,
+            0.1
+          ],
+          "false_alarms_per_100_fires": 41.4,
+          "median_lead_days": 28.0
+        },
+        "top_n_alone": {
+          "fires": 227,
+          "positives": 8,
+          "fires_flagged": 116,
+          "caught": 4,
+          "missed": 4,
+          "recall": 0.5,
+          "recall_95ci": [
+            0.215,
+            0.785
+          ],
+          "precision": 0.034,
+          "precision_95ci": [
+            0.013,
+            0.085
+          ],
+          "false_alarms_per_100_fires": 49.3,
+          "median_lead_days": null
+        },
+        "red_flag_alone": {
+          "fires": 227,
+          "positives": 8,
+          "fires_flagged": 197,
+          "caught": 8,
+          "missed": 0,
+          "recall": 1.0,
+          "recall_95ci": [
+            0.676,
+            1
+          ],
+          "precision": 0.041,
+          "precision_95ci": [
+            0.021,
+            0.078
+          ],
+          "false_alarms_per_100_fires": 83.3,
+          "median_lead_days": null
+        },
+        "send_crew_scars_per_day": {
+          "mean": 3.15,
+          "max": 10,
+          "days_with_any": 265,
+          "days": 365
+        }
+      },
+      "test": {
+        "daily_rule_send_crew": {
+          "fires": 955,
+          "positives": 20,
+          "fires_flagged": 330,
+          "caught": 7,
+          "missed": 13,
+          "recall": 0.35,
+          "recall_95ci": [
+            0.181,
+            0.567
+          ],
+          "precision": 0.021,
+          "precision_95ci": [
+            0.01,
+            0.043
+          ],
+          "false_alarms_per_100_fires": 33.8,
+          "median_lead_days": 21.0
+        },
+        "top_n_alone": {
+          "fires": 955,
+          "positives": 20,
+          "fires_flagged": 430,
+          "caught": 8,
+          "missed": 12,
+          "recall": 0.4,
+          "recall_95ci": [
+            0.219,
+            0.613
+          ],
+          "precision": 0.019,
+          "precision_95ci": [
+            0.009,
+            0.036
+          ],
+          "false_alarms_per_100_fires": 44.2,
+          "median_lead_days": null
+        },
+        "red_flag_alone": {
+          "fires": 955,
+          "positives": 20,
+          "fires_flagged": 866,
+          "caught": 19,
+          "missed": 1,
+          "recall": 0.95,
+          "recall_95ci": [
+            0.764,
+            0.991
+          ],
+          "precision": 0.022,
+          "precision_95ci": [
+            0.014,
+            0.034
+          ],
+          "false_alarms_per_100_fires": 88.7,
+          "median_lead_days": null
+        },
+        "send_crew_scars_per_day": {
+          "mean": 3.57,
+          "max": 10,
+          "days_with_any": 769,
+          "days": 1096
+        }
+      }
+    },
+    "random_ranking_test": {
+      "runs": 500,
+      "expected_caught": 2.94,
+      "p_value_random_catches_at_least_as_many": 0.034
+    },
+    "headline": "Under the daily rule (top 5 scars statewide AND red-flag weather in the next 72 h), ZombieWatch would have sent a crew to 6 of 20 2023\u20132025 scars before their new fire started (recall 30%, 95% CI 14%\u201352%), with on average 2.0 Send-crew scars a day statewide; shuffling the ranking at random catches about 2.9."
+  },
+  "firms_v2": {
+    "features": [
+      "log_acres",
+      "burn_days",
+      "month_sin",
+      "month_cos",
+      "lat",
+      "lon",
+      "recent_scar_km",
+      "max_gust_mph",
+      "min_rh_pct",
+      "log1p_firms_n_30d",
+      "log1p_firms_maxfrp_30d"
+    ],
+    "test": {
+      "logistic_regression": {
+        "fires": 955,
+        "positives": 20,
+        "flagged": 232,
+        "caught": 12,
+        "missed": 8,
+        "recall": 0.6,
+        "recall_95ci": [
+          0.387,
+          0.781
+        ],
+        "precision": 0.052,
+        "precision_95ci": [
+          0.03,
+          0.088
+        ],
+        "false_alarms_per_100_fires": 23.0,
+        "confusion_matrix": {
+          "tp": 12,
+          "fp": 220,
+          "fn": 8,
+          "tn": 715
+        },
+        "pr_auc": 0.054,
+        "roc_auc": 0.694,
+        "median_lead_days": 16.5
+      },
+      "xgboost": {
+        "fires": 955,
+        "positives": 20,
+        "flagged": 194,
+        "caught": 6,
+        "missed": 14,
+        "recall": 0.3,
+        "recall_95ci": [
+          0.145,
+          0.519
+        ],
+        "precision": 0.031,
+        "precision_95ci": [
+          0.014,
+          0.066
+        ],
+        "false_alarms_per_100_fires": 19.7,
+        "confusion_matrix": {
+          "tp": 6,
+          "fp": 188,
+          "fn": 14,
+          "tn": 747
+        },
+        "pr_auc": 0.067,
+        "roc_auc": 0.617,
+        "median_lead_days": 16.5
+      },
+      "wind_only_rule": {
+        "fires": 955,
+        "positives": 20,
+        "flagged": 101,
+        "caught": 1,
+        "missed": 19,
+        "recall": 0.05,
+        "recall_95ci": [
+          0.009,
+          0.236
+        ],
+        "precision": 0.01,
+        "precision_95ci": [
+          0.002,
+          0.054
+        ],
+        "false_alarms_per_100_fires": 10.5,
+        "confusion_matrix": {
+          "tp": 1,
+          "fp": 100,
+          "fn": 19,
+          "tn": 835
+        },
+        "pr_auc": 0.02,
+        "roc_auc": 0.472,
+        "median_lead_days": 3.0
+      },
+      "contained_safe": {
+        "fires": 955,
+        "positives": 20,
+        "flagged": 0,
+        "caught": 0,
+        "missed": 20,
+        "recall": 0.0,
+        "recall_95ci": [
+          0,
+          0.161
+        ],
+        "precision": null,
+        "precision_95ci": [
+          null,
+          null
+        ],
+        "false_alarms_per_100_fires": 0.0,
+        "confusion_matrix": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 20,
+          "tn": 935
+        },
+        "pr_auc": 0.021,
+        "roc_auc": 0.5,
+        "median_lead_days": null
+      },
+      "detection_and_wind_rule": {
+        "fires": 955,
+        "positives": 20,
+        "flagged": 3,
+        "caught": 0,
+        "missed": 20,
+        "recall": 0.0,
+        "recall_95ci": [
+          0,
+          0.161
+        ],
+        "precision": 0.0,
+        "precision_95ci": [
+          0,
+          0.562
+        ],
+        "false_alarms_per_100_fires": 0.3,
+        "confusion_matrix": {
+          "tp": 0,
+          "fp": 3,
+          "fn": 20,
+          "tn": 932
+        },
+        "pr_auc": 0.021,
+        "roc_auc": 0.498,
+        "median_lead_days": null
+      }
+    },
+    "validation": {
+      "logistic_regression": {
+        "fires": 227,
+        "positives": 8,
+        "flagged": 23,
+        "caught": 2,
+        "missed": 6,
+        "recall": 0.25,
+        "recall_95ci": [
+          0.071,
+          0.591
+        ],
+        "precision": 0.087,
+        "precision_95ci": [
+          0.024,
+          0.268
+        ],
+        "false_alarms_per_100_fires": 9.3,
+        "confusion_matrix": {
+          "tp": 2,
+          "fp": 21,
+          "fn": 6,
+          "tn": 198
+        },
+        "pr_auc": 0.088,
+        "roc_auc": 0.695,
+        "median_lead_days": 25.5
+      },
+      "xgboost": {
+        "fires": 227,
+        "positives": 8,
+        "flagged": 23,
+        "caught": 1,
+        "missed": 7,
+        "recall": 0.125,
+        "recall_95ci": [
+          0.022,
+          0.471
+        ],
+        "precision": 0.043,
+        "precision_95ci": [
+          0.008,
+          0.21
+        ],
+        "false_alarms_per_100_fires": 9.7,
+        "confusion_matrix": {
+          "tp": 1,
+          "fp": 22,
+          "fn": 7,
+          "tn": 197
+        },
+        "pr_auc": 0.064,
+        "roc_auc": 0.611,
+        "median_lead_days": 22.0
+      },
+      "wind_only_rule": {
+        "fires": 227,
+        "positives": 8,
+        "flagged": 21,
+        "caught": 1,
+        "missed": 7,
+        "recall": 0.125,
+        "recall_95ci": [
+          0.022,
+          0.471
+        ],
+        "precision": 0.048,
+        "precision_95ci": [
+          0.008,
+          0.227
+        ],
+        "false_alarms_per_100_fires": 8.8,
+        "confusion_matrix": {
+          "tp": 1,
+          "fp": 20,
+          "fn": 7,
+          "tn": 199
+        },
+        "pr_auc": 0.037,
+        "roc_auc": 0.517,
+        "median_lead_days": 3.0
+      },
+      "contained_safe": {
+        "fires": 227,
+        "positives": 8,
+        "flagged": 0,
+        "caught": 0,
+        "missed": 8,
+        "recall": 0.0,
+        "recall_95ci": [
+          0,
+          0.324
+        ],
+        "precision": null,
+        "precision_95ci": [
+          null,
+          null
+        ],
+        "false_alarms_per_100_fires": 0.0,
+        "confusion_matrix": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 8,
+          "tn": 219
+        },
+        "pr_auc": 0.035,
+        "roc_auc": 0.5,
+        "median_lead_days": null
+      },
+      "detection_and_wind_rule": {
+        "fires": 227,
+        "positives": 8,
+        "flagged": 1,
+        "caught": 0,
+        "missed": 8,
+        "recall": 0.0,
+        "recall_95ci": [
+          0,
+          0.324
+        ],
+        "precision": 0.0,
+        "precision_95ci": [
+          0,
+          0.793
+        ],
+        "false_alarms_per_100_fires": 0.4,
+        "confusion_matrix": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 8,
+          "tn": 218
+        },
+        "pr_auc": 0.035,
+        "roc_auc": 0.498,
+        "median_lead_days": null
+      }
+    },
+    "cutoffs_lr": {
+      "flag": 0.6801552235058758,
+      "send_crew": 0.7509072271943956
+    },
+    "change_vs_v1_test": {
+      "logistic_regression": {
+        "caught": [
+          9,
+          12
+        ],
+        "flagged": [
+          208,
+          232
+        ],
+        "recall": [
+          0.45,
+          0.6
+        ],
+        "precision": [
+          0.043,
+          0.052
+        ],
+        "pr_auc": [
+          0.039,
+          0.054
+        ],
+        "note": "[v1 without FIRMS, v2 with FIRMS]"
+      },
+      "xgboost": {
+        "caught": [
+          6,
+          6
+        ],
+        "flagged": [
+          149,
+          194
+        ],
+        "recall": [
+          0.3,
+          0.3
+        ],
+        "precision": [
+          0.04,
+          0.031
+        ],
+        "pr_auc": [
+          0.093,
+          0.067
+        ],
+        "note": "[v1 without FIRMS, v2 with FIRMS]"
+      }
+    },
+    "leakage_check_test": {
+      "reignitions_with_any_detection_c1_c30": 3,
+      "of_those_with_any_detection_before_new_fire": 1,
+      "lr_with_detections_before_new_fire_only": {
+        "fires": 955,
+        "positives": 20,
+        "flagged": 230,
+        "caught": 10,
+        "missed": 10,
+        "recall": 0.5,
+        "recall_95ci": [
+          0.299,
+          0.701
+        ],
+        "precision": 0.043,
+        "precision_95ci": [
+          0.024,
+          0.078
+        ],
+        "false_alarms_per_100_fires": 23.0,
+        "confusion_matrix": {
+          "tp": 10,
+          "fp": 220,
+          "fn": 10,
+          "tn": 715
+        },
+        "pr_auc": 0.043,
+        "roc_auc": 0.651,
+        "median_lead_days": 17.0
+      },
+      "how": "each reignition is re-scored counting only detections from before its new fire's start day; same model, same cutoffs. Non-reignitions keep all 30 days, so this is a conservative check."
+    },
+    "noaa_sensitivity_test": {
+      "fires": 955,
+      "positives": 20,
+      "flagged": 233,
+      "caught": 12,
+      "missed": 8,
+      "recall": 0.6,
+      "recall_95ci": [
+        0.387,
+        0.781
+      ],
+      "precision": 0.052,
+      "precision_95ci": [
+        0.03,
+        0.088
+      ],
+      "false_alarms_per_100_fires": 23.1,
+      "confusion_matrix": {
+        "tp": 12,
+        "fp": 221,
+        "fn": 8,
+        "tn": 714
+      },
+      "pr_auc": 0.06,
+      "roc_auc": 0.694,
+      "median_lead_days": 16.5,
+      "how": "S-NPP-trained v2 model, test fires scored with NOAA-20 + NOAA-21 detections in place of S-NPP (NOAA-21 starts Mar 2023)"
+    },
+    "lr_weights": {
+      "log_acres": {
+        "weight_per_sd": 0.428,
+        "odds_ratio_per_sd": 1.53
+      },
+      "burn_days": {
+        "weight_per_sd": -1.048,
+        "odds_ratio_per_sd": 0.35
+      },
+      "month_sin": {
+        "weight_per_sd": 0.028,
+        "odds_ratio_per_sd": 1.03
+      },
+      "month_cos": {
+        "weight_per_sd": -0.882,
+        "odds_ratio_per_sd": 0.41
+      },
+      "lat": {
+        "weight_per_sd": -0.004,
+        "odds_ratio_per_sd": 1.0
+      },
+      "lon": {
+        "weight_per_sd": 0.401,
+        "odds_ratio_per_sd": 1.49
+      },
+      "recent_scar_km": {
+        "weight_per_sd": -0.288,
+        "odds_ratio_per_sd": 0.75
+      },
+      "max_gust_mph": {
+        "weight_per_sd": -0.175,
+        "odds_ratio_per_sd": 0.84
+      },
+      "min_rh_pct": {
+        "weight_per_sd": -0.5,
+        "odds_ratio_per_sd": 0.61
+      },
+      "log1p_firms_n_30d": {
+        "weight_per_sd": 0.219,
+        "odds_ratio_per_sd": 1.25
+      },
+      "log1p_firms_maxfrp_30d": {
+        "weight_per_sd": 0.076,
+        "odds_ratio_per_sd": 1.08
+      }
+    },
+    "sensitivity_1km_label": {
+      "test": {
+        "logistic_regression": {
+          "fires": 955,
+          "positives": 11,
+          "flagged": 215,
+          "caught": 5,
+          "missed": 6,
+          "recall": 0.455,
+          "recall_95ci": [
+            0.213,
+            0.72
+          ],
+          "precision": 0.023,
+          "precision_95ci": [
+            0.01,
+            0.053
+          ],
+          "false_alarms_per_100_fires": 22.0,
+          "confusion_matrix": {
+            "tp": 5,
+            "fp": 210,
+            "fn": 6,
+            "tn": 734
+          },
+          "pr_auc": 0.027,
+          "roc_auc": 0.582,
+          "median_lead_days": null
+        },
+        "xgboost": {
+          "fires": 955,
+          "positives": 11,
+          "flagged": 137,
+          "caught": 2,
+          "missed": 9,
+          "recall": 0.182,
+          "recall_95ci": [
+            0.051,
+            0.477
+          ],
+          "precision": 0.015,
+          "precision_95ci": [
+            0.004,
+            0.052
+          ],
+          "false_alarms_per_100_fires": 14.1,
+          "confusion_matrix": {
+            "tp": 2,
+            "fp": 135,
+            "fn": 9,
+            "tn": 809
+          },
+          "pr_auc": 0.015,
+          "roc_auc": 0.574,
+          "median_lead_days": null
+        },
+        "wind_only_rule": {
+          "fires": 955,
+          "positives": 11,
+          "flagged": 101,
+          "caught": 0,
+          "missed": 11,
+          "recall": 0.0,
+          "recall_95ci": [
+            0.0,
+            0.259
+          ],
+          "precision": 0.0,
+          "precision_95ci": [
+            0,
+            0.037
+          ],
+          "false_alarms_per_100_fires": 10.6,
+          "confusion_matrix": {
+            "tp": 0,
+            "fp": 101,
+            "fn": 11,
+            "tn": 843
+          },
+          "pr_auc": 0.012,
+          "roc_auc": 0.447,
+          "median_lead_days": null
+        },
+        "contained_safe": {
+          "fires": 955,
+          "positives": 11,
+          "flagged": 0,
+          "caught": 0,
+          "missed": 11,
+          "recall": 0.0,
+          "recall_95ci": [
+            0.0,
+            0.259
+          ],
+          "precision": null,
+          "precision_95ci": [
+            null,
+            null
+          ],
+          "false_alarms_per_100_fires": 0.0,
+          "confusion_matrix": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 11,
+            "tn": 944
+          },
+          "pr_auc": 0.012,
+          "roc_auc": 0.5,
+          "median_lead_days": null
+        },
+        "detection_and_wind_rule": {
+          "fires": 955,
+          "positives": 11,
+          "flagged": 3,
+          "caught": 0,
+          "missed": 11,
+          "recall": 0.0,
+          "recall_95ci": [
+            0.0,
+            0.259
+          ],
+          "precision": 0.0,
+          "precision_95ci": [
+            0,
+            0.562
+          ],
+          "false_alarms_per_100_fires": 0.3,
+          "confusion_matrix": {
+            "tp": 0,
+            "fp": 3,
+            "fn": 11,
+            "tn": 941
+          },
+          "pr_auc": 0.012,
+          "roc_auc": 0.498,
+          "median_lead_days": null
+        }
+      },
+      "leakage_check_test": {
+        "reignitions_with_any_detection_c1_c30": 3,
+        "of_those_with_any_detection_before_new_fire": 1,
+        "lr_with_detections_before_new_fire_only": {
+          "fires": 955,
+          "positives": 11,
+          "flagged": 214,
+          "caught": 4,
+          "missed": 7,
+          "recall": 0.364,
+          "recall_95ci": [
+            0.152,
+            0.646
+          ],
+          "precision": 0.019,
+          "precision_95ci": [
+            0.007,
+            0.047
+          ],
+          "false_alarms_per_100_fires": 22.0,
+          "confusion_matrix": {
+            "tp": 4,
+            "fp": 210,
+            "fn": 7,
+            "tn": 734
+          },
+          "pr_auc": 0.017,
+          "roc_auc": 0.564,
+          "median_lead_days": null
+        },
+        "how": "each reignition is re-scored counting only detections from before its new fire's start day; same model, same cutoffs. Non-reignitions keep all 30 days, so this is a conservative check."
+      }
+    },
+    "headline": "Adding NASA FIRMS satellite detections from the 30 days after containment (model v2, evaluation only) caught 12 of 20 instead of 9 (precision 4% \u2192 5%), but 2 of those catches came from the new fire's own heat: counting only detections from before each new fire started, v2 catches 10 (precision 4%). Only 1 of the 20 test reignitions showed any satellite heat in the scar before its new fire.",
+    "used_by": "evaluation only; the daily rule, dashboard and Lachman replay keep the v1 score, because v2's features need 30 days of future data"
+  }
 }

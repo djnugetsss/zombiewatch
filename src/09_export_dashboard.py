@@ -4,27 +4,36 @@ Step 9: Export the map layers for the dashboard.
 What it does, in plain English:
   Packs the model's results into small files that dashboard/index.html can
   load in a web browser (no server code needed):
-    - dashboard/data/scars.geojson: every 2023-2025 test fire (fires the
-      model never trained on), scored as of its containment day, with:
-        status (Send crew / Recheck / Lower risk), risk score with its
-        uncertainty band, rank, the top 3 reasons in plain words, the hourly
-        gusts and humidity for the 72 h after containment, and what actually
-        happened afterwards (shown as hindsight, for evaluation).
+    - dashboard/data/scars.geojson: every scar that is on the daily list on
+      some day in 2023-2025: the 2023-2025 test fires, plus late-2022
+      validation fires still on the list in early January 2023. For each:
+        its risk score (as of containment) with the uncertainty band, the top
+        3 reasons in plain words, and one entry per day on the list
+        (C+0 .. C+30): its rank that day, the next-72 h gust and humidity,
+        and the status from the daily rule (step 7):
+          SEND CREW  = in the day's top N AND red-flag weather ahead
+          RECHECK    = in the top N, no red-flag weather
+          LOWER RISK = not in the top N (still verify)
+        Also what actually happened afterwards (hindsight, for evaluation).
       Outlines are simplified to ~100 m so the file loads fast.
-    - dashboard/data/detections.geojson: FIRMS satellite detections. Empty
-      until the FIRMS archive arrives (the dashboard says so; nothing is faked).
-    - dashboard/data/meta.json: header numbers, data sources and freshness,
-      the alert cutoffs and the headline sentence from results/metrics.json.
-
-  The "reasons" come straight from the logistic regression: each fact's
-  push on the score = its weight x how far this fire is from the average
-  fire (in standard deviations). The three biggest pushes are shown.
+    - dashboard/data/detections.geojson: NASA FIRMS VIIRS heat detections
+      from S-NPP (the primary satellite; step 3), two groups:
+        "scar":   detections inside an exported scar (+375 m) from its
+                  containment day through C+30, tagged with which scar(s)
+                  and how many days after containment
+        "replay": every S-NPP detection Jan 1-8 2025 in the Lachman /
+                  Palisades / Eaton box, for the replay
+      Each point has its UTC time, Pacific time, FRP (MW) and confidence.
+    - dashboard/data/meta.json: the rule, test results and headlines from
+      results/metrics.json, data sources and freshness.
+  The Lachman replay layer is written by step 8, not here.
 
 Input:  data/processed/fires.geojson, data/processed/features.csv,
+        data/processed/detections_by_fire.parquet, detections_ca_snpp.parquet,
         results/predictions.csv, results/model_lr.json, results/metrics.json,
-        data/raw/weather/<fire_id>.csv
+        results/daily_status.csv
 Output: dashboard/data/scars.geojson, detections.geojson, meta.json
-Prints: how many scars were exported at each risk level, and file sizes.
+Prints: how many scars were exported, scar-days per status, and file sizes.
 Owner: Product lead.
 """
 
@@ -40,34 +49,11 @@ import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config as cfg  # noqa: E402
+from shared import STATUS_CODE, reasons, to_day  # noqa: E402
 
 OUT_SCARS = cfg.DASHBOARD_DATA / "scars.geojson"
 OUT_DET = cfg.DASHBOARD_DATA / "detections.geojson"
 OUT_META = cfg.DASHBOARD_DATA / "meta.json"
-MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
-
-
-def reasons(row, model):
-    """Top 3 pushes on the score, as plain sentences. Paired features are combined."""
-    z = {f: (row[f] - m) / s for f, m, s in zip(model["features"], model["mean"], model["scale"])}
-    w = dict(zip(model["features"], model["weights"]))
-    push = {f: w[f] * z[f] for f in model["features"]}
-    groups = {
-        "size": (["log_acres"], f"Fire size {row['acres']:,.0f} acres"),
-        "burn": (["burn_days"], f"Burned {int(row['burn_days'])} days before containment"),
-        "season": (["month_sin", "month_cos"], f"Contained in {MONTHS[pd.Timestamp(row['cont_date']).month - 1]}"),
-        "place": (["lat", "lon"], f"Location {row['lat']:.2f}°N {abs(row['lon']):.2f}°W (regional pattern)"),
-        "scar": (["recent_scar_km"],
-                 f"No other scar within {cfg.RECENT_SCAR_CAP_KM} km in the past year"
-                 if row["recent_scar_km"] >= cfg.RECENT_SCAR_CAP_KM
-                 else f"Another fire scar {row['recent_scar_km']:.1f} km away, contained in the past year"),
-        "gust": (["max_gust_mph"], f"Gusts up to {row['max_gust_mph']:.0f} mph in the 72 h after containment"),
-        "rh": (["min_rh_pct"], f"Humidity fell to {row['min_rh_pct']:.0f}% in the 72 h after containment"),
-    }
-    out = [{"text": text, "push": round(float(sum(push[f] for f in feats)), 2)}
-           for feats, text in groups.values()]
-    out.sort(key=lambda r: -abs(r["push"]))
-    return out[:3]
 
 
 def make_ids(df):
@@ -76,33 +62,58 @@ def make_ids(df):
     return np.where(dup, base + "-" + df["fire_id"].str[:4].str.upper(), base)
 
 
+def detection_points(d, layer):
+    """One GeoJSON point per detection (a point on two overlapping scars lists both)."""
+    key = ["lat", "lon", "time_utc", "frp", "confidence", "daynight"]
+    if layer == "scar":
+        d = d.groupby(key, sort=True).agg(fires=("fire_id", list), k=("day_after_cont", list)).reset_index()
+    local = d["time_utc"].dt.tz_convert(cfg.LOCAL_TZ)
+    feats = []
+    for i, r in enumerate(d.itertuples(index=False)):
+        p = {"layer": layer, "sat": "S-NPP", "t": r.time_utc.strftime("%Y-%m-%dT%H:%MZ"),
+             "day": local.iloc[i].strftime("%Y-%m-%d"), "pt": local.iloc[i].strftime("%H:%M"),
+             "frp": round(float(r.frp), 2), "conf": r.confidence, "dn": r.daynight}
+        if layer == "scar":
+            p["fires"], p["k"] = r.fires, [int(x) for x in r.k]
+        feats.append({"type": "Feature", "properties": p,
+                      "geometry": {"type": "Point", "coordinates": [round(float(r.lon), 5), round(float(r.lat), 5)]}})
+    return feats
+
+
 def main():
     model = json.loads((cfg.RESULTS / "model_lr.json").read_text())
     metrics = json.loads((cfg.RESULTS / "metrics.json").read_text())
     pred = pd.read_csv(cfg.RESULTS / "predictions.csv")
     feat = pd.read_csv(cfg.PROCESSED / "features.csv")
+    daily = pd.read_csv(cfg.RESULTS / "daily_status.csv")
     fires = gpd.read_file(cfg.PROCESSED / "fires.geojson")[["fire_id", "alarm_date", "burn_days", "geometry"]]
 
-    test = pred[pred["split"] == "test"].merge(
+    first_day = pd.Timestamp(f"{min(cfg.TEST_YEARS)}-01-01")
+    scars = pred[pred["split"].isin(["val", "test"])].merge(
         feat[["fire_id", "cont_date", "acres"] + cfg.MODEL_FEATURES], on="fire_id")
-    test = test.sort_values("score", ascending=False).reset_index(drop=True)
-    test["rank"] = np.arange(1, len(test) + 1)
-    test["inc_id"] = make_ids(test)
+    scars = scars[to_day(scars["cont_date"]) + pd.Timedelta(days=cfg.MONITOR_LAST_DAY) >= first_day]
+    scars = scars.sort_values("score", ascending=False).reset_index(drop=True)
+    scars["inc_id"] = make_ids(scars)
+    by_fire = {f: g.sort_values("day_index") for f, g in daily[daily["fire_id"].isin(scars["fire_id"])].groupby("fire_id")}
 
     rows = []
-    for _, r in test.iterrows():
-        w = pd.read_csv(cfg.RAW_WEATHER / f"{r['fire_id']}.csv")
-        peak = int(w["wind_gusts_10m"].idxmax())
+    for _, r in scars.iterrows():
+        d = by_fire[r["fire_id"]]
+        assert list(d["day_index"]) == list(range(cfg.MONITOR_LAST_DAY + 1)), r["fire_id"]
         rows.append({
             "fire_id": r["fire_id"], "inc_id": r["inc_id"], "name": r["name"], "year": int(r["year"]),
-            "cont_date": r["cont_date"], "acres": round(float(r["acres"]), 1),
+            "split": r["split"], "cont_date": to_day(pd.Series([r["cont_date"]])).iloc[0].strftime("%Y-%m-%d"),
+            "acres": round(float(r["acres"]), 1),
             "score": round(100 * r["score"], 1), "band_lo": round(100 * r["band_lo"], 1),
-            "band_hi": round(100 * r["band_hi"], 1), "status": r["status"], "rank": int(r["rank"]),
+            "band_hi": round(100 * r["band_hi"], 1),
             "reasons": reasons(r, model),
-            "gust": w["wind_gusts_10m"].round(1).tolist(), "rh": w["relative_humidity_2m"].round(0).tolist(),
-            "wx_start": w["time"].iloc[0], "max_gust": round(float(r["max_gust_mph"]), 1),
-            "peak_gust_hour": peak, "min_rh": round(float(r["min_rh_pct"]), 0),
+            "max_gust": round(float(r["max_gust_mph"]), 1), "min_rh": round(float(r["min_rh_pct"]), 0),
             "recent_scar_km": round(float(r["recent_scar_km"]), 1),
+            # one value per day on the list, C+0 .. C+30
+            "daily": {"rank": d["rank"].tolist(), "n": d["n_active"].tolist(),
+                      "gust": d["gust72"].round(1).tolist(), "rh": d["rh72"].round(0).astype(int).tolist(),
+                      "rf": "".join(str(int(x)) for x in d["red_flag"]),
+                      "st": "".join(STATUS_CODE[x] for x in d["status"])},
             "outcome": ({"reignited": True, "new_fire": r["new_fire_name"], "new_fire_alarm": r["new_fire_alarm"],
                          "days_after_cont": int(r["days_after_cont"])}
                         if r["label_primary"] == 1 else {"reignited": False}),
@@ -118,36 +129,65 @@ def main():
     gdf["center"] = [[round(p.y, 4), round(p.x, 4)] for p in c]
 
     cfg.DASHBOARD_DATA.mkdir(parents=True, exist_ok=True)
-    # Write GeoJSON by hand so list/dict properties (reasons, hourly series) stay real JSON.
+    # Write GeoJSON by hand so list/dict properties (reasons, daily series) stay real JSON.
     features = [{"type": "Feature", "properties": {k: v for k, v in rec.items() if k != "geometry"},
                  "geometry": shapely.geometry.mapping(rec["geometry"])}
-                for rec in gdf.drop(columns=["fire_id"]).to_dict(orient="records")]
+                for rec in gdf.to_dict(orient="records")]
     OUT_SCARS.write_text(json.dumps({"type": "FeatureCollection", "features": features},
                                     separators=(",", ":"), default=str))
-    OUT_DET.write_text(json.dumps({"type": "FeatureCollection", "features": [],
-                                   "status": "FIRMS archive not downloaded yet"}))
+    # ---------- FIRMS detections (S-NPP only, as in the model) ----------
+    det = pd.read_parquet(cfg.PROCESSED / "detections_by_fire.parquet")
+    det = det[det["fire_id"].isin(props["fire_id"]) & det["day_after_cont"].between(0, cfg.HOLDOVER_END_DAYS)]
+    ca = pd.read_parquet(cfg.PROCESSED / "detections_ca_snpp.parquet")
+    b, t = cfg.REPLAY_BOX, ca["time_utc"].dt.tz_convert(cfg.LOCAL_TZ)
+    rep = ca[ca["lat"].between(b["lat_min"], b["lat_max"]) & ca["lon"].between(b["lon_min"], b["lon_max"])
+             & (t >= pd.Timestamp(cfg.REPLAY_START, tz=cfg.LOCAL_TZ))
+             & (t < pd.Timestamp(cfg.REPLAY_END, tz=cfg.LOCAL_TZ) + pd.Timedelta(days=1))]
+    det_summary = json.loads((cfg.RESULTS / "detections_summary.json").read_text())
+    snpp = det_summary["sensors"][cfg.FIRMS_PRIMARY]
+    dfeat = detection_points(det, "scar") + detection_points(rep.sort_values("time_utc"), "replay")
+    OUT_DET.write_text(json.dumps({
+        "type": "FeatureCollection",
+        "source": "NASA FIRMS VIIRS 375 m, S-NPP (archive, collection 2); low confidence and non-vegetation "
+                  "sources removed; NOAA-20/21 not shown (sensitivity check only)",
+        "archive_last_day": snpp["last_day"], "box_replay": b, "features": dfeat}, separators=(",", ":")))
 
     wfigs_note = json.loads(cfg.WFIGS_FILE.with_suffix(".json").read_text())
     t = metrics["test"]["logistic_regression"]
+    dr = metrics["daily_rule"]
+    dt = dr[f"top_{cfg.DAILY_TOP_N}"]["test"]
     meta = {
         "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "mode": "EVAL · 2023–25 TEST FIRES · SCORED AT CONTAINMENT",
-        "counts": props["status"].value_counts().to_dict(), "scars": len(props),
-        "test_result": {k: t[k] for k in ["caught", "positives", "flagged", "recall", "recall_95ci",
-                                           "precision", "false_alarms_per_100_fires"]},
+        "mode": f"DAILY LIST · TOP {cfg.DAILY_TOP_N} × RED FLAG · 2023–25 EVAL",
+        "period": [first_day.strftime("%Y-%m-%d"), f"{max(cfg.TEST_YEARS)}-12-31"],
+        "scars": len(props),
+        "rule": dr["rule"],
+        "daily_result": {"send_crew": dt["daily_rule_send_crew"], "top_n_alone": dt["top_n_alone"],
+                         "red_flag_alone": dt["red_flag_alone"], "per_day": dt["send_crew_scars_per_day"],
+                         "random_ranking": dr["random_ranking_test"]},
+        "daily_headline": dr["headline"],
+        "containment_result": {k: t[k] for k in ["caught", "positives", "flagged", "recall", "recall_95ci",
+                                                  "precision", "false_alarms_per_100_fires"]},
         "headline": metrics["headline"],
-        "alert_rule": metrics["alert_rule"],
+        "firms": {"archive_last_day": snpp["last_day"], "scar_points": sum(f["properties"]["layer"] == "scar" for f in dfeat),
+                  "replay_points": sum(f["properties"]["layer"] == "replay" for f in dfeat),
+                  "v2_headline": metrics["firms_v2"]["headline"]},
         "sources": [
             {"name": "CAL FIRE FRAP fire perimeters", "freshness": "records through 2025"},
             {"name": "NIFC WFIGS incident origins", "freshness": wfigs_note["downloaded_utc"][:10]},
-            {"name": "Open-Meteo historical weather", "freshness": "hourly, 72 h after containment"},
-            {"name": "NASA FIRMS VIIRS 375 m", "freshness": "ARCHIVE PENDING"},
+            {"name": "Open-Meteo historical weather (ERA5)", "freshness": "hourly, stands in for the 72 h forecast"},
+            {"name": "NASA FIRMS VIIRS 375 m (S-NPP)", "freshness": f"archive through {snpp['last_day']}"},
         ],
     }
     OUT_META.write_text(json.dumps(meta, indent=2))
 
-    print(f"[09_export_dashboard] {len(props)} test scars: "
-          + ", ".join(f"{k} {v}" for k, v in props["status"].value_counts().items()))
+    codes = pd.Series(list("".join(props["daily"].map(lambda d: d["st"]))))
+    inv = {v: k for k, v in STATUS_CODE.items()}
+    print(f"[09_export_dashboard] {len(props)} scars on the daily list in "
+          f"{min(cfg.TEST_YEARS)}-{max(cfg.TEST_YEARS)} ({(props['split'] == 'val').sum()} are late-2022 validation scars); "
+          "scar-days: " + ", ".join(f"{inv[k]} {v:,}" for k, v in codes.value_counts().items()))
+    print(f"  detections: {meta['firms']['scar_points']} points on {det['fire_id'].nunique()} scars (C+0..C+30), "
+          f"{meta['firms']['replay_points']} in the Jan 1-8 2025 replay box")
     for p in [OUT_SCARS, OUT_DET, OUT_META]:
         print(f"  wrote {p.relative_to(cfg.ROOT)} ({p.stat().st_size / 1e6:.2f} MB)")
 

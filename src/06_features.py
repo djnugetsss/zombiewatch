@@ -17,10 +17,20 @@ What it does, in plain English:
                         model never peeks at the future.
     - max_gust_mph, min_rh_pct: strongest gust and driest humidity in the
                         72 h after containment (from step 5)
+  Model v2 adds two satellite facts (step 3, S-NPP only):
+    - firms_n_30d:      how many VIIRS heat detections fell inside the scar
+                        (375 m buffer) on days C+1 .. C+30
+    - firms_maxfrp_30d: the hottest of them (fire radiative power, MW; 0 if none)
+    The model sees log(1 + x) of both, because a few huge fires have hundreds.
+    WARNING: these are NOT known on the containment day, and if a new fire
+    starts in or next to the scar its own heat is counted. Step 7 measures how
+    much of any gain comes from that. firms_n_before_new counts only the
+    detections before the new fire's start day (for that check, never a feature).
   It also carries the answers (labels): label_primary (2 km origin rule) and
   label_1000m (the 1 km sensitivity check), plus which split each row is in.
 
-Input:  data/processed/labels.csv, fires.geojson, weather_72h.csv
+Input:  data/processed/labels.csv, fires.geojson, weather_72h.csv,
+        detections_by_fire.parquet (S-NPP), detections_by_fire_noaa.parquet (sensitivity only)
 Output: data/processed/features.csv
 Prints: rows and positives per split, and any rows dropped for missing weather.
 Owner: Model lead.
@@ -64,6 +74,15 @@ def recent_scar_km(fires, ids):
     return nearest.reindex(ids).fillna(cfg.RECENT_SCAR_CAP_KM).clip(upper=cfg.RECENT_SCAR_CAP_KM)
 
 
+def firms_features(path, prefix=""):
+    """Count and max FRP of detections on C+1 .. C+30, per fire (one sensor file)."""
+    d = pd.read_parquet(path, columns=["fire_id", "day_after_cont", "frp", "satellite"])
+    lo, hi = cfg.FIRMS_WINDOW_DAYS
+    d = d[d["day_after_cont"].between(lo, hi)]
+    g = d.groupby("fire_id").agg(n=("frp", "size"), mx=("frp", "max"))
+    return g.rename(columns={"n": f"{prefix}firms_n_30d", "mx": f"{prefix}firms_maxfrp_30d"}), d
+
+
 def main():
     labels = pd.read_csv(cfg.PROCESSED / "labels.csv")
     labels = labels[labels["year"] >= min(cfg.TRAIN_YEARS)].copy()
@@ -94,7 +113,22 @@ def main():
                               "days_after_cont", "new_fire_name", "new_fire_alarm"]], on="fire_id", how="left")
     feat["split"] = feat["year"].map(split_of)
 
-    missing = feat[cfg.MODEL_FEATURES].isna().any(axis=1)
+    # ---------- v2: FIRMS (S-NPP), plus NOAA-20/21 for the sensitivity check only ----------
+    snpp, d = firms_features(cfg.PROCESSED / "detections_by_fire.parquet")
+    noaa, _ = firms_features(cfg.PROCESSED / "detections_by_fire_noaa.parquet", prefix="noaa_")
+    feat = feat.join(snpp, on="fire_id").join(noaa, on="fire_id")
+    for c in ["firms_n_30d", "firms_maxfrp_30d", "noaa_firms_n_30d", "noaa_firms_maxfrp_30d"]:
+        feat[c] = feat[c].fillna(0)
+    for c in ["firms_n_30d", "firms_maxfrp_30d"]:
+        feat[f"log1p_{c}"] = np.log1p(feat[c])
+        feat[f"log1p_noaa_{c}"] = np.log1p(feat[f"noaa_{c}"])
+    # Leakage check (never a feature): detections strictly before the new fire's start day.
+    k = d.merge(feat[["fire_id", "days_after_cont"]], on="fire_id")
+    pre = k[k["day_after_cont"] < k["days_after_cont"]].groupby("fire_id").agg(n=("frp", "size"), mx=("frp", "max"))
+    feat = feat.join(pre.rename(columns={"n": "firms_n_before_new", "mx": "firms_maxfrp_before_new"}), on="fire_id")
+    feat[["firms_n_before_new", "firms_maxfrp_before_new"]] = feat[["firms_n_before_new", "firms_maxfrp_before_new"]].fillna(0)
+
+    missing = feat[cfg.MODEL_FEATURES_FIRMS].isna().any(axis=1)
     if missing.any():
         print(f"  dropping {missing.sum()} fires with missing features (usually no weather yet)")
     feat = feat[~missing].reset_index(drop=True)
@@ -105,6 +139,10 @@ def main():
     t = feat.groupby("split").agg(fires=("fire_id", "size"), pos_2km=("label_primary", "sum"),
                                   pos_1km=(sens, "sum"))
     print(t.loc[[s for s in ["train", "val", "test"] if s in t.index]].to_string())
+    t = feat.assign(has=feat["firms_n_30d"] > 0).groupby("split").agg(
+        with_det=("has", "sum"), pos_with_det=("has", lambda h: int((h & (feat.loc[h.index, "label_primary"] == 1)).sum())))
+    print("  fires with S-NPP detections on C+1..C+30:", ", ".join(
+        f"{s} {int(t.loc[s, 'with_det'])} (positives {int(t.loc[s, 'pos_with_det'])})" for s in ["train", "val", "test"]))
     print(f"  recent_scar_km: median {feat['recent_scar_km'].median():.1f}; "
           f"none within {cfg.RECENT_SCAR_CAP_KM} km: {(feat['recent_scar_km'] >= cfg.RECENT_SCAR_CAP_KM).sum()}")
 

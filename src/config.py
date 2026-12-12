@@ -20,6 +20,7 @@ RAW_FRAP = RAW / "frap"
 RAW_FIRMS = RAW / "firms"
 RAW_USFS = RAW / "usfs_containment"
 RAW_WEATHER = RAW / "weather"
+RAW_WEATHER_WINDOW = RAW / "weather_window"   # hourly C .. C+32 for the daily rule (val/test-era scars)
 RAW_WFIGS = RAW / "wfigs"
 
 # ---------- NIFC WFIGS Incident Locations (points of origin, 2014+) ----------
@@ -69,6 +70,13 @@ FIRE_DAY_FIRST = 1             # fire-day rows: C+1 ...
 FIRE_DAY_LAST = 14             # ... through C+14
 HORIZON_HOURS = 72             # predict "reignition within the next 72 h"
 
+# ---------- FIRMS VIIRS detections (step 3) ----------
+FIRMS_PRIMARY = "SV-C2"                  # S-NPP: the only satellite used for features (same coverage 2012-2025)
+FIRMS_SENSITIVITY = ("J1V-C2", "J2V-C2") # NOAA-20 (2018+), NOAA-21 (2023+): separate file, sensitivity check only
+FIRMS_DROP_CONFIDENCE = "l"              # VIIRS confidence is l / n / h; "l" (low) is dropped
+FIRMS_VEGETATION_TYPE = 0                # FIRMS `type`: 0 = presumed vegetation fire; 1-3 (volcano, static source, offshore) dropped
+FIRMS_WINDOW_DAYS = (1, 30)              # model v2 features: detections on local days C+1 .. C+30 (requested Dec 12)
+
 # ---------- Weather (Open-Meteo Historical Weather API, free, no key) ----------
 OPEN_METEO_URL = "https://archive-api.open-meteo.com/v1/archive"
 WEATHER_HOURS = 72             # weather window: the 72 h after containment (local days C, C+1, C+2)
@@ -85,11 +93,28 @@ RECENT_SCAR_DAYS = 365         # "recent scar" = another fire contained in the 3
 RECENT_SCAR_CAP_KM = 50        # distances capped at 50 km (also used when there is no recent scar)
 MODEL_FEATURES = ["log_acres", "burn_days", "month_sin", "month_cos", "lat", "lon",
                   "recent_scar_km", "max_gust_mph", "min_rh_pct"]
+# Model v2 (Dec 12): v1 + count and max FRP of S-NPP detections on C+1..C+30, as log(1 + x).
+# Not known on the containment day, and can include the new fire's own heat: see the leakage check in step 7.
+MODEL_FEATURES_FIRMS = MODEL_FEATURES + ["log1p_firms_n_30d", "log1p_firms_maxfrp_30d"]
 LR_C = 1.0                     # logistic regression regularization (scikit-learn default)
 XGB_PARAMS = {"n_estimators": 200, "max_depth": 2, "learning_rate": 0.05, "subsample": 0.8,
               "colsample_bytree": 0.8, "random_state": 0, "n_jobs": 1}
-ALERT_TOP_PCT = 10             # top 10% of fires by score = Recheck or Send crew
-SEND_CREW_TOP_PCT = 3          # top 3% = Send crew. Both cutoffs set on 2022 validation scores.
+ALERT_TOP_PCT = 10             # containment-day evaluation of the score: top 10% of fires = flagged ...
+SEND_CREW_TOP_PCT = 3          # ... top 3% = high. Both cutoffs set on 2022 validation scores.
+
+# ---------- Daily operations rule (dashboard, decided Dec 12) ----------
+# Every day D, each scar from its containment day C through C+30 is on the daily list,
+# ranked by its risk score. Status that day:
+#   SEND CREW  = in the day's top N  AND  the 72 h forecast from D shows red-flag weather
+#   RECHECK    = in the day's top N, no red-flag weather
+#   LOWER RISK = not in the top N (still verify)
+# "Red flag" here is our own simple rule, not the National Weather Service's official criteria.
+MONITOR_LAST_DAY = HOLDOVER_END_DAYS   # on the list from day C+0 through C+30
+DAILY_TOP_N = 5                # assumed daily recheck capacity, statewide. Fixed before any daily-rule numbers were computed.
+DAILY_TOP_N_SENSITIVITY = (3, 5, 10)   # all reported
+RED_FLAG_GUST_MPH = 40         # red flag if the max gust in the next 72 h is above this ...
+RED_FLAG_RH_PCT = 15           # ... or the min relative humidity in the next 72 h is below this
+RANDOM_RANKING_RUNS = 500      # random-ranking comparison: shuffle scores, keep the same N and weather
 BOOTSTRAP_RUNS = 200           # refits used for each fire's uncertainty band
 BAND_PCT = (10, 90)            # band shown next to every score: 10th-90th percentile of the refits
 SEED = 0
@@ -107,3 +132,17 @@ LACHMAN_ALARM = "2025-01-01"
 PALISADES_ALARM = "2025-01-07"
 REPLAY_START = "2025-01-01"
 REPLAY_END = "2025-01-08"
+# Lachman is not in FRAP (too small). Its location and times come from NIFC WFIGS record
+# 2025-CALFD-000042 (LA City Fire, discovered 2025-01-01 00:17 PT, contained 04:46 PT). News reports
+# (ABC7, Firehouse, LA Times) give the same containment time (4:46 a.m.), ~8 acres (WFIGS says 5) and
+# place it near Skull Rock, reached by the Temescal Ridge Trail. See submission/references.md.
+# Cross-check only: the Skull Rock trailhead (Hikespeak) is printed with its distance to the WFIGS point.
+SKULL_ROCK_TRAILHEAD = (34.07631, -118.5462)   # lat, lon of the Via Las Palmas trailhead, not the rock itself
+LACHMAN_WFIGS_ID = "2025-CALFD-000042"
+LACHMAN_RECORD_FILE = RAW_WFIGS / "lachman_record.json"   # that one WFIGS record, downloaded once
+LACHMAN_ACRES = 8              # news reports; hand-drawn outline = a circle of this area around the WFIGS point
+LACHMAN_ID = "INC-2025-LACHMAN"
+LACHMAN_WEATHER_END = "2025-01-10"   # hourly weather Jan 1-10 so the 72 h forecast from Jan 8 is covered
+PALISADES_NAME = "PALISADES"   # PALISADES IGNITION = earliest WFIGS discovery with this name on PALISADES_ALARM
+# Dashboard replay: S-NPP detections shown Jan 1-8 2025 in this box (covers Lachman/Palisades and Eaton).
+REPLAY_BOX = {"lat_min": 33.9, "lat_max": 34.35, "lon_min": -118.85, "lon_max": -117.9}

@@ -1,0 +1,9 @@
+day,day_index,rank,n_active,in_top_n,gust72_mph,rh72_pct,red_flag,status,note
+2025-01-01,0,4,9,True,16.6,20.0,False,RECHECK,
+2025-01-02,1,4,8,True,24.8,20.0,False,RECHECK,
+2025-01-03,2,4,9,True,24.8,17.0,False,RECHECK,
+2025-01-04,3,4,9,True,24.8,17.0,False,RECHECK,
+2025-01-05,4,5,10,True,53.5,11.0,True,SEND CREW,
+2025-01-06,5,5,10,True,53.5,6.0,True,SEND CREW,
+2025-01-07,6,5,10,True,53.5,6.0,True,SEND CREW,
+2025-01-08,7,5,10,True,51.5,6.0,True,,Palisades Fire burning; the scar is inside it

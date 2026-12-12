@@ -25,7 +25,7 @@
   button:focus-visible, input:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 
   #app { display: grid; height: 100vh;
-         grid-template-columns: 330px 1fr 390px; grid-template-rows: 44px 1fr 86px;
+         grid-template-columns: 340px 1fr 390px; grid-template-rows: 44px 1fr 96px;
          grid-template-areas: "top top top" "left map right" "bottom bottom bottom"; }
 
   /* ---------- top status bar ---------- */
@@ -33,8 +33,8 @@
          background: var(--panel); border-bottom: 1px solid var(--line); white-space: nowrap; }
   #top .sys { font-family: var(--mono); font-weight: 600; letter-spacing: .08em; font-size: 13px; }
   #top .sys span { color: var(--muted); font-weight: 400; }
-  #top .mode { font-family: var(--mono); font-size: 11px; color: var(--muted); border: 1px solid var(--line);
-               padding: 3px 7px; }
+  #top .mode { font-family: var(--mono); font-size: 11px; color: var(--muted); border: 1px solid var(--line); padding: 3px 7px; }
+  #top .opsday { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--text); border: 1px solid var(--accent); padding: 3px 8px; }
   #top .stat { display: flex; align-items: baseline; gap: 6px; }
   #top .stat b { font-family: var(--mono); font-weight: 500; font-size: 13px; }
   #top .grow { flex: 1; }
@@ -49,6 +49,8 @@
   #left { grid-area: left; border-right: 1px solid var(--line); }
   #right { grid-area: right; border-left: 1px solid var(--line); }
   .phead { padding: 10px 12px 8px; border-bottom: 1px solid var(--line); }
+  .rulebox { font: 10.5px/1.5 var(--mono); color: var(--muted); margin-top: 5px; }
+  .rulebox b { color: var(--text); font-weight: 500; }
   .filters { display: flex; gap: 4px; margin-top: 8px; }
   .filters button { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; padding: 4px 6px;
                     border: 1px solid var(--line); color: var(--muted); }
@@ -56,18 +58,22 @@
   #search { width: 100%; margin-top: 8px; background: var(--bg); border: 1px solid var(--line); color: var(--text);
             font: 12px var(--mono); padding: 5px 7px; }
   #list { overflow-y: auto; flex: 1; }
-  .row { display: grid; grid-template-columns: 34px 1fr 52px; gap: 6px; align-items: center; width: 100%;
+  .row { display: grid; grid-template-columns: 34px minmax(0, 1fr) 46px; gap: 6px; align-items: center; width: 100%;
          text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--line); transition: background 150ms; }
   .row:hover { background: #151b21; }
   .row.sel { background: #17202a; box-shadow: inset 2px 0 0 var(--accent); }
+  .row.off { opacity: .55; }
   .row .rk { font: 11px var(--mono); color: var(--muted); }
   .row .id { font: 11.5px var(--mono); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .row .sub { font: 10.5px var(--mono); color: var(--muted); margin-top: 1px; }
+  .row .sub { font: 10.5px var(--mono); color: var(--muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .row .sc { font: 500 13px var(--mono); text-align: right; }
+  .cut { font: 10px var(--mono); letter-spacing: .08em; color: var(--muted); padding: 6px 12px; border-bottom: 1px solid var(--line);
+         background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 10px) bottom / 100% 1px no-repeat; }
   .chip { display: inline-flex; align-items: center; gap: 5px; font: 600 10px var(--mono); letter-spacing: .08em;
           padding: 2px 6px; border: 1px solid currentColor; }
   .chip i { width: 6px; height: 6px; background: currentColor; display: inline-block; }
-  .s-send { color: var(--send); } .s-recheck { color: var(--recheck); } .s-lower { color: var(--lower); }
+  .s-send { color: var(--send); } .s-recheck { color: var(--recheck); } .s-lower { color: var(--lower); } .s-none { color: var(--muted); }
+  .rf { color: var(--text); }
   #listfoot { padding: 6px 12px; border-top: 1px solid var(--line); font: 10.5px var(--mono); color: var(--muted); }
 
   /* ---------- map ---------- */
@@ -90,16 +96,31 @@
   #basemap button { font: 10px var(--mono); padding: 2px 6px; border: 1px solid var(--line); color: var(--muted); }
   #basemap button.on { color: var(--text); border-color: var(--accent); }
   .sat { filter: brightness(.42) saturate(.45) contrast(1.15); }
-  @media (max-width: 1750px) { #top .mode { display: none; } }
-  @media (max-width: 1400px) { #top .fresh { display: none; } }
-  @media (max-width: 1500px) { #app { grid-template-columns: 290px 1fr 340px; } .big { font-size: 38px; } }
-  @media (max-height: 760px) { #app { grid-template-rows: 44px 1fr 78px; } }
   #replaynote { position: absolute; left: 10px; bottom: 40px; max-width: calc(100% - 20px); z-index: 500; display: none;
                 font: 11px var(--mono); background: rgba(17,21,26,.92); border: 1px solid var(--line); padding: 5px 10px; }
   .pulse { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 1px solid var(--send);
            animation: pulse 2.6s ease-out infinite; pointer-events: none; }
   @keyframes pulse { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+  .reticle { position: relative; width: 26px; height: 26px; margin: -13px 0 0 -13px; pointer-events: none; }
+  .reticle::before, .reticle::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--text);
+    clip-path: polygon(0 0, 30% 0, 30% 1px, 1px 1px, 1px 30%, 0 30%, 0 0, 100% 0, 100% 30%, calc(100% - 1px) 30%, calc(100% - 1px) 1px, 70% 1px, 70% 0, 100% 0,
+                       100% 100%, 70% 100%, 70% calc(100% - 1px), calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) 70%, 100% 70%, 100% 100%,
+                       0 100%, 0 70%, 1px 70%, 1px calc(100% - 1px), 30% calc(100% - 1px), 30% 100%, 0 100%); }
+  .reticle span { position: absolute; left: 32px; top: 5px; font: 10.5px var(--mono); color: var(--text); white-space: nowrap;
+                  background: rgba(10,12,15,.75); padding: 1px 5px; }
+  .detsw { width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle, #FFE9C4 0 25%, rgba(255,233,196,.25) 45%, transparent 72%); }
+  .satrow { display: grid; grid-template-columns: 1fr auto; gap: 6px; font: 11.5px/1.45 var(--mono); padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  .satrow:last-child { border-bottom: 0; }
+  .satrow .n { color: var(--muted); }
+  .maplabel { font: 10px var(--mono); color: var(--text); white-space: nowrap; transform: translate(-50%, -50%);
+              background: rgba(10,12,15,.6); padding: 1px 4px; }
+
+  @media (max-width: 1750px) { #top .mode { display: none; } }
+  @media (max-width: 1450px) { #top .fresh { display: none; } }
+  @media (max-width: 1500px) { #app { grid-template-columns: 300px 1fr 340px; } .big { font-size: 38px; } }
+  @media (max-width: 1300px) { #top .stat.lowerstat { display: none; } }
+  @media (max-height: 760px) { #app { grid-template-rows: 44px 1fr 88px; } }
 
   /* ---------- detail panel ---------- */
   #detail { overflow-y: auto; flex: 1; padding: 0 0 12px; }
@@ -112,66 +133,75 @@
   .bandbar .b { position: absolute; top: 0; bottom: 0; background: rgba(201,209,217,.22); }
   .bandbar .t { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); }
   .scale { display: flex; justify-content: space-between; font: 9.5px var(--mono); color: var(--muted); margin-top: 3px; }
+  .logic { margin-top: 9px; font: 11.5px/1.45 var(--mono); }
+  .logic div { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  .logic div:last-child { border-bottom: 0; }
+  .logic .n { color: var(--muted); }
+  .logic .ok { color: var(--text); } .logic .no { color: var(--muted); }
   .why li { list-style: none; display: grid; grid-template-columns: 16px 1fr auto; gap: 6px; padding: 5px 0;
             border-bottom: 1px dashed var(--line); font-size: 12.5px; }
   .why li:last-child { border-bottom: 0; }
   .why ul { margin: 6px 0 0; padding: 0; }
   .why .arr { font: 11px var(--mono); color: var(--muted); }
   .why .p { font: 11px var(--mono); color: var(--muted); }
-  .spark { width: 100%; height: 54px; display: block; margin-top: 4px; }
-  .sparkhead { display: flex; justify-content: space-between; margin-top: 8px; }
-  #sparktip { font: 10.5px var(--mono); color: var(--text); min-height: 15px; margin-top: 4px; }
+  .chart { width: 100%; height: 118px; display: block; margin-top: 6px; }
+  .chart.h { height: 96px; }
+  .charthead { display: flex; justify-content: space-between; font: 10.5px var(--mono); color: var(--muted); margin-top: 6px; }
+  .tip { font: 10.5px var(--mono); color: var(--text); min-height: 15px; margin-top: 4px; }
   .outcome { font: 12px var(--mono); margin-top: 6px; }
   .src { font: 11px var(--mono); color: var(--muted); margin: 6px 0 0; padding-left: 16px; }
   .perm { margin: 12px 14px 0; padding: 8px 10px; border: 1px solid var(--muted); font: 600 10.5px var(--mono);
           letter-spacing: .03em; text-align: center; white-space: nowrap; }
   .note { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
-  .empty { padding: 28px 16px; color: var(--muted); font-size: 12.5px; }
+  .tag { font: 600 10px var(--mono); letter-spacing: .08em; color: var(--muted); border: 1px solid var(--line); padding: 2px 6px; }
+  .empty { padding: 22px 16px; color: var(--muted); font-size: 12.5px; }
   .empty .headline { color: var(--text); font-size: 13px; line-height: 1.5; margin: 10px 0; }
 
   /* ---------- bottom timeline ---------- */
   #bottom { grid-area: bottom; background: var(--panel); border-top: 1px solid var(--line);
-            display: grid; grid-template-columns: 220px 1fr; grid-template-rows: minmax(0, 1fr) 24px; min-height: 0; }
-  #tlctl { padding: 7px 12px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 5px; min-height: 0; }
+            display: grid; grid-template-columns: 250px 1fr; grid-template-rows: minmax(0, 1fr) 24px; min-height: 0; }
+  #tlctl { padding: 7px 12px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; min-height: 0; }
   #tlsvg:focus { outline: none; }
   #tlsvg:focus-visible { outline: 1px solid var(--accent); }
   #tlctl .modes { display: flex; gap: 4px; }
-  #tlctl .modes button { font: 10px var(--mono); letter-spacing: .06em; padding: 4px 7px; border: 1px solid var(--line); color: var(--muted); }
+  #tlctl .modes button { font: 10px var(--mono); letter-spacing: .06em; padding: 4px 7px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
   #tlctl .modes button.on { color: var(--text); border-color: var(--accent); }
-  #tlday { font: 500 11.5px var(--mono); white-space: nowrap; }
+  #tlctl .steps { display: flex; align-items: center; gap: 4px; }
+  #tlctl .steps button { border: 1px solid var(--line); padding: 3px 7px; font: 10px var(--mono); white-space: nowrap; }
+  #tlday { font: 500 11px var(--mono); white-space: nowrap; margin-left: 4px; }
   #tl { position: relative; min-height: 0; overflow: hidden; }
-  #tl svg { position: absolute; top: 0; bottom: 0; left: 24px; right: 24px; width: calc(100% - 48px); height: 100%; display: block; overflow: visible; }
-  #tl.off { opacity: .35; pointer-events: none; }
+  #tl svg { position: absolute; top: 0; bottom: 0; left: 16px; right: 24px; width: calc(100% - 40px); height: 100%; display: block; overflow: visible; cursor: pointer; }
   #safety { grid-column: 1 / -1; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 18px;
             padding: 0 14px; font: 10.5px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; }
   #safety b { color: var(--text); font-weight: 500; }
-  #play { border: 1px solid var(--line); padding: 3px 8px; font: 10px var(--mono); white-space: nowrap; }
 </style>
 </head>
 <body>
 <div id="app">
   <header id="top">
     <div class="sys">ZOMBIEWATCH <span>//</span> HOLDOVER RISK MONITOR</div>
+    <div class="opsday" id="opsday">—</div>
     <div class="mode" id="mode">LOADING…</div>
-    <div class="stat"><span class="label">Scars</span><b id="nScars">—</b></div>
+    <div class="stat"><span class="label">On list</span><b id="nScars">—</b></div>
     <div class="stat"><span class="label"><span class="dot" style="background:var(--send)"></span>Send crew</span><b id="nSend">—</b></div>
     <div class="stat"><span class="label"><span class="dot" style="background:var(--recheck)"></span>Recheck</span><b id="nRecheck">—</b></div>
-    <div class="stat"><span class="label"><span class="dot" style="background:var(--lower)"></span>Lower risk</span><b id="nLower">—</b></div>
+    <div class="stat lowerstat"><span class="label"><span class="dot" style="background:var(--lower)"></span>Lower risk</span><b id="nLower">—</b></div>
     <div class="grow"></div>
     <div class="fresh" id="fresh"></div>
     <div class="advisory">ADVISORY ONLY — DECISIONS BY FIRE AGENCY</div>
   </header>
 
-  <aside id="left" class="panel" aria-label="Ranked incident list">
+  <aside id="left" class="panel" aria-label="Daily ranked list">
     <div class="phead">
-      <div class="label">Incidents · ranked by risk score</div>
+      <div class="label" id="listtitle">Daily list · ranked by risk score</div>
+      <div class="rulebox" id="rulebox"></div>
       <div class="filters" role="group" aria-label="Filter by status">
         <button class="on" data-f="ALL">ALL</button>
         <button data-f="SEND CREW">SEND CREW</button>
         <button data-f="RECHECK">RECHECK</button>
         <button data-f="LOWER RISK">LOWER</button>
       </div>
-      <input id="search" placeholder="SEARCH NAME / ID" aria-label="Search incidents" autocomplete="off">
+      <input id="search" placeholder="SEARCH ANY SCAR · NAME / ID" aria-label="Search scars" autocomplete="off">
     </div>
     <div id="list" role="list"></div>
     <div id="listfoot"></div>
@@ -185,7 +215,8 @@
       <div><span class="sw" style="border-color:var(--send);background:rgba(255,77,46,.18)"></span>SEND CREW</div>
       <div><span class="sw" style="border-color:var(--recheck);background:rgba(242,178,51,.15)"></span>RECHECK</div>
       <div><span class="sw" style="border-color:var(--lower);background:rgba(63,182,139,.08)"></span>LOWER RISK</div>
-      <div><span class="sw" style="border-color:var(--text);border-style:dashed"></span>FINAL PERIMETER (REPLAY)</div>
+      <div><span class="sw" style="border-color:var(--text);border-style:dashed"></span>FINAL PERIMETER / SCHEMATIC</div>
+      <div><span class="detsw"></span><span id="detlegend">VIIRS DETECTION · S-NPP · LAST 7 D</span></div>
       <div id="basemap" role="group" aria-label="Basemap"><span class="label">BASEMAP</span>
         <button class="on" data-b="sat">SAT</button><button data-b="dark">DARK</button></div>
     </div>
@@ -198,15 +229,17 @@
   <footer id="bottom">
     <div id="tlctl">
       <div class="modes" role="group" aria-label="Timeline mode">
-        <button class="on" data-m="all">ALL SCARS</button>
-        <button data-m="replay">REPLAY JAN 1–8</button>
+        <button data-m="ops">DAILY 2023–25</button>
+        <button data-m="replay">LACHMAN REPLAY</button>
       </div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <button id="play" aria-label="Play replay">▶ PLAY</button>
+      <div class="steps">
+        <button id="prev" aria-label="Previous day">◀</button>
+        <button id="play" aria-label="Play">▶ PLAY</button>
+        <button id="next" aria-label="Next day">▶</button>
         <div id="tlday">—</div>
       </div>
     </div>
-    <div id="tl" class="off"><svg id="tlsvg" role="slider" aria-label="Replay day" tabindex="0"></svg></div>
+    <div id="tl"><svg id="tlsvg" role="slider" aria-label="Day" tabindex="0"></svg></div>
     <div id="safety">
       <span><b>NOT FOR EVACUATION DECISIONS</b> — follow official alerts: Watch Duty · LAFD · CAL FIRE</span>
       <span>LOWER RISK ≠ SAFE — STILL VERIFY</span>
@@ -221,20 +254,29 @@
 <script>
 "use strict";
 const STATUS = {
-  "SEND CREW":  { cls: "s-send",    color: "#FF4D2E", fill: .18, label: "SEND CREW" },
+  "SEND CREW":  { cls: "s-send",    color: "#FF4D2E", fill: .2,  label: "SEND CREW" },
   "RECHECK":    { cls: "s-recheck", color: "#F2B233", fill: .15, label: "RECHECK" },
   "LOWER RISK": { cls: "s-lower",   color: "#3FB68B", fill: .07, label: "LOWER RISK — STILL VERIFY" },
 };
-const REPLAY_DAYS = ["2025-01-01","2025-01-02","2025-01-03","2025-01-04","2025-01-05","2025-01-06","2025-01-07","2025-01-08"];
-const MONITOR_DAYS = 30;   // a scar is "in its monitoring window" from C+1 to C+30 (CLAUDE.md)
+const NONE = { cls: "s-none", color: "#6B7682", fill: .05, label: "NOT ON LIST" };
+const CODE = { S: "SEND CREW", R: "RECHECK", L: "LOWER RISK" };
+const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const day = (iso) => new Date(iso + "T00:00:00Z").getTime() / 864e5;   // whole days, for comparisons
+const day = (iso) => Math.round(new Date(iso.slice(0, 10) + "T00:00:00Z").getTime() / 864e5);   // whole days
+const iso = (d) => new Date(d * 864e5).toISOString().slice(0, 10);
+const dname = (d) => { const s = iso(d); return `${MON[+s.slice(5, 7) - 1]} ${s.slice(8)} ${s.slice(0, 4)}`; };
 const fmt = (n, d = 0) => Number(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const localPos = (t) => day(t) + (+t.slice(11, 13) * 60 + +t.slice(14, 16)) / 1440;   // ISO with offset -> local day + fraction
+const utcHM = (t) => new Date(t).toISOString().slice(11, 16);
 
-let scars = [], meta = null, layers = new Map(), pulses = L.layerGroup(), selected = null;
-let filter = "ALL", query = "", mode = "all", replayIdx = 6, playTimer = null;
-let events = [];   // replay events derived from the data (FRAP alarm dates)
+let scars = [], lach = null, replay = null, meta = null, rule = null;
+const layers = new Map();
+let mode = "replay", opsDay = 0, replayIdx = 5, filter = "ALL", query = "", selected = null, playTimer = null;
+let P0 = 0, P1 = 0, opsCounts = null, replayRank = new Map();
+let det = null, detByFire = new Map(), replayDet = [], lachDet = [];
+const DET_COLOR = "#FFE9C4", DET_DAYS = 7;   // warm white: heat, kept apart from the three status colors
+const LACH_ZONE_M = 102 + 375;               // schematic 8-acre circle (radius ~102 m) + one 375 m VIIRS pixel
 
 // ---------- map ----------
 const map = L.map("map", { zoomControl: true, preferCanvas: true, attributionControl: true, minZoom: 5 })
@@ -257,226 +299,499 @@ for (let lat = 32; lat <= 43; lat++) L.polyline([[lat, -125], [lat, -113]], { co
 for (let lon = -125; lon <= -113; lon++) L.polyline([[32, lon], [43, lon]], { color: "#C9D1D9", weight: 0.5, opacity: .07, interactive: false }).addTo(grid);
 const scarLayer = L.layerGroup().addTo(map);
 const eventLayer = L.layerGroup().addTo(map);
-pulses.addTo(map);
+const pulses = L.layerGroup().addTo(map);
+const detLayer = L.layerGroup().addTo(map);
 map.on("mousemove", e => {
   const { lat, lng } = e.latlng;
   $("#coords").textContent = `LAT ${lat.toFixed(4)}°${lat >= 0 ? "N" : "S"}   LON ${Math.abs(lng).toFixed(4)}°${lng < 0 ? "W" : "E"}`;
 });
 
-function styleFor(f, isSel) {
-  const s = STATUS[f.properties.status];
-  return { color: s.color, weight: isSel ? 2 : 1, opacity: isSel ? 1 : .85,
+// ---------- the daily list ----------
+function curDay() { return mode === "replay" ? day(replay.days[replayIdx]) : opsDay; }
+function allScars() { return mode === "replay" && lach ? [lach, ...scars] : scars; }
+const S = (status) => status ? STATUS[status] : NONE;
+
+// A scar's entry on day D: rank on that day's list, next-72 h weather, red flag, status. null = not on the list.
+function entry(f, D = curDay()) {
+  const p = f.properties;
+  if (p.case_study) {
+    if (mode !== "replay") return null;
+    const e = p.days.find(x => day(x.day) === D);
+    return e ? { k: e.day_index, rank: e.rank, n: e.n_active, gust: e.gust72_mph, rh: e.rh72_pct, rf: e.red_flag,
+                 status: e.status, note: e.note } : null;
+  }
+  const k = D - p.d0;
+  if (k < 0 || k > 30) return null;
+  const dl = p.daily;
+  const e = { k, rank: dl.rank[k], n: dl.n[k], gust: dl.gust[k], rh: dl.rh[k], rf: dl.rf[k] === "1", status: CODE[dl.st[k]] };
+  if (mode === "replay") {   // that morning's list with Lachman inserted (step 8)
+    const r = replayRank.get(iso(D));
+    const x = r && r.get(p.fire_id);
+    if (x) { e.rank = x.rank; e.status = x.status; e.n += 1; }
+  }
+  return e;
+}
+function onList(D = curDay()) {
+  const out = [];
+  for (const f of allScars()) { const e = entry(f, D); if (e) out.push([f, e]); }
+  return out.sort((a, b) => a[1].rank - b[1].rank);
+}
+
+function styleFor(f, e, isSel) {
+  const s = S(e && e.status), dashed = f.properties.case_study;
+  return { color: s.color, weight: isSel ? 2 : 1, opacity: isSel ? 1 : .85, dashArray: dashed ? "3 3" : null,
            fillColor: s.color, fillOpacity: isSel ? s.fill + .15 : s.fill };
 }
 
-// ---------- visibility ----------
-function inReplayWindow(p) {
-  const d = day(REPLAY_DAYS[replayIdx]), c = day(p.cont_date);
-  return d > c && d <= c + MONITOR_DAYS;
-}
-function visible() {
-  return scars.filter(f => {
-    const p = f.properties;
-    if (filter !== "ALL" && p.status !== filter) return false;
-    if (query && !(p.name.toLowerCase().includes(query) || p.inc_id.toLowerCase().includes(query))) return false;
-    if (mode === "replay" && !inReplayWindow(p)) return false;
-    return true;
-  });
-}
-
 function render() {
-  const vis = visible(), ids = new Set(vis.map(f => f.properties.inc_id));
+  const D = curDay(), list = onList(D);
+  const n = { "SEND CREW": 0, "RECHECK": 0, "LOWER RISK": 0 };
+  for (const [, e] of list) if (e.status) n[e.status]++;
+  $("#nScars").textContent = list.length;
+  $("#nSend").textContent = n["SEND CREW"]; $("#nRecheck").textContent = n["RECHECK"]; $("#nLower").textContent = n["LOWER RISK"];
+  $("#opsday").textContent = `${dname(D)} PT`;
+  $("#mode").textContent = mode === "replay" ? "LACHMAN REPLAY · CASE STUDY" : meta.mode;
+
+  const shown = list.filter(([, e]) => filter === "ALL" || e.status === filter);
   scarLayer.clearLayers();
-  for (const f of vis) {
+  const shownSet = new Set();
+  for (const [f, e] of shown) {
     const lyr = layers.get(f.properties.inc_id);
-    lyr.setStyle(styleFor(f, selected === f));
-    scarLayer.addLayer(lyr);
+    lyr.setStyle(styleFor(f, e, selected === f)); scarLayer.addLayer(lyr); shownSet.add(f);
   }
-  renderPulses(vis);
-  renderList(vis);
-  renderEvents();
-  if (selected && !ids.has(selected.properties.inc_id) && mode !== "replay") select(null);
+  if (selected && !shownSet.has(selected)) {
+    const lyr = layers.get(selected.properties.inc_id);
+    lyr.setStyle(styleFor(selected, entry(selected, D), true)); scarLayer.addLayer(lyr);
+  }
+  if (selected) layers.get(selected.properties.inc_id).bringToFront();
+  renderPulses(shown);
+  renderDetections(D, shown);
+  renderList(list, shown);
+  renderReplayLayer();
+  renderTimeline();
+  if (selected) renderDetail(); else renderEmpty();
 }
 
-// Radar pulse on Send-crew scars, only when zoomed in (at state scale 100+ pulses would be noise).
+// Radar pulse on Send-crew scars, only when zoomed in (at state scale it would be noise).
 const PULSE_MIN_ZOOM = 8;
-function renderPulses(vis = visible()) {
+let lastShown = [];
+function renderPulses(shown = lastShown) {
+  lastShown = shown;
   pulses.clearLayers();
   if (map.getZoom() < PULSE_MIN_ZOOM) return;
   const b = map.getBounds();
-  for (const f of vis) {
-    if (f.properties.status !== "SEND CREW" || !b.contains(f.properties.center)) continue;
+  for (const [f, e] of shown) {
+    if (e.status !== "SEND CREW" || !b.contains(f.properties.center)) continue;
     pulses.addLayer(L.marker(f.properties.center, { interactive: false, keyboard: false,
       icon: L.divIcon({ className: "", html: '<div class="pulse"></div>', iconSize: [0, 0] }) }));
   }
 }
 map.on("moveend", () => renderPulses());
 
-function renderList(vis) {
-  const list = $("#list");
-  list.innerHTML = vis.slice(0, 400).map(f => {
-    const p = f.properties, s = STATUS[p.status];
-    return `<button class="row${selected === f ? " sel" : ""}" role="listitem" data-id="${esc(p.inc_id)}">
-      <span class="rk">${String(p.rank).padStart(3, "0")}</span>
-      <span><div class="id">${esc(p.inc_id)}</div>
-        <div class="sub">${fmt(p.acres)} AC · CONT ${esc(p.cont_date)} · <span class="${s.cls}">${p.status}</span></div></span>
-      <span class="sc ${s.cls}">${p.score.toFixed(1)}</span></button>`;
-  }).join("");
-  $("#listfoot").textContent = `${vis.length} SHOWN${vis.length > 400 ? " (TOP 400 LISTED)" : ""} · OF ${scars.length} TEST SCARS`;
+// ---------- satellite detections: small points with a faint glow, newest brightest ----------
+function detTip(p) {
+  const k = p.k ? p.fires.map((id, i) => `C+${p.k[i]} OF ${esc(scarById.get(id)?.properties.inc_id || "SCAR")}`).join(" · ") : "";
+  return `VIIRS ${p.sat} · ${p.t.slice(0, 10)} ${p.t.slice(11, 16)} UTC · ${p.pt} PT · FRP ${fmt(p.frp, 1)} MW · CONF ${p.conf === "h" ? "HIGH" : "NOMINAL"}${k ? " · " + k : ""}`;
+}
+// Lachman: S-NPP detections in the scar after containment and before the Palisades ignition, seen by the end of day D.
+function lachHoldoverSeen(D) {
+  return lachDet.filter(x => x.properties.d <= D && x.properties.t >= lach.properties.contained_utc && x.properties.t < replay.ignition_utc).length;
+}
+function renderDetections(D, shown) {
+  detLayer.clearLayers();
+  if (!det) return;
+  const pts = [];
+  if (mode === "replay") {
+    for (const f of replayDet) { const a = D - f.properties.d; if (a >= 0 && a < DET_DAYS) pts.push([f, a]); }
+  } else {
+    for (const [f] of shown) for (const x of detByFire.get(f.properties.fire_id) || []) {
+      const a = D - x.properties.d; if (a >= 0 && a < DET_DAYS) pts.push([x, a]);
+    }
+  }
+  const seen = new Set();
+  pts.sort((p, q) => q[1] - p[1]);   // oldest first, so today's points sit on top
+  for (const [f, age] of pts) {
+    if (seen.has(f)) continue; seen.add(f);
+    const ll = [f.geometry.coordinates[1], f.geometry.coordinates[0]], op = age === 0 ? 1 : .55 - age * .06;
+    L.circleMarker(ll, { radius: age === 0 ? 6 : 4.5, stroke: false, fillColor: DET_COLOR, fillOpacity: op * .16, interactive: false }).addTo(detLayer);
+    L.circleMarker(ll, { radius: age === 0 ? 2.2 : 1.6, stroke: false, fillColor: DET_COLOR, fillOpacity: op })
+      .bindTooltip(detTip(f.properties), { className: "zw", direction: "top" }).addTo(detLayer);
+  }
+  $("#detlegend").textContent = `VIIRS DETECTION · S-NPP · ${seen.size} IN LAST ${DET_DAYS} D`;
+}
+
+function rowHTML(f, e) {
+  const p = f.properties, s = S(e && e.status);
+  const rk = e ? "#" + String(e.rank).padStart(2, "0") : "—";
+  const sub = e
+    ? `C+${e.k} · ${e.status ? `<span class="${s.cls}">${e.status}</span>` : `<span class="s-none">BURNING</span>`}${e.rf ? ' · <span class="rf">RED FLAG</span>' : ""} · G${fmt(e.gust)} RH${fmt(e.rh)}%`
+    : `CONT ${esc(p.cont_date)} · NOT ON TODAY'S LIST`;
+  return `<button class="row${selected === f ? " sel" : ""}${e ? "" : " off"}" role="listitem" data-id="${esc(p.inc_id)}">
+    <span class="rk">${rk}</span>
+    <span><div class="id">${esc(p.inc_id)}</div><div class="sub">${sub}</div></span>
+    <span class="sc ${s.cls}">${p.score.toFixed(1)}</span></button>`;
+}
+
+function renderList(list, shown) {
+  const D = curDay(), N = rule.top_n;
+  let html = "", foot;
+  if (query) {
+    const hits = allScars().filter(f => f.properties.name.toLowerCase().includes(query) || f.properties.inc_id.toLowerCase().includes(query));
+    const rows = hits.map(f => [f, entry(f, D)]).sort((a, b) => (a[1] ? a[1].rank : 1e6) - (b[1] ? b[1].rank : 1e6)
+      || b[0].properties.d0 - a[0].properties.d0).slice(0, 200);
+    html = rows.map(([f, e]) => rowHTML(f, e)).join("");
+    foot = `${hits.length} MATCH${hits.length === 1 ? "" : "ES"} · SELECT ONE OFF THE LIST TO JUMP TO ITS CONTAINMENT DAY`;
+  } else {
+    let cut = false;
+    for (const [f, e] of shown) {
+      if (!cut && e.rank > N && filter === "ALL") {
+        html += `<div class="cut">TOP ${N} CUT · BELOW: LOWER RISK — STILL VERIFY</div>`; cut = true;
+      }
+      html += rowHTML(f, e);
+    }
+    if (!list.length) html = `<div class="empty">No scars on the list on ${dname(D)}: no fire in our data was contained in the 30 days before.</div>`;
+    foot = `${shown.length} SHOWN · ${list.length} ON LIST ${iso(D)} · TOP ${N} RANKED`;
+  }
+  $("#list").innerHTML = html;
+  $("#listfoot").textContent = foot;
+  const sel = selected && document.querySelector(`.row[data-id="${CSS.escape(selected.properties.inc_id)}"]`);
+  if (sel) sel.scrollIntoView({ block: "nearest" });
 }
 
 // ---------- detail panel ----------
-function spark(values, color, unit, lo, hi) {
-  const w = 360, h = 54, n = values.length;
-  const x = i => (i / (n - 1)) * (w - 2) + 1, y = v => h - 4 - ((v - lo) / (hi - lo || 1)) * (h - 10);
-  const d = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
-  const ticks = [0, 24, 48, 71].map(i => `<line x1="${x(i)}" x2="${x(i)}" y1="0" y2="${h}" stroke="#1F262E" stroke-width="1"/>`).join("");
-  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" data-unit="${unit}">
-    ${ticks}<path d="${d}" fill="none" stroke="${color}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
-    <line class="xh" x1="-10" x2="-10" y1="0" y2="${h}" stroke="#C9D1D9" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>`;
+function dailyChart(series, curK, fireK, detK = []) {
+  // series: [{status, gust, rh, rf}] per list day. Status strip on top, gust and humidity below, thresholds dashed.
+  const w = 360, h = 118, n = series.length, cw = w / n;
+  const gMax = Math.max(60, ...series.map(s => s.gust || 0));
+  const x = i => i * cw + cw / 2;
+  const yg = v => 58 - (v / gMax) * 42, yr = v => 112 - (v / 100) * 42;
+  let s = "";
+  series.forEach((d, i) => {
+    const c = S(d.status).color;
+    s += `<rect x="${i * cw + .5}" y="0" width="${Math.max(1, cw - 1)}" height="9" fill="${c}" opacity="${d.status ? .85 : .25}"/>`;
+  });
+  s += `<line x1="0" x2="${w}" y1="${yg(rule.red_flag_gust_mph_over)}" y2="${yg(rule.red_flag_gust_mph_over)}" stroke="#6B7682" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
+  s += `<line x1="0" x2="${w}" y1="${yr(rule.red_flag_rh_pct_under)}" y2="${yr(rule.red_flag_rh_pct_under)}" stroke="#6B7682" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
+  s += `<line x1="0" x2="${w}" y1="64" y2="64" stroke="#1F262E" vector-effect="non-scaling-stroke"/>`;
+  const path = (f) => series.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${f(d).toFixed(1)}`).join("");
+  s += `<path d="${path(d => yg(d.gust))}" fill="none" stroke="#C9D1D9" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  s += `<path d="${path(d => yr(d.rh))}" fill="none" stroke="#6B7682" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  for (const k of detK) if (k >= 0 && k < n) s += `<rect x="${k * cw + cw / 2 - 1}" y="11" width="2" height="5" fill="${DET_COLOR}"/>`;
+  if (fireK != null && fireK < n) s += `<line x1="${fireK * cw}" x2="${fireK * cw}" y1="0" y2="${h}" stroke="#C9D1D9" stroke-dasharray="1 2" vector-effect="non-scaling-stroke"/>`;
+  if (curK != null && curK >= 0 && curK < n) s += `<rect x="${curK * cw}" y="0" width="${cw}" height="${h}" fill="none" stroke="#4AA8FF" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  s += `<line class="xh" x1="-10" x2="-10" y1="0" y2="${h}" stroke="#C9D1D9" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  return `<svg class="chart daily" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" data-n="${n}">${s}</svg>`;
+}
+
+function hourlyChart(hr, startDay, events) {
+  const w = 360, h = 96, n = hr.gust.length;
+  const x = i => (i / (n - 1)) * (w - 2) + 1;
+  const gMax = Math.max(60, ...hr.gust);
+  const yg = v => 44 - (v / gMax) * 40, yr = v => 92 - (v / 100) * 40;
+  let s = "";
+  for (let d = 0; d <= n / 24; d++) s += `<line x1="${x(d * 24)}" x2="${x(d * 24)}" y1="0" y2="${h}" stroke="#1F262E" vector-effect="non-scaling-stroke"/>`;
+  s += `<line x1="0" x2="${w}" y1="${yg(rule.red_flag_gust_mph_over)}" y2="${yg(rule.red_flag_gust_mph_over)}" stroke="#6B7682" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
+  s += `<line x1="0" x2="${w}" y1="${yr(rule.red_flag_rh_pct_under)}" y2="${yr(rule.red_flag_rh_pct_under)}" stroke="#6B7682" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
+  const path = (arr, f) => arr.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${f(v).toFixed(1)}`).join("");
+  s += `<path d="${path(hr.gust, yg)}" fill="none" stroke="#C9D1D9" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  s += `<path d="${path(hr.rh, yr)}" fill="none" stroke="#6B7682" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  for (const ev of events) {
+    if (!ev.time) continue;
+    const i = (localPos(ev.time) - startDay) * 24;
+    if (i < 0 || i > n - 1) continue;
+    s += `<line x1="${x(i)}" x2="${x(i)}" y1="0" y2="${h}" stroke="#C9D1D9" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>`;
+  }
+  s += `<line class="xh" x1="-10" x2="-10" y1="0" y2="${h}" stroke="#C9D1D9" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  return `<svg class="chart h hourly" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" data-n="${n}">${s}</svg>`;
+}
+
+function seriesFor(f) {
+  const p = f.properties;
+  if (p.case_study) return p.days.map(d => ({ day: day(d.day), status: d.status, gust: d.gust72_mph, rh: d.rh72_pct, rf: d.red_flag, rank: d.rank, n: d.n_active }));
+  const out = [];
+  for (let k = 0; k <= 30; k++) {
+    const e = entry(f, p.d0 + k);
+    out.push({ day: p.d0 + k, status: e.status, gust: e.gust, rh: e.rh, rf: e.rf, rank: e.rank, n: e.n });
+  }
+  return out;
 }
 
 function select(f, pan = false) {
-  if (selected && layers.get(selected.properties.inc_id)) layers.get(selected.properties.inc_id).setStyle(styleFor(selected, false));
   selected = f;
-  document.querySelectorAll(".row.sel").forEach(r => r.classList.remove("sel"));
-  if (!f) { renderEmpty(); return; }
-  const p = f.properties, s = STATUS[p.status], lyr = layers.get(p.inc_id);
-  lyr.setStyle(styleFor(f, true)); lyr.bringToFront();
-  if (pan) map.fitBounds(lyr.getBounds(), { maxZoom: 11, padding: [60, 60] });
-  const row = document.querySelector(`.row[data-id="${CSS.escape(p.inc_id)}"]`);
-  if (row) { row.classList.add("sel"); row.scrollIntoView({ block: "nearest" }); }
+  if (f && pan) {
+    const lyr = layers.get(f.properties.inc_id);
+    if (f.properties.case_study) map.flyTo(f.properties.center, 13, { duration: 0.6 });
+    else map.fitBounds(lyr.getBounds(), { maxZoom: 11, padding: [60, 60] });
+  }
+  render();
+}
 
+function renderDetail() {
+  const f = selected, p = f.properties, D = curDay(), e = entry(f, D), N = rule.top_n;
+  const s = S(e && e.status);
   const reasons = p.reasons.map(r => `<li><span class="arr">${r.push >= 0 ? "▲" : "▼"}</span>
       <span>${esc(r.text)}</span><span class="p">${r.push >= 0 ? "RAISES" : "LOWERS"} ${Math.abs(r.push).toFixed(2)}</span></li>`).join("");
-  const peakT = p.peak_gust_hour;
-  const outcome = p.outcome.reignited
-    ? `<span class="s-send">NEW FIRE ${esc(p.outcome.new_fire)}</span> STARTED ${esc(p.outcome.new_fire_alarm)} (C+${p.outcome.days_after_cont} D), ORIGIN WITHIN 2 KM OF THIS SCAR`
-    : `NO NEW FIRE WITH ITS ORIGIN WITHIN 2 KM IN C+1…C+30 (FRAP RECORDS ≥10 AC ONLY)`;
+  const outcome = p.case_study
+    ? `<span class="s-send">PALISADES FIRE</span> STARTED ${esc(p.outcome.new_fire_alarm)} (C+${p.outcome.days_after_cont} D) AT THIS SCAR, PER LAFD AND FEDERAL INVESTIGATORS`
+    : p.outcome.reignited
+      ? `<span class="s-send">NEW FIRE ${esc(p.outcome.new_fire)}</span> STARTED ${esc(p.outcome.new_fire_alarm)} (C+${p.outcome.days_after_cont} D), ORIGIN WITHIN 2 KM OF THIS SCAR`
+      : `NO NEW FIRE WITH ITS ORIGIN WITHIN 2 KM IN C+1…C+30 (FRAP RECORDS ≥10 AC ONLY)`;
+  let logic;
+  if (!e) {
+    logic = `<div class="note">Not on the list on ${dname(D)}. A scar is listed from its containment day through C+30.</div>`;
+  } else if (!e.status) {
+    logic = `<div class="note">${esc(e.note || "No status this day.")}</div>`;
+  } else {
+    const top = e.rank <= N;
+    logic = `<div class="logic">
+      <div><span class="n">1</span><span class="${top ? "ok" : "no"}">RANK #${e.rank} OF ${e.n} ON TODAY'S LIST</span><span class="${top ? "ok" : "no"}">${top ? "IN TOP " + N : "OUTSIDE TOP " + N}</span></div>
+      <div><span class="n">2</span><span class="${e.rf ? "ok" : "no"}">NEXT 72 H · GUST ${fmt(e.gust, 1)} MPH · MIN RH ${fmt(e.rh)}%</span><span class="${e.rf ? "ok" : "no"}">${e.rf ? "RED FLAG" : "NO RED FLAG"}</span></div>
+      <div><span class="n">=</span><span>${top ? (e.rf ? "TOP " + N + " AND RED FLAG" : "TOP " + N + ", NO RED FLAG") : "NOT IN TOP " + N}</span><span class="${s.cls}">${e.status}</span></div>
+    </div>`;
+  }
+  const series = seriesFor(f);
+  const curK = series.findIndex(x => x.day === D);
+  const fireK = p.outcome && p.outcome.reignited ? p.outcome.days_after_cont : null;
+  const lachHourly = p.case_study ? `
+    <div class="sec">
+      <div class="label">Hourly weather at the scar · Jan 1–8 2025 (Open-Meteo)</div>
+      ${hourlyChart(p.hourly, day(p.hourly.start), replay.events)}
+      <div class="scale">${replay.days.map(d => `<span>${d.slice(8)}</span>`).join("")}</div>
+      <div class="tip" id="htip">GUST (LIGHT) · RH (GRAY) · DASHED: RED-FLAG LINES · DOTTED: EVENTS</div>
+    </div>` : "";
+  let sat;
+  if (p.case_study) {
+    const sb = p.satellite_detail && p.satellite_detail["S-NPP (primary)"], nb = p.satellite_detail && p.satellite_detail["NOAA-20/21 (sensitivity)"];
+    const seenNow = lachHoldoverSeen(D);
+    const cont = replay.events.find(x => x.key === "contained").time, ign = replay.events.find(x => x.key === "palisades").time;
+    const gapD = ign ? ((localPos(ign) - localPos(cont))).toFixed(1) : "—";
+    sat = `<div class="logic">
+      <div><span class="n">·</span><span>WHILE BURNING · ${esc(p.discovered_pt.slice(11))}–${esc(cont.slice(11, 16))} PT</span><span>${sb ? sb.while_burning.inside_scar_375m : "—"} DET</span></div>
+      <div><span class="n">·</span><span>CONTAINED → PALISADES IGNITION (${gapD} D)</span><span>${sb ? sb.holdover_contained_to_palisades.inside_scar_375m : "—"} DET</span></div>
+      <div><span class="n">·</span><span>OF THOSE, SEEN BY END OF ${dname(D).slice(0, 6)}</span><span>${seenNow} DET</span></div>
+      <div><span class="n">·</span><span>NOAA-20/21 (SENSITIVITY) · HOLDOVER</span><span>${nb ? nb.holdover_contained_to_palisades.inside_scar_375m : "—"} DET</span></div></div>
+      <div class="note">${esc(p.satellite)} Light ticks above the replay timeline mark each S-NPP detection in the scar.</div>`;
+  } else {
+    const xs = (detByFire.get(p.fire_id) || []).map(x => ({ q: x.properties, k: x.properties.k[x.properties.fires.indexOf(p.fire_id)] }));
+    const post = xs.filter(x => x.k >= 1 && x.k <= (e ? e.k : 30) && x.q.d <= D);
+    const last = post.length ? post[post.length - 1].q : null;
+    const c0 = xs.filter(x => x.k === 0).length;
+    sat = `<div class="logic">
+      <div><span class="n">·</span><span>ON CONTAINMENT DAY (C+0)</span><span>${c0} DET</span></div>
+      <div><span class="n">·</span><span>AFTER CONTAINMENT · C+1…${e ? "C+" + e.k + " (TODAY)" : "C+30"}</span><span>${post.length} DET</span></div>
+      <div><span class="n">·</span><span>MAX FRP SO FAR</span><span>${post.length ? fmt(Math.max(...post.map(x => x.q.frp)), 1) + " MW" : "—"}</span></div>
+      <div><span class="n">·</span><span>LAST DETECTION</span><span>${last ? `${last.t.slice(5, 10).replace("-", "/")} ${last.t.slice(11, 16)} UTC · ${last.pt} PT` : "NONE"}</span></div></div>
+      <div class="note">${post.length ? "Heat inside the scar (+375 m) after containment. Shown for awareness; the daily score does not use it (see evaluation)." : "None seen. 375 m pixels miss small and underground smolders, so no detection is not proof of no heat."}</div>`;
+  }
+  const sources = p.case_study
+    ? [["NIFC WFIGS record 2025-CALFD-000042", "origin point, discovery and containment times"],
+       ["Outline", p.outline_note], ["Open-Meteo historical weather (ERA5)", "hourly, Jan 1–10 2025"],
+       ["NASA FIRMS VIIRS 375 m", p.satellite]]
+    : meta.sources.map(x => [x.name, x.freshness]);
   $("#detail").innerHTML = `
     <div class="sec">
-      <div class="label">Selected scar</div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="label">Selected scar</div>${p.case_study ? '<span class="tag">CASE STUDY · NEVER TRAINED OR TESTED ON</span>' : ""}</div>
       <div class="mono" style="font-size:15px;font-weight:600;margin-top:4px">${esc(p.inc_id)}</div>
       <div class="kv">
-        <div><div class="label">Contained</div><div class="v">${esc(p.cont_date)} PT</div></div>
-        <div><div class="label">Size</div><div class="v">${fmt(p.acres)} AC</div></div>
+        <div><div class="label">Contained</div><div class="v">${esc(p.contained_pt || p.cont_date)} PT</div></div>
+        <div><div class="label">Size</div><div class="v">${fmt(p.acres)} AC${p.case_study ? " (REPORTED)" : ""}</div></div>
         <div><div class="label">Burned</div><div class="v">${p.burn_days} D</div></div>
         <div><div class="label">Nearest recent scar</div><div class="v">${p.recent_scar_km >= 50 ? "&gt; 50 KM" : p.recent_scar_km.toFixed(1) + " KM"}</div></div>
       </div>
     </div>
     <div class="sec">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start">
-        <div><div class="label">Risk score</div><div class="big ${s.cls}">${p.score.toFixed(1)}</div></div>
-        <div style="text-align:right"><span class="chip ${s.cls}"><i></i>${s.label}</span>
-          <div class="mono" style="font-size:11px;color:var(--muted);margin-top:8px">RANK ${p.rank} / ${scars.length}</div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="label">Status · ${dname(D)}${e ? ` · C+${e.k}` : ""}</div>
+        <span class="chip ${s.cls}"><i></i>${e && e.status ? s.label : e ? "BURNING" : NONE.label}</span></div>
+      ${logic}
+    </div>
+    <div class="sec">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end">
+        <div><div class="label">Risk score · ranks the list</div><div class="big ${s.cls}">${p.score.toFixed(1)}</div></div>
+        <div class="bandtxt" style="text-align:right">BAND ${p.band_lo.toFixed(1)} – ${p.band_hi.toFixed(1)}<br>10TH–90TH PCT · 200 REFITS</div>
       </div>
-      <div class="bandtxt" style="margin-top:6px">BAND ${p.band_lo.toFixed(1)} – ${p.band_hi.toFixed(1)} (10TH–90TH PCT, 200 REFITS)</div>
       <div class="bandbar"><div class="b" style="left:${p.band_lo}%;width:${Math.max(.6, p.band_hi - p.band_lo)}%"></div>
         <div class="t" style="left:calc(${p.score}% - 1px)"></div></div>
       <div class="scale"><span>0</span><span>50</span><span>100</span></div>
-      <div class="note">Relative risk index from a class-weighted logistic regression, scored as of containment. Not a probability.</div>
+      <div class="note">Relative risk index from a class-weighted logistic regression, scored once at containment. Not a probability.${p.case_study ? ` Lachman (${fmt(p.acres)} ac) is smaller than every training fire (≥10 ac), so this is an extrapolation.` : ""}</div>
     </div>
-    <div class="sec why"><div class="label">Why — top 3 drivers</div><ul>${reasons}</ul></div>
+    <div class="sec why"><div class="label">Why this score — top 3 drivers</div><ul>${reasons}</ul></div>
     <div class="sec">
-      <div class="label">Weather · 72 h after containment (Open-Meteo, hourly)</div>
-      <div class="sparkhead"><span class="mono" style="font-size:11px">GUST · PEAK ${fmt(p.max_gust, 0)} MPH · T+${peakT}H</span></div>
-      ${spark(p.gust, "#C9D1D9", "MPH", 0, Math.max(40, ...p.gust))}
-      <div class="sparkhead"><span class="mono" style="font-size:11px">REL. HUMIDITY · MIN ${fmt(p.min_rh, 0)}%</span></div>
-      ${spark(p.rh, "#6B7682", "%", 0, 100)}
-      <div class="scale"><span>T+0H</span><span>T+24H</span><span>T+48H</span><span>T+72H</span></div>
-      <div id="sparktip"></div>
+      <div class="label">Daily status and next-72 h weather · C+0 … C+${series.length - 1}</div>
+      ${dailyChart(series, curK, fireK, p.case_study ? [] : (detByFire.get(p.fire_id) || []).map(x => x.properties.k[x.properties.fires.indexOf(p.fire_id)]))}
+      <div class="scale"><span>C+0</span><span>C+${Math.round((series.length - 1) / 2)}</span><span>C+${series.length - 1}</span></div>
+      <div class="tip" id="dtip">STRIP: STATUS · LIGHT: MAX GUST · GRAY: MIN RH · DASHED: ${rule.red_flag_gust_mph_over} MPH / ${rule.red_flag_rh_pct_under}%${fireK != null ? " · DOTTED: NEW FIRE" : ""}${!p.case_study && detByFire.has(p.fire_id) ? " · TICKS: VIIRS" : ""}</div>
     </div>
+    ${lachHourly}
+    <div class="sec"><div class="label">Satellite · NASA FIRMS VIIRS 375 m · S-NPP · scar + 375 m</div>${sat}</div>
     <div class="sec">
-      <div class="label">Evaluation · what actually happened (hindsight)</div>
+      <div class="label">${p.case_study ? "What happened" : "Evaluation · what actually happened (hindsight)"}</div>
       <div class="outcome">${outcome}</div>
     </div>
     <div class="sec">
       <div class="label">Data sources</div>
-      <ul class="src">${meta.sources.map(x => `<li>${esc(x.name)} — ${esc(x.freshness)}</li>`).join("")}</ul>
+      <ul class="src">${sources.map(([a, b]) => `<li>${esc(a)} — ${esc(b)}</li>`).join("")}</ul>
     </div>
     <div class="perm">ADVISORY ONLY — DECISIONS BY FIRE AGENCY</div>`;
-  const t0 = new Date(p.wx_start + ":00");
-  document.querySelectorAll("#detail .spark").forEach(svg => {
-    svg.addEventListener("mousemove", e => {
-      const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(71, Math.round((e.clientX - r.left) / r.width * 71)));
-      document.querySelectorAll("#detail .spark .xh").forEach(l => { const x = (i / 71) * 358 + 1; l.setAttribute("x1", x); l.setAttribute("x2", x); });
-      const at = new Date(t0.getTime() + i * 36e5);
-      const pt = at.toLocaleString("en-US", { month: "short", day: "2-digit", hour: "2-digit", hour12: false }).toUpperCase();
-      $("#sparktip").textContent = `T+${i}H · ${pt} PT · GUST ${fmt(p.gust[i], 1)} MPH · RH ${fmt(p.rh[i])}%`;
-    });
-    svg.addEventListener("mouseleave", () => {
-      document.querySelectorAll("#detail .spark .xh").forEach(l => { l.setAttribute("x1", -10); l.setAttribute("x2", -10); });
-      $("#sparktip").textContent = "";
-    });
+
+  const dsvg = document.querySelector("#detail .chart.daily");
+  const dtip = $("#dtip"), dtip0 = dtip.textContent;
+  dsvg.addEventListener("mousemove", ev => {
+    const r = dsvg.getBoundingClientRect(), n = series.length;
+    const i = Math.max(0, Math.min(n - 1, Math.floor((ev.clientX - r.left) / r.width * n)));
+    const xh = dsvg.querySelector(".xh"), xx = (i + .5) * 360 / n;
+    xh.setAttribute("x1", xx); xh.setAttribute("x2", xx);
+    const d = series[i];
+    dtip.textContent = `C+${i} · ${iso(d.day)} · #${d.rank}/${d.n} · G ${fmt(d.gust, 1)} MPH · RH ${fmt(d.rh)}% · ${d.status || "BURNING"}`;
   });
+  dsvg.addEventListener("mouseleave", () => { const xh = dsvg.querySelector(".xh"); xh.setAttribute("x1", -10); xh.setAttribute("x2", -10); dtip.textContent = dtip0; });
+  dsvg.addEventListener("click", ev => {   // click a day in the chart to jump there
+    const r = dsvg.getBoundingClientRect(), i = Math.floor((ev.clientX - r.left) / r.width * series.length);
+    gotoDay(series[Math.max(0, Math.min(series.length - 1, i))].day);
+  });
+  const hsvg = document.querySelector("#detail .chart.hourly");
+  if (hsvg) {
+    const htip = $("#htip"), h0 = htip.textContent, hr = p.hourly, n = hr.gust.length;
+    hsvg.addEventListener("mousemove", ev => {
+      const r = hsvg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round((ev.clientX - r.left) / r.width * (n - 1))));
+      const xh = hsvg.querySelector(".xh"), xx = (i / (n - 1)) * 358 + 1;
+      xh.setAttribute("x1", xx); xh.setAttribute("x2", xx);
+      const d = day(hr.start) + Math.floor(i / 24), hh = String(i % 24).padStart(2, "0");
+      htip.textContent = `${dname(d).slice(0, 6)} ${hh}:00 PT · GUST ${fmt(hr.gust[i], 1)} MPH FROM ${fmt(hr.dir[i])}° · RH ${fmt(hr.rh[i])}%`;
+    });
+    hsvg.addEventListener("mouseleave", () => { const xh = hsvg.querySelector(".xh"); xh.setAttribute("x1", -10); xh.setAttribute("x2", -10); htip.textContent = h0; });
+  }
 }
 
 function renderEmpty() {
-  const t = meta.test_result;
+  const r = meta.daily_result, sc = r.send_crew, N = rule.top_n, c = meta.containment_result;
+  const pct = (x) => (x * 100).toFixed(0) + "%";
   $("#detail").innerHTML = `
     <div class="empty">
       <div class="label">No scar selected</div>
-      <p>Select a scar on the map or in the list to see its score, the reasons behind it and the weather after containment.</p>
-      <div class="label" style="margin-top:18px">Test result · 2023–2025 fires the model never saw</div>
+      <p>Select a scar on the map or in the list to see why it has its status today, its score and its weather.</p>
+      <div class="label" style="margin-top:16px">Daily rule · tested on 2023–2025 scars</div>
       <div class="kv" style="margin-top:8px">
-        <div><div class="label">Caught</div><div class="v">${t.caught} / ${t.positives}</div></div>
-        <div><div class="label">Recall · 95% CI</div><div class="v">${(t.recall * 100).toFixed(0)}% · ${(t.recall_95ci[0] * 100).toFixed(0)}–${(t.recall_95ci[1] * 100).toFixed(0)}%</div></div>
-        <div><div class="label">Flagged</div><div class="v">${t.flagged} SCARS</div></div>
-        <div><div class="label">False alarms</div><div class="v">${t.false_alarms_per_100_fires} / 100 FIRES</div></div>
+        <div><div class="label">Crew sent before new fire</div><div class="v">${sc.caught} / ${sc.positives}</div></div>
+        <div><div class="label">Recall · 95% CI</div><div class="v">${pct(sc.recall)} · ${pct(sc.recall_95ci[0])}–${pct(sc.recall_95ci[1])}</div></div>
+        <div><div class="label">Send-crew scars / day</div><div class="v">${fmt(r.per_day.mean, 2)} AVG · ${r.per_day.max} MAX</div></div>
+        <div><div class="label">Scars ever sent a crew</div><div class="v">${sc.fires_flagged} OF ${sc.fires}</div></div>
+        <div><div class="label">Random ranking</div><div class="v">${fmt(r.random_ranking.expected_caught, 1)} EXPECTED</div></div>
+        <div><div class="label">Red flag alone</div><div class="v">${r.red_flag_alone.caught} / ${r.red_flag_alone.positives} · ${r.red_flag_alone.fires_flagged} SCARS</div></div>
       </div>
-      <p class="headline">${esc(meta.headline)}</p>
-      <p class="note">Source: results/metrics.json. Status cutoffs were set on 2022 validation fires (top ${meta.alert_rule.flag_top_pct}% flagged, top ${meta.alert_rule.send_crew_top_pct}% send crew). On 2023–2025 fires they flag ${Math.round(100 * ((meta.counts["SEND CREW"] || 0) + (meta.counts["RECHECK"] || 0)) / meta.scars)}% and ${Math.round(100 * (meta.counts["SEND CREW"] || 0) / meta.scars)}%, because scores run higher in those years.</p>
+      <p class="headline">${esc(meta.daily_headline)}</p>
+      <div class="label" style="margin-top:14px">Score alone · scored at containment</div>
+      <p class="headline" style="font-size:12px">${esc(meta.headline)}</p>
+      <p class="note">Source: results/metrics.json. Top ${N} is an assumed statewide daily recheck capacity, fixed before testing; results for N = 3 and 10 are in the same file.</p>
     </div>
     <div class="perm">ADVISORY ONLY — DECISIONS BY FIRE AGENCY</div>`;
 }
 
-// ---------- timeline / replay ----------
-function renderTimeline() {
-  const svg = $("#tlsvg"), W = svg.clientWidth || 800, H = svg.clientHeight || 60, n = REPLAY_DAYS.length;
-  const x = i => 10 + i * (W - 20) / (n - 1), base = H - 18;
-  let s = `<line x1="${x(0)}" x2="${x(n - 1)}" y1="${base}" y2="${base}" stroke="#1F262E" stroke-width="1"/>`;
-  REPLAY_DAYS.forEach((d, i) => {
-    s += `<line x1="${x(i)}" x2="${x(i)}" y1="${base - 5}" y2="${base + 5}" stroke="#6B7682"/>
-          <text x="${x(i)}" y="${base + 15}" fill="#6B7682" font-family="JetBrains Mono" font-size="10" text-anchor="middle">JAN ${d.slice(8)}</text>`;
-  });
-  events.forEach((ev, k) => {
-    const i = REPLAY_DAYS.indexOf(ev.date);
-    if (i < 0) return;
-    const yy = 12 + k * 13;
-    s += `<line x1="${x(i)}" x2="${x(i)}" y1="${yy + 3}" y2="${base}" stroke="#C9D1D9" stroke-dasharray="2 2" opacity=".6"/>
-          <text x="${x(i) - 4}" y="${yy + 2}" fill="#C9D1D9" font-family="JetBrains Mono" font-size="10" text-anchor="end">${esc(ev.label)}</text>`;
-  });
-  s += `<rect x="${x(replayIdx) - 5}" y="${base - 9}" width="10" height="18" fill="#4AA8FF"/>`;
-  svg.innerHTML = s;
-  svg.setAttribute("aria-valuetext", REPLAY_DAYS[replayIdx]);
-  $("#tlday").textContent = mode === "replay" ? `${REPLAY_DAYS[replayIdx]} · DAY ${replayIdx + 1}/8` : "2023–2025 · ALL";
-}
-
-function renderEvents() {
+// ---------- replay layer (Lachman + January 2025 perimeters) ----------
+function renderReplayLayer() {
   eventLayer.clearLayers();
-  if (mode !== "replay") { $("#replaynote").style.display = "none"; return; }
-  const d = day(REPLAY_DAYS[replayIdx]);
-  for (const ev of events) {
-    if (day(ev.date) <= d) {
-      L.geoJSON(ev.feature, { interactive: false, style: { color: "#C9D1D9", weight: 1, dashArray: "4 4", fill: false } }).addTo(eventLayer);
-      L.marker(ev.feature.properties.center, { interactive: false, icon: L.divIcon({ className: "",
-        html: `<div class="mono" style="font-size:10px;color:#C9D1D9;white-space:nowrap;transform:translate(-50%,-50%)">${esc(ev.label)} · FINAL PERIMETER</div>` }) }).addTo(eventLayer);
+  const note = $("#replaynote");
+  if (mode !== "replay") { note.style.display = "none"; return; }
+  const D = curDay(), pal = replay.events.find(e => e.key === "palisades");
+  const ignDay = pal && pal.time ? day(pal.time) : Infinity;
+  L.marker(lach.properties.center, { interactive: false, keyboard: false,
+    icon: L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="reticle"><span>${esc(lach.properties.inc_id)} · SCHEMATIC ${fmt(lach.properties.acres)} AC</span></div>` }) }).addTo(eventLayer);
+  if (D >= ignDay) {
+    for (const name of ["PALISADES", "EATON"]) {
+      const f = scars.find(s => s.properties.name === name && s.properties.year === 2025);
+      if (!f || day(f.properties.alarm_date) > D) continue;
+      L.geoJSON(f, { interactive: false, style: { color: "#C9D1D9", weight: 1, dashArray: "4 4", fill: false } }).addTo(eventLayer);
+      L.marker(f.properties.center, { interactive: false, keyboard: false, icon: L.divIcon({ className: "", iconSize: [0, 0],
+        html: `<div class="maplabel">${name} · STARTED ${esc(f.properties.alarm_date)} · FINAL PERIMETER</div>` }) }).addTo(eventLayer);
     }
   }
-  const n = visible().length;
-  $("#replaynote").style.display = "block";
-  $("#replaynote").textContent = `${REPLAY_DAYS[replayIdx]} · ${n} SCAR${n === 1 ? "" : "S"} IN MONITORING WINDOW (C+1…C+30) · LACHMAN + FIRMS LAYERS PENDING (STEP 08)`;
+  const e = entry(lach, D);
+  note.style.display = "block";
+  note.textContent = e && e.status
+    ? `${dname(D)} · LACHMAN #${e.rank} OF ${e.n} · NEXT 72 H GUST ${fmt(e.gust, 1)} MPH, MIN RH ${fmt(e.rh)}% → ${e.status} · VIIRS IN SCAR SINCE CONTAINMENT: ${lachHoldoverSeen(D)}`
+    : `${dname(D)} · PALISADES FIRE BURNING · LACHMAN SCAR INSIDE ITS PERIMETER`;
 }
 
-function setMode(m) {
+// ---------- timeline ----------
+function range() { return mode === "replay" ? [day(replay.days[0]), day(replay.days[replay.days.length - 1])] : [P0, P1]; }
+
+function renderTimeline() {
+  const svg = $("#tlsvg"), W = svg.clientWidth || 800, H = svg.clientHeight || 60, D = curDay();
+  const [a, b] = range(), nd = b - a + 1, x = d => (d - a) / nd * W, base = H - 16;
+  let s = `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="#1F262E"/>`;
+  if (mode === "ops") {
+    const top = 16, hmax = base - top - 2, bw = Math.max(1, W / nd);
+    for (let d = a; d <= b; d++) {
+      const c = opsCounts.get(d); if (!c) continue;
+      const hs = c.S / rule.top_n * hmax, hr = c.R / rule.top_n * hmax;
+      if (hr) s += `<rect x="${x(d)}" y="${base - hs - hr}" width="${bw}" height="${hr}" fill="#F2B233" opacity=".55"/>`;
+      if (hs) s += `<rect x="${x(d)}" y="${base - hs}" width="${bw}" height="${hs}" fill="#FF4D2E"/>`;
+    }
+    for (let d = a; d <= b; d++) {
+      const t = iso(d);
+      if (t.slice(8) !== "01") continue;
+      const jan = t.slice(5, 7) === "01";
+      s += `<line x1="${x(d)}" x2="${x(d)}" y1="${base}" y2="${base + (jan ? 8 : 4)}" stroke="${jan ? "#C9D1D9" : "#6B7682"}"/>`;
+      if (jan) s += `<text x="${x(d) + 3}" y="${base + 13}" fill="#C9D1D9" font-family="JetBrains Mono" font-size="10">${t.slice(0, 4)}</text>`;
+      else if (W / nd * 30 > 34) s += `<text x="${x(d) + 3}" y="${base + 13}" fill="#6B7682" font-family="JetBrains Mono" font-size="9">${MON[+t.slice(5, 7) - 1]}</text>`;
+    }
+    s += `<text x="${W}" y="10" fill="#6B7682" font-family="JetBrains Mono" font-size="9.5" text-anchor="end">BARS: SCARS AT SEND CREW (RED) / RECHECK (AMBER) EACH DAY, OF TOP ${rule.top_n}</text>`;
+  } else {
+    for (let d = a; d <= b; d++) {
+      s += `<line x1="${x(d)}" x2="${x(d)}" y1="${base - 4}" y2="${base + 4}" stroke="#6B7682"/>
+            <text x="${x(d + .5)}" y="${base + 13}" fill="#6B7682" font-family="JetBrains Mono" font-size="10" text-anchor="middle">${dname(d).slice(0, 6)}</text>`;
+      const e = entry(lach, d);
+      s += `<rect x="${x(d) + 1}" y="${base - 10}" width="${W / nd - 2}" height="6" fill="${S(e && e.status).color}" opacity="${e && e.status ? .9 : .3}"/>`;
+    }
+    // VIIRS detections inside the Lachman zone (schematic outline + 375 m), at their exact time
+    for (const f of lachDet) {
+      const xp = x(localPos(f.properties.local_iso));
+      s += `<line x1="${xp}" x2="${xp}" y1="${base - 20}" y2="${base - 12}" stroke="${DET_COLOR}" stroke-width="1.5"><title>VIIRS S-NPP detection in the Lachman scar +375 m · ${f.properties.day} ${f.properties.pt} PT</title></line>`;
+    }
+    const evs = replay.events.filter(e => e.time).map(e => ({ ...e, xp: x(localPos(e.time)) })).sort((p, q) => p.xp - q.xp);
+    evs.forEach((ev, k) => {
+      const yy = 11 + (k % 3) * 12, right = ev.xp > W * .6;
+      const t = `${ev.label} · ${ev.time.slice(5, 10).replace("-", "/")} ${ev.time.slice(11, 16)} PT · ${utcHM(ev.time)} UTC`;
+      s += `<line x1="${ev.xp}" x2="${ev.xp}" y1="${yy - 8}" y2="${base}" stroke="#C9D1D9" stroke-dasharray="2 2" opacity=".7"/>
+            <circle cx="${ev.xp}" cy="${base}" r="2.5" fill="#C9D1D9"/>
+            <text x="${ev.xp + (right ? -4 : 4)}" y="${yy}" fill="#C9D1D9" font-family="JetBrains Mono" font-size="10" text-anchor="${right ? "end" : "start"}">${esc(t)}</text>`;
+    });
+  }
+  s += `<rect x="${x(D)}" y="2" width="${Math.max(2, W / nd)}" height="${base - 2}" fill="rgba(74,168,255,.12)" stroke="#4AA8FF" stroke-width="1"/>`;
+  svg.innerHTML = s;
+  svg.setAttribute("aria-valuetext", iso(D));
+  $("#tlday").textContent = mode === "replay" ? `DAY ${replayIdx + 1}/${replay.days.length}` : iso(D);
+}
+
+function gotoDay(d) {
+  if (mode === "replay") {
+    const i = replay.days.indexOf(iso(d));
+    if (i >= 0) { replayIdx = i; render(); return; }
+    setMode("ops", false);
+  }
+  opsDay = Math.max(P0, Math.min(P1, d)); render();
+}
+function step(n) {
+  if (mode === "replay") { replayIdx = Math.max(0, Math.min(replay.days.length - 1, replayIdx + n)); render(); }
+  else { opsDay = Math.max(P0, Math.min(P1, opsDay + n)); render(); }
+}
+function setMode(m, fly = true) {
+  stopPlay();
+  const D = curDay();
   mode = m;
   document.querySelectorAll("#tlctl .modes button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
-  $("#tl").classList.toggle("off", m !== "replay");
-  if (m === "replay") { select(null); map.flyTo([34.1, -118.45], 10, { duration: 0.6 }); }
-  else { stopPlay(); map.flyTo([37.2, -119.4], 6, { duration: 0.6 }); }
-  renderTimeline(); render();
+  if (m === "replay") {
+    const i = replay.days.indexOf(iso(D)); replayIdx = i >= 0 ? i : 5;
+    selected = lach;
+    if (fly) map.flyTo([34.075, -118.56], 12, { duration: 0.6 });
+  } else {
+    opsDay = Math.max(P0, Math.min(P1, D));
+    if (selected === lach) selected = null;
+    if (fly) map.flyTo([37.2, -119.4], 6, { duration: 0.6 });
+  }
+  render();
 }
-function setDay(i) { replayIdx = Math.max(0, Math.min(REPLAY_DAYS.length - 1, i)); renderTimeline(); render(); }
 function stopPlay() { clearInterval(playTimer); playTimer = null; $("#play").textContent = "▶ PLAY"; }
 
 // ---------- wiring ----------
@@ -488,57 +803,86 @@ document.querySelectorAll(".filters button").forEach(b => b.addEventListener("cl
 $("#search").addEventListener("input", e => { query = e.target.value.trim().toLowerCase(); render(); });
 $("#list").addEventListener("click", e => {
   const row = e.target.closest(".row"); if (!row) return;
-  select(scars.find(f => f.properties.inc_id === row.dataset.id), true);
+  const f = allScars().find(s => s.properties.inc_id === row.dataset.id);
+  if (!entry(f)) { if (mode === "replay" && !f.properties.case_study) setMode("ops", false); opsDay = f.properties.d0; }
+  select(f, true);
 });
 document.querySelectorAll("#tlctl .modes button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.m)));
 $("#tlsvg").addEventListener("click", e => {
-  const r = e.currentTarget.getBoundingClientRect();
-  setDay(Math.round((e.clientX - r.left - 10) / (r.width - 20) * (REPLAY_DAYS.length - 1)));
+  const r = e.currentTarget.getBoundingClientRect(), [a, b] = range();
+  gotoDay(a + Math.floor((e.clientX - r.left) / r.width * (b - a + 1)));
 });
 $("#tlsvg").addEventListener("keydown", e => {
-  if (e.key === "ArrowRight") setDay(replayIdx + 1);
-  if (e.key === "ArrowLeft") setDay(replayIdx - 1);
+  if (e.key === "ArrowRight") { step(e.shiftKey ? 7 : 1); e.preventDefault(); }
+  if (e.key === "ArrowLeft") { step(e.shiftKey ? -7 : -1); e.preventDefault(); }
 });
+$("#prev").addEventListener("click", () => step(-1));
+$("#next").addEventListener("click", () => step(1));
 $("#play").addEventListener("click", () => {
   if (playTimer) return stopPlay();
-  if (mode !== "replay") setMode("replay");
-  if (replayIdx >= REPLAY_DAYS.length - 1) setDay(0);
+  const [a, b] = range();
+  if (curDay() >= b) gotoDay(a);
   $("#play").textContent = "❚❚ PAUSE";
-  playTimer = setInterval(() => { if (replayIdx >= REPLAY_DAYS.length - 1) stopPlay(); else setDay(replayIdx + 1); }, 1200);
+  playTimer = setInterval(() => { if (curDay() >= range()[1]) stopPlay(); else step(1); }, mode === "replay" ? 1200 : 250);
 });
 window.addEventListener("resize", renderTimeline);
 document.querySelectorAll("#basemap button").forEach(b => b.addEventListener("click", () => setBasemap(b.dataset.b)));
 
 // ---------- load ----------
-Promise.all([fetch("data/scars.geojson").then(r => r.json()), fetch("data/meta.json").then(r => r.json())])
-  .then(([geo, m]) => {
-    meta = m; scars = geo.features;
+const scarById = new Map();
+Promise.all(["data/scars.geojson", "data/meta.json", "data/lachman_replay.geojson", "data/detections.geojson"].map(u => fetch(u).then(r => {
+  if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); })))
+  .then(([geo, m, lr, dt]) => {
+    meta = m; rule = m.rule; scars = geo.features; replay = lr.replay; lach = lr.features[0]; det = dt;
+    for (const f of scars) scarById.set(f.properties.fire_id, f);
+    const toUTC = (t) => new Date(t).toISOString().slice(0, 16) + "Z";
+    lach.properties.contained_utc = toUTC(replay.events.find(e => e.key === "contained").time);
+    const pal = replay.events.find(e => e.key === "palisades");
+    replay.ignition_utc = pal && pal.time ? toUTC(pal.time) : "9999";
+    const lc = L.latLng(lach.properties.center);
+    for (const f of det.features) {
+      const q = f.properties;
+      q.d = day(q.day);
+      q.local_iso = `${q.day}T${q.pt}`;
+      if (q.layer === "scar") {
+        for (const id of q.fires) { if (!detByFire.has(id)) detByFire.set(id, []); detByFire.get(id).push(f); }
+      } else {
+        replayDet.push(f);
+        if (lc.distanceTo([f.geometry.coordinates[1], f.geometry.coordinates[0]]) <= LACH_ZONE_M) lachDet.push(f);
+      }
+    }
+    for (const xs of detByFire.values()) xs.sort((a, b) => a.properties.t < b.properties.t ? -1 : 1);
+    [P0, P1] = m.period.map(day);
+    for (const f of scars) f.properties.d0 = day(f.properties.cont_date);
+    lach.properties.d0 = day(lach.properties.cont_date);
+    for (const [d, rows] of Object.entries(replay.ranking)) replayRank.set(d, new Map(rows.map(r => [r.fire_id, r])));
+    opsCounts = new Map();
     for (const f of scars) {
-      const lyr = L.geoJSON(f, { style: styleFor(f, false) });
-      lyr.bindTooltip(() => `${f.properties.inc_id} · ${f.properties.status} · ${f.properties.score.toFixed(1)}`,
+      const st = f.properties.daily.st;
+      for (let k = 0; k < st.length; k++) {
+        if (st[k] === "L") continue;
+        const d = f.properties.d0 + k, c = opsCounts.get(d) || { S: 0, R: 0 };
+        c[st[k]]++; opsCounts.set(d, c);
+      }
+    }
+    for (const f of [lach, ...scars]) {
+      const lyr = L.geoJSON(f, { style: styleFor(f, null, false) });
+      lyr.bindTooltip(() => { const e = entry(f); return `${f.properties.inc_id} · ${e ? (e.status ? `#${e.rank} · ${e.status}` : "BURNING") : "NOT ON LIST"} · ${f.properties.score.toFixed(1)}`; },
                       { className: "zw", sticky: true, direction: "top" });
       lyr.on("click", () => select(f));
       layers.set(f.properties.inc_id, lyr);
     }
-    // Replay events come from the data: FRAP alarm dates of the January 2025 fires.
-    for (const [name, label] of [["PALISADES", "PALISADES IGNITION"], ["EATON", "EATON IGNITION"]]) {
-      const f = scars.find(s => s.properties.name === name && s.properties.year === 2025);
-      if (f && REPLAY_DAYS.includes(f.properties.alarm_date)) events.push({ date: f.properties.alarm_date, label, feature: f });
-    }
-    const c = meta.counts;
-    $("#nScars").textContent = scars.length;
-    $("#nSend").textContent = c["SEND CREW"] || 0;
-    $("#nRecheck").textContent = c["RECHECK"] || 0;
-    $("#nLower").textContent = c["LOWER RISK"] || 0;
-    $("#mode").textContent = meta.mode;
+    $("#rulebox").innerHTML = `<b>SEND CREW</b> = TOP ${rule.top_n} TODAY <b>AND</b> RED FLAG IN NEXT ${rule.forecast_hours} H
+      (GUST &gt; ${rule.red_flag_gust_mph_over} MPH OR RH &lt; ${rule.red_flag_rh_pct_under}%) · <b>RECHECK</b> = TOP ${rule.top_n} ONLY · LISTED C+0…C+30`;
     const g = new Date(meta.generated_utc);
     const pt = g.toLocaleString("en-US", { timeZone: "America/Los_Angeles", hour: "2-digit", minute: "2-digit", hour12: false });
-    $("#fresh").innerHTML = `DATA ${g.toISOString().slice(0, 16).replace("T", " ")} UTC · ${pt} PT · FIRMS <span class="pending">PENDING</span>`;
-    renderTimeline(); render(); renderEmpty();
+    $("#fresh").innerHTML = `DATA ${g.toISOString().slice(0, 16).replace("T", " ")} UTC · ${pt} PT · FIRMS VIIRS S-NPP · ARCHIVE THROUGH ${esc(det.archive_last_day)}`;
+    opsDay = P1;
+    setMode("replay");
   })
   .catch(err => {
     $("#detail").innerHTML = `<div class="empty"><div class="label">Data not loaded</div>
-      <p>Run <span class="mono">make dashboard</span>, then <span class="mono">make serve</span> and open http://localhost:8000. (${esc(err.message)})</p></div>`;
+      <p>Run <span class="mono">make model lachman dashboard</span>, then <span class="mono">make serve</span> and open http://localhost:8000. (${esc(err.message)})</p></div>`;
   });
 </script>
 </body>

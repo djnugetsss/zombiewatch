@@ -13,15 +13,15 @@ help:
 	@echo "make setup       create .venv (Python 3.11+) and install requirements.txt"
 	@echo "make download    01  get FRAP, USFS, check FIRMS files      -> data/raw/"
 	@echo "make perimeters  02  clean fire perimeters                  -> data/processed/fires.geojson"
-	@echo "make detections  03  join FIRMS detections to fires         -> data/processed/detections_by_fire.parquet"
+	@echo "make detections  03  join FIRMS detections to fires         -> data/processed/detections_*.parquet"
 	@echo "make labels      04  label reignitions (origin rule)        -> data/processed/labels.csv"
-	@echo "make weather     05  Open-Meteo wind/humidity per fire      -> data/raw/weather/"
+	@echo "make weather     05  Open-Meteo wind/humidity per fire      -> data/raw/weather*/"
 	@echo "make features    06  simple fire-level features             -> data/processed/features.csv"
-	@echo "make model       07  train, time-split test, metrics, charts -> results/"
-	@echo "make lachman     08  Lachman Jan 1-8 2025 replay            -> results/lachman_replay.*"
+	@echo "make model       07  train, test, daily top-N rule, charts  -> results/"
+	@echo "make lachman     08  Lachman Jan 1-8 2025 replay            -> results/lachman_replay.*, dashboard/data/"
 	@echo "make dashboard   09  export map layers                       -> dashboard/data/"
 	@echo "make serve       open the dashboard at http://localhost:8000"
-	@echo "make all         run 01, 02, 04-07, 09 in order (03 and 08 wait for FIRMS)"
+	@echo "make all         run 01-09 in order"
 
 setup:
 	@$(SYSTEM_PYTHON) -c "import sys; assert sys.version_info >= (3, 11), 'Need Python 3.11+, found ' + sys.version.split()[0]" \
@@ -63,4 +63,4 @@ serve:
 	@echo "Dashboard: http://localhost:8000"
 	cd dashboard && ../$(PY) -m http.server 8000
 
-all: download perimeters labels weather features model dashboard
+all: download perimeters detections labels weather features model lachman dashboard

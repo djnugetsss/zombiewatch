@@ -1,0 +1,238 @@
+{
+  "fire": {
+    "inc_id": "INC-2025-LACHMAN",
+    "wfigs_id": "2025-CALFD-000042",
+    "irwin_id": "{39C2CD9F-4829-4D86-8412-0FB954D5B33C}",
+    "discovered_pt": "2025-01-01T00:17:11-08:00",
+    "contained_pt": "2025-01-01T04:46:00-08:00",
+    "acres_used": 8,
+    "wfigs_acres": 5,
+    "origin_point": [
+      34.075328,
+      -118.544948
+    ],
+    "skull_rock_trailhead_km": 0.16,
+    "outline": "hand-drawn schematic: circle of 8 acres (radius 102 m) around the WFIGS point; the real burn shape is not public",
+    "outline_acres_check": 7.95,
+    "case_study_only": true
+  },
+  "features_at_containment": {
+    "acres": 8,
+    "log_acres": 0.9031,
+    "burn_days": 0,
+    "month_sin": 0.5,
+    "month_cos": 0.866,
+    "lat": 34.0753,
+    "lon": -118.5449,
+    "recent_scar_km": 11.0215,
+    "max_gust_mph": 16.6,
+    "min_rh_pct": 20.0,
+    "cont_date": "2025-01-01"
+  },
+  "nearest_recent_scar": {
+    "name": "FRANKLIN",
+    "year": 2024,
+    "cont_date": "2024-12-19",
+    "km": 11.02
+  },
+  "score": 0.0944,
+  "band": [
+    0.0055,
+    0.2189
+  ],
+  "reasons": [
+    {
+      "text": "Contained in JAN",
+      "push": -1.67
+    },
+    {
+      "text": "Fire size 8 acres",
+      "push": -0.72
+    },
+    {
+      "text": "Burned 0 days before containment",
+      "push": 0.41
+    }
+  ],
+  "rule": {
+    "top_n": 5,
+    "red_flag_gust_mph_over": 40,
+    "red_flag_rh_pct_under": 15,
+    "forecast_hours": 72
+  },
+  "days": [
+    {
+      "day": "2025-01-01",
+      "day_index": 0,
+      "rank": 4,
+      "n_active": 9,
+      "in_top_n": true,
+      "gust72_mph": 16.6,
+      "rh72_pct": 20.0,
+      "red_flag": false,
+      "status": "RECHECK",
+      "note": ""
+    },
+    {
+      "day": "2025-01-02",
+      "day_index": 1,
+      "rank": 4,
+      "n_active": 8,
+      "in_top_n": true,
+      "gust72_mph": 24.8,
+      "rh72_pct": 20.0,
+      "red_flag": false,
+      "status": "RECHECK",
+      "note": ""
+    },
+    {
+      "day": "2025-01-03",
+      "day_index": 2,
+      "rank": 4,
+      "n_active": 9,
+      "in_top_n": true,
+      "gust72_mph": 24.8,
+      "rh72_pct": 17.0,
+      "red_flag": false,
+      "status": "RECHECK",
+      "note": ""
+    },
+    {
+      "day": "2025-01-04",
+      "day_index": 3,
+      "rank": 4,
+      "n_active": 9,
+      "in_top_n": true,
+      "gust72_mph": 24.8,
+      "rh72_pct": 17.0,
+      "red_flag": false,
+      "status": "RECHECK",
+      "note": ""
+    },
+    {
+      "day": "2025-01-05",
+      "day_index": 4,
+      "rank": 5,
+      "n_active": 10,
+      "in_top_n": true,
+      "gust72_mph": 53.5,
+      "rh72_pct": 11.0,
+      "red_flag": true,
+      "status": "SEND CREW",
+      "note": ""
+    },
+    {
+      "day": "2025-01-06",
+      "day_index": 5,
+      "rank": 5,
+      "n_active": 10,
+      "in_top_n": true,
+      "gust72_mph": 53.5,
+      "rh72_pct": 6.0,
+      "red_flag": true,
+      "status": "SEND CREW",
+      "note": ""
+    },
+    {
+      "day": "2025-01-07",
+      "day_index": 6,
+      "rank": 5,
+      "n_active": 10,
+      "in_top_n": true,
+      "gust72_mph": 53.5,
+      "rh72_pct": 6.0,
+      "red_flag": true,
+      "status": "SEND CREW",
+      "note": ""
+    },
+    {
+      "day": "2025-01-08",
+      "day_index": 7,
+      "rank": 5,
+      "n_active": 10,
+      "in_top_n": true,
+      "gust72_mph": 51.5,
+      "rh72_pct": 6.0,
+      "red_flag": true,
+      "status": null,
+      "note": "Palisades Fire burning; the scar is inside it"
+    }
+  ],
+  "events": [
+    {
+      "key": "contained",
+      "label": "CONTAINED",
+      "time": "2025-01-01T04:46:00-08:00",
+      "source": "NIFC WFIGS 2025-CALFD-000042"
+    },
+    {
+      "key": "santa_ana",
+      "label": "SANTA ANA ONSET",
+      "time": "2025-01-07T11:00:00-08:00",
+      "source": "Open-Meteo at the Lachman point: first hour with wind from 0\u201390\u00b0 and gusts > 40 mph"
+    },
+    {
+      "key": "palisades",
+      "label": "PALISADES IGNITION",
+      "time": "2025-01-07T10:30:00-08:00",
+      "source": "NIFC WFIGS 2025-CALFD-000738"
+    }
+  ],
+  "santa_ana_detail": {
+    "time": "2025-01-07T11:00:00-08:00",
+    "gust_mph": 42.5,
+    "direction_deg": 15.0,
+    "hours_meeting_rule": 24
+  },
+  "palisades_ignition_detail": {
+    "time": "2025-01-07T10:30:00-08:00",
+    "wfigs_id": "2025-CALFD-000738",
+    "km_from_lachman_point": 1.01,
+    "records_found": 2
+  },
+  "satellite": {
+    "status": "VIIRS saw no heat in the scar between containment and the Palisades ignition (S-NPP; NOAA-20/21: 0). While Lachman was burning, S-NPP detected it 5 time(s). 375 m pixels miss small and underground smolders.",
+    "by_satellite": {
+      "S-NPP (primary)": {
+        "while_burning": {
+          "inside_scar_375m": 5,
+          "nearest_km": 0.03,
+          "first_inside_pt": "2025-01-01T01:57:00-08:00"
+        },
+        "holdover_contained_to_palisades": {
+          "inside_scar_375m": 0,
+          "nearest_km": null,
+          "first_inside_pt": null
+        },
+        "palisades_ignition_to_jan8_end": {
+          "inside_scar_375m": 9,
+          "nearest_km": 0.09,
+          "first_inside_pt": "2025-01-07T13:04:00-08:00"
+        }
+      },
+      "NOAA-20/21 (sensitivity)": {
+        "while_burning": {
+          "inside_scar_375m": 6,
+          "nearest_km": 0.0,
+          "first_inside_pt": "2025-01-01T01:33:00-08:00"
+        },
+        "holdover_contained_to_palisades": {
+          "inside_scar_375m": 0,
+          "nearest_km": 22.89,
+          "first_inside_pt": null
+        },
+        "palisades_ignition_to_jan8_end": {
+          "inside_scar_375m": 19,
+          "nearest_km": 0.07,
+          "first_inside_pt": "2025-01-07T12:39:00-08:00"
+        }
+      }
+    },
+    "zone": "schematic outline + 375 m"
+  },
+  "caveats": [
+    "Lachman (8 acres) is smaller than every training fire (minimum 10 acres), so its score is an extrapolation.",
+    "Weather is reanalysis (ERA5 via Open-Meteo) on a grid several km wide; it smooths local gusts, and it stands in for the forecast crews had.",
+    "The daily rank compares Lachman with the 2023-2025 scars scored by step 7; fires not in FRAP (other small fires) are not on the list."
+  ]
+}

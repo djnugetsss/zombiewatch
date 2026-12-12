@@ -115,3 +115,93 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
   3. Layout bugs found in screenshots: the timeline grew and covered the safety strip, the header overflowed and hid the advisory, 115 pulsing rings cluttered the map (now only Send-crew scars in view at zoom ≥ 8), and the replay note covered the legend. All fixed. Not yet checked at a true 1920×1080 screen (the test browser was 1224×635).
 - **What we learned:** a weather feature that "should" matter can fail to help once you test it. We report that instead of hiding it. And a cutoff picked on one year doesn't automatically mean the same thing in later years.
 - **Team Leader support:** 
+
+### 2026-12-12 — Dashboard reframed as a daily top-N list with a red-flag check (`src/shared.py`, `05`, `07`, `09`, `dashboard/index.html`)
+- **Who:** Ansh (chose the rule: daily top-N ranking; Send crew only if top N *and* red-flag winds, gust > 40 mph or RH < 15%), with Claude Code (wrote the code, picked N = 5 as a default, ran the tests, drafted this entry; see AI_DISCLOSURE.md)
+- **Why:** "top 10% of all fires ever" isn't how a crew works. A crew needs a short list *each morning*, and the danger comes when the weather turns. The new rule asks two plain questions every day: is this scar among today's highest-risk scars, and do the next 72 hours look like fire weather?
+- **The rule:** every day, each scar from its containment day through C+30 is on one statewide list ranked by risk score.
+  - SEND CREW = in the day's top 5 AND red-flag weather in the next 72 h.
+  - RECHECK = top 5 without red flag.
+  - LOWER RISK = everything else (still verify).
+  - "Caught" = the scar was at SEND CREW on a day *before* the new fire started.
+  - N = 5 is an assumed statewide daily recheck capacity, fixed before any daily-rule numbers were computed (N = 3 and 10 are reported too). **The team should confirm or change N**, and log it here.
+- **Did:**
+  - `05` now also downloads hourly gusts and humidity for days C … C+32 for every scar on the list in 2022–2025 (1,186 scars, 0 failures).
+  - `07` builds the daily list and saves it (`results/daily_status.csv`), then tests the rule (`metrics.json["daily_rule"]`). It also saves the 200 bootstrap refits so Lachman can get the same uncertainty band.
+  - Shared helpers (weather download, the rule, scoring, reasons) moved to `src/shared.py`, so 07, 08 and 09 use the exact same rule.
+  - `09` exports each scar's 31 daily entries.
+  - The dashboard now shows a chosen day:
+    - a ranked list with a "TOP 5 CUT" line
+    - a detail panel that spells out both checks and the result
+    - a 31-day status and weather chart per scar
+    - a 2023–2025 day scrubber whose bars show how many scars are at Send crew or Recheck each day
+- **Results (test 2023–2025, 20 reignitions, from `results/metrics.json`):**
+  - Daily rule, N = 5: a crew sent before the new fire on 6 of 20 (recall 30%, 95% CI 14–52%), median 21 days ahead. 201 of 955 scars reach Send crew at least once. On average 2.0 Send-crew scars a day statewide (max 5).
+  - Random rankings with the same N and weather catch about 2.9 (500 shuffles; p = 0.034 for 6 or more by luck).
+  - N = 3: 3 of 20. N = 10: 7 of 20, with about 3.6 Send-crew scars a day.
+  - Validation 2022: only 1 of 8 at N = 5 (4 of 8 at N = 10).
+  - The containment-day results and headline are unchanged (9 of 20).
+- **Honest problems (paper must say these):**
+  1. *The red-flag check barely filters anything.* 866 of 955 test scars hit "gust > 40 mph or RH < 15%" at least once in their 30 days, so "top 5 alone" also catches 6 of 20. It only removes Send-crew days, not missed fires. Low humidity is very common in California's fire season, and using OR makes the rule loose. The NWS's real red-flag criteria combine wind *and* dryness; we didn't use them because the team chose OR. Worth revisiting (e.g., AND, or a Santa Ana flag).
+  2. *Validation was weak* (1 of 8), so the 6 of 20 on test may be partly luck. The 95% interval is wide.
+  3. *The ranking only uses the containment-day score.* Within a scar's 30 days, its rank changes only because other scars join or leave the list. Daily FIRMS heat features (v2) would make it a real daily score.
+  4. Only fires in FRAP (10+ acres) are on the list. Small fires like Lachman never compete, except in the replay.
+- **Problems hit and fixed:** the daily rows lost the score column (fixed in `scar_days`). The list hid the score column when rows were long (CSS grid fix). The chart key overlapped the scrubber bars. "Burned 1 days" wording.
+- **Checked:** reran 07, 08 and 09 twice: every output file identical. Predictions, model weights and the headline match the last commit exactly. The dashboard was tested in Chrome at 1224×691 (replay Jan 6 and Jan 8, daily mode May 24 2024, detail charts), with no console errors. A true 1920×1080 check is still to do.
+- **What we learned:** a filter that sounds strict ("red-flag weather") can pass almost everything. Always count how often a rule fires before trusting it. And changing *how alerts are given* can change the results as much as changing the model.
+- **Team Leader support:** 
+
+### 2026-12-12 — Lachman replay, Jan 1–8 2025 (`src/08_lachman_replay.py`)
+- **Who:** Ansh (asked for the replay and its three event markers), with Claude Code (found the WFIGS record, wrote the script and the dashboard wiring, drafted this entry; see AI_DISCLOSURE.md)
+- **Finding Lachman:** it's not in FRAP. Searching WFIGS near the Palisades origin for Jan 1 2025 found an unnamed LA City Fire record, `2025-CALFD-000042`:
+  - discovered 00:17 PT, contained 04:46 PT, 5 acres, point 0.8 km from the Palisades origin and 0.16 km from the Skull Rock trailhead
+  - news reports give the same containment time (4:46 a.m.) and ~8 acres near Skull Rock
+  - we use that record's point and times. Its link to Lachman is our match, not a WFIGS label (sources in `submission/references.md`; a teammate should confirm the news details directly)
+- **Hand-drawn outline:** a plain circle of 8 acres (radius 102 m) around the WFIGS point, labeled "schematic" in the chart and dashboard. We chose a plain circle on purpose: drawing a realistic-looking edge would invent data.
+- **What the replay says (from `results/lachman_replay.json`):**
+  - Score at containment: 9.4 (band 0.6–21.9), low. The model lowers it because January and 8 acres are both "low-risk" in the training data. It's smaller than every training fire, so it's an extrapolation.
+  - Daily status: RECHECK Jan 1–4 (#4 of 8–9 scars statewide, no red flag), then **SEND CREW on Jan 5, 6 and 7** (#5 of 10; the 72 h forecast from Jan 5 already includes 54 mph gusts and 6–11% humidity). Jan 8 = Palisades burning.
+  - So the rule would have sent a crew **2 days before** the Palisades ignition (10:30 PT Jan 7, WFIGS).
+- **Honest caveats:**
+  1. *The weather did the work, not the ranking.* Lachman is only #4–5 of 8–10, because in January there are few scars statewide, so "top 5" is half the list. With N = 3 it would have stayed Lower risk/Recheck.
+  2. *We use real weather as a stand-in for the forecast.* A crew on Jan 5 would have seen an NWS forecast, not what actually happened. We haven't pulled the actual NWS forecasts or warnings for Jan 5–7 yet. That's a to-do before the paper claims anything about what crews could have known.
+  3. *SANTA ANA ONSET lands after ignition.* Using our existing definition (wind from 0–90° and gusts > 40 mph at the scar), the first such hour is 11:00 PT Jan 7, 30 minutes *after* the reported ignition. Offshore wind started about 21:00 Jan 6 in the same data, and gusts were 37–38 mph from 06:00, but the reanalysis smooths gusts, so it crosses 40 late. We kept the definition rather than tune it after seeing the answer.
+  4. *Satellites: not checked yet.* The FIRMS archive hasn't arrived, so the replay says "satellite check pending" instead of guessing.
+- **Problems hit and fixed:** the chart's event labels overlapped (ignition and onset are 30 min apart). Labels are now staggered with times, and the gust axis has headroom.
+- **What we learned:** a "missing" fire can be hiding under a different name. Searching by time and place found it. And a good-looking result (crew sent 2 days early) needs its "why" checked: here it was the wind forecast, which every scar in LA got that week.
+- **Team Leader support:** 
+
+### 2026-12-12 — FIRMS satellite detections: join, model v2, dashboard layer
+- **Who:** Ansh (asked for the join, the two FIRMS features and the dashboard points), with Claude Code (wrote `src/03_join_detections.py`, the v2 model and checks in `06`/`07`, the Lachman satellite check in `08`, the detection layer in `09` and the dashboard, and drafted this entry; see AI_DISCLOSURE.md)
+- **What we did:**
+  - `03` reads the three FIRMS archive zips directly. It keeps the California bounding box, drops low-confidence (`l`) and non-vegetation (`type` ≠ 0) detections, and joins the rest to every fire outline buffered 375 m, from the alarm date to C+30 (Pacific calendar days).
+  - S-NPP: 7.15 M rows in the file → 1.08 M in the box → 935,159 kept. NOAA-20/21 go to a **separate** file, for sensitivity only.
+  - `results/detections_summary.json` holds the counts.
+- **First surprise: the satellite rarely sees anything after containment.** Only 173 of 3,891 fires (4%) have any S-NPP detection on C+1…C+30. Among labeled reignitions: 4 of 26 in train, 1 of 8 in validation, 3 of 20 in test.
+- **Model v2** = v1 + count and max FRP of S-NPP detections on C+1…C+30 (as log(1 + x), because a few big fires have hundreds). It was retrained the same way (train 2014–21, cutoffs on 2022, test 2023–25). Test results, from `results/metrics.json["firms_v2"]`:
+  - Logistic regression: **9 → 12 of 20 caught** (recall 45% → 60%). Precision 4.3% → 5.2%, PR-AUC 0.039 → 0.054. It flags 232 fires instead of 208.
+  - Validation 2022: unchanged at 2 of 8, and PR-AUC went *down* (0.107 → 0.088). XGBoost: 6 → 6.
+  - 1 km label: 4 → 5 of 11.
+  - Baseline 2 (any detection + gust > 35 mph): 0 of 20; it flags only 3 fires.
+- **Why the gain is mostly not real (the leakage check):**
+  - The 3 extra catches are exactly the 3 test reignitions with detections.
+  - For 2 of them (BAR → THOMPSON, LITTLE → PAN, both new fires on day 1), every detection is the *new fire's own heat*. A new fire that starts in or next to the scar lands inside our 375 m buffer.
+  - We re-scored each reignition counting only detections from before its new fire started (same model, same cutoffs). v2 then catches **10 of 20** at 4.3% precision, the same precision as v1.
+  - The one real case is PAN 2024: 4 faint night-time detections (≤ 3.5 MW) on days 10–13, two weeks before LITTLE started 0.7 km away. The same spot west of Fresno had small fires over and over that June, so it might be a recurring local heat source rather than a holdover.
+  - Also, 30 days of detections aren't known on the containment day, so v2 can't be used for the daily list. The daily rule, dashboard ranking and Lachman keep the v1 score; v2 is reported for evaluation only.
+- **Sensitivity check, other satellites:** the same model with NOAA-20/21 detections in place of S-NPP on the test fires also catches 12 of 20. The result doesn't depend on which satellite we use.
+- **Lachman (`08`):** VIIRS saw the fire while it burned (S-NPP: 5 detections in the scar + 375 m, the first at 01:57 PT Jan 1; NOAA-20/21: 6). It saw **nothing** in the scar between containment (04:46 PT Jan 1) and the Palisades ignition (10:30 PT Jan 7), on any of the three satellites, and S-NPP saw nothing within ~20 km. The first Palisades detection in the scar is at 13:04 PT Jan 7. This matches LAFD's statement that the holdover was undetectable by infrared, and it shows our pipeline places Lachman correctly.
+- **Dashboard:** `dashboard/data/detections.geojson` (S-NPP only) has 403 points on 109 of the 955 exported scars (C+0…C+30) and 802 points in the Jan 1–8 2025 Lachman/Palisades/Eaton box.
+  - Detections are drawn as small warm-white points with a faint glow. The current day is brightest, and points fade over 7 days.
+  - Hovering a point shows UTC + PT time, FRP, confidence and which scar.
+  - The detail panel has a satellite block: detections so far, max FRP, last detection, and "none seen ≠ no heat". The daily chart has detection ticks.
+  - The replay timeline has ticks for detections in the Lachman scar. The header shows the archive date instead of "PENDING".
+  - Checked in Chrome at 1224×635 (replay Jan 6 and Jan 8, daily mode on PAN 2024), with no console errors.
+- **Problems hit and fixed:** `01` looked for `*.csv` but FIRMS sends zips (now checks `DL_FIRE_*.zip`). A replay timeline label overlapped the event labels (moved into a hover title). A first draft of the headline called v2 an improvement before we'd checked the leakage; it was rewritten to state the leakage-checked number.
+- **Not done / to do:**
+  - No real California state boundary yet. The bounding box plus the 375 m join does the clipping, so detections in Nevada, Oregon or Mexico can't reach a California scar unless they're within 375 m of it. Add the Census state boundary file if we want statewide counts.
+  - Copy the FIRMS product DOIs into references.
+  - A daily "detections so far" feature (C+1…D−1) for a fire-day model is the leakage-free way to use FIRMS.
+  - Labels were not touched (`labels.csv` is byte-identical). v1 scores and daily statuses are unchanged, and reruns of 03 and 06–09 are byte-identical.
+- **What we learned:** a feature can look helpful just because it contains the answer. When a new fire starts inside the scar, "heat in the scar" *is* the new fire. Always ask "could this feature have been known before the event?" and test it by removing everything after the event.
+- **Team Leader support:** 
