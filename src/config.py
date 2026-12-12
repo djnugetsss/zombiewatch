@@ -20,6 +20,15 @@ RAW_FRAP = RAW / "frap"
 RAW_FIRMS = RAW / "firms"
 RAW_USFS = RAW / "usfs_containment"
 RAW_WEATHER = RAW / "weather"
+RAW_WFIGS = RAW / "wfigs"
+
+# ---------- NIFC WFIGS Incident Locations (points of origin, 2014+) ----------
+WFIGS_URL = ("https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/"
+             "WFIGS_Incident_Locations/FeatureServer/0/query")
+WFIGS_WHERE = "POOState='US-CA'"
+WFIGS_FIELDS = ["OBJECTID", "IrwinID", "UniqueFireIdentifier", "IncidentName", "IncidentTypeCategory",
+                "FireDiscoveryDateTime", "InitialLatitude", "InitialLongitude", "POOState"]
+WFIGS_FILE = RAW_WFIGS / "wfigs_incident_locations_ca.csv"
 
 # ---------- Study area and years ----------
 # California bounding box used for the FIRMS archive request.
@@ -33,10 +42,29 @@ CRS_LATLON = "EPSG:4326"
 
 # ---------- Key definitions (CLAUDE.md) ----------
 MIN_ACRES = 10                 # skip fires smaller than this (except Lachman)
+FRAP_ESCAPED_RX_CAUSE = 18     # FRAP CAUSE code "Escaped Prescribed Burn" (excluded)
+FRAP_RESOURCE_BENEFIT = 2      # FRAP OBJECTIVE code "Resource Benefit (Wildland Fire Use)" (excluded)
 BUFFER_M = 375                 # one VIIRS pixel around the perimeter
+SIMPLIFY_M = 30                # outlines simplified to 30 m (< 1/10 of a VIIRS pixel) to keep files small
 HOLDOVER_START_DAYS = 1        # holdover window starts at C+1 day ...
 HOLDOVER_END_DAYS = 30         # ... and ends at C+30 days; later = reburn
-QUIET_HOURS = 24               # need >=24 h with no detections before a reignition
+
+# Primary label: a new FRAP fire B whose POINT OF ORIGIN is inside or within
+# 2 km of the earlier fire A's outline, starting C_A+1 .. C_A+30 days.
+# 2 km (decided Dec 12): reported origins are only ~1 km precise. 1 km is the sensitivity check.
+NEW_FIRE_DISTANCE_M = 2000                        # the primary label
+NEW_FIRE_DISTANCE_SENSITIVITY_M = (500, 1000, 2000)  # all reported; 1000 is the main sensitivity check
+SENSITIVITY_DISTANCE_M = 1000                     # model is also scored on the 1 km label
+OLD_OUTLINE_RULE_M = 1000                         # diagnostic only: the Dec 11 outline rule we replaced
+ORIGIN_MAX_OFFSET_M = 5000     # WFIGS origin must be within 5 km of B's own FRAP outline, or it isn't trusted
+ORIGIN_MAX_DATE_DIFF_DAYS = 3  # WFIGS discovery date must be within 3 days of B's FRAP alarm date
+ORIGIN_FIRMS_HOURS = 24        # fallback origin (not built yet): centroid of B's FIRMS detections in its first 24 h
+BIG_OVER_SMALL_RATIO = 10      # diagnostic only: flag pairs where B is > 10x A's acres
+LOCAL_TZ = "America/Los_Angeles"  # FRAP dates are local calendar days
+
+QUIET_HOURS = 72               # secondary (FIRMS) label: need >=72 h with no detections first
+MAX_BURN_DAYS = 180            # fires with C - alarm > 180 days are not labeled (likely date typos)
+DATA_END = "2025-12-31"        # last day new fires can appear in our FRAP file
 FIRE_DAY_FIRST = 1             # fire-day rows: C+1 ...
 FIRE_DAY_LAST = 14             # ... through C+14
 HORIZON_HOURS = 72             # predict "reignition within the next 72 h"
@@ -47,11 +75,13 @@ SANTA_ANA_GUST_MPH = 40
 BASELINE2_GUST_MPH = 35        # Baseline 2: any detection + gust above this
 
 # ---------- Time split (never shuffle across years) ----------
-TRAIN_YEARS = range(2012, 2022)   # 2012-2021
+TRAIN_YEARS = range(2014, 2022)   # 2014-2021 (2012-2013 have no IRWIN ids, so their labels are incomplete)
 VAL_YEARS = [2022]
 TEST_YEARS = [2023, 2024, 2025]
 
 # ---------- Lachman case study ----------
+# Case-study fires are never labeled and never used for training, validation or testing.
+CASE_STUDY_ONLY = [("LACHMAN", 2025)]
 LACHMAN_ALARM = "2025-01-01"
 PALISADES_ALARM = "2025-01-07"
 REPLAY_START = "2025-01-01"

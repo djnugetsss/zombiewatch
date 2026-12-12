@@ -48,9 +48,9 @@ If there are fewer people, combine roles. Write down who did what for Process & 
 - [x] Claude Code prompt: *"Read CLAUDE.md. Create requirements.txt, a Makefile with targets for each numbered script, and empty numbered scripts 01–08 with docstrings."*
 
 **10:00–12:30 · Perimeters** (Data lead) → `src/02_clean_perimeters.py`
-- [ ] Filter FRAP to 2012–2025, ≥10 acres, wildfires only (drop prescribed burns), valid containment date
-- [ ] Output `data/processed/fires.geojson` (id, name, alarm_date, cont_date, acres, geometry)
-- [ ] Print: number of fires per year. Sanity check: do the big ones show up (Camp, Dixie, Palisades, Eaton)?
+- [x] Filter FRAP to 2012–2025, ≥10 acres, wildfires only (drop prescribed burns), valid containment date
+- [x] Output `data/processed/fires.geojson` (id, name, alarm_date, cont_date, acres, geometry)
+- [x] Print: number of fires per year. Sanity check: do the big ones show up (Camp, Dixie, Palisades, Eaton)?
 
 **12:30–3:00 · FIRMS join** (Data lead) → `src/03_join_detections.py`
 - [ ] Load the FIRMS CSVs and keep `confidence` ≠ low
@@ -59,8 +59,8 @@ If there are fewer people, combine roles. Write down who did what for Process & 
 - [ ] Output `data/processed/detections_by_fire.parquet`
 
 **3:00–5:00 · Labels** (Data lead + Model lead) → `src/04_label_reignitions.py`
-- [ ] Apply the reignition definition from CLAUDE.md
-- [ ] Output `data/processed/labels.csv` and print the count of reignitions per year
+- [x] Apply the reignition definition from CLAUDE.md
+- [x] Output `data/processed/labels.csv` and print the count of reignitions per year
 - [ ] **Hand-check 10 positives** on the FIRMS map viewer. Screenshot them, since they go in the paper and Process log.
 - [ ] Cross-check against the USFS containment-failure records (2017–2024): % agreement → `results/label_check.json`
 - [ ] If there are < 30 positives: widen the window to C+45 or include fires ≥5 acres. **Log the decision and why.**

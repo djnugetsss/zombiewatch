@@ -1,0 +1,538 @@
+{
+  "definition": {
+    "origin_distance_m_primary": 2000,
+    "origin_distance_m_reported": [
+      500,
+      1000,
+      2000
+    ],
+    "new_fire_start_days_after_cont": [
+      1,
+      30
+    ],
+    "origin_source": "NIFC WFIGS Incident Locations point, joined on IRWIN id",
+    "origin_max_offset_from_own_outline_m": 5000,
+    "origin_max_date_diff_days": 3,
+    "firms_origin_fallback": "not built yet (FIRMS not downloaded)",
+    "max_burn_days": 180,
+    "data_end": "2025-12-31",
+    "case_study_only": [
+      "LACHMAN 2025"
+    ]
+  },
+  "fires_in_file": 3891,
+  "fires_labeled": 3879,
+  "positives": {
+    "500m": 10,
+    "1000m": 23,
+    "2000m": 54
+  },
+  "positives_by_split": {
+    "train 2014-2021": {
+      "500m": 4,
+      "1000m": 8,
+      "2000m": 26
+    },
+    "val 2022": {
+      "500m": 3,
+      "1000m": 4,
+      "2000m": 8
+    },
+    "test 2023-2025": {
+      "500m": 3,
+      "1000m": 11,
+      "2000m": 20
+    }
+  },
+  "per_year": {
+    "2012": {
+      "fires": 252,
+      "pos_500m": 0,
+      "pos_1000m": 0,
+      "pos_2000m": 0,
+      "dropped_pairs": 5,
+      "origin_pct": 0
+    },
+    "2013": {
+      "fires": 212,
+      "pos_500m": 0,
+      "pos_1000m": 0,
+      "pos_2000m": 0,
+      "dropped_pairs": 4,
+      "origin_pct": 0
+    },
+    "2014": {
+      "fires": 146,
+      "pos_500m": 0,
+      "pos_1000m": 0,
+      "pos_2000m": 0,
+      "dropped_pairs": 0,
+      "origin_pct": 56
+    },
+    "2015": {
+      "fires": 227,
+      "pos_500m": 0,
+      "pos_1000m": 0,
+      "pos_2000m": 0,
+      "dropped_pairs": 2,
+      "origin_pct": 54
+    },
+    "2016": {
+      "fires": 263,
+      "pos_500m": 0,
+      "pos_1000m": 0,
+      "pos_2000m": 4,
+      "dropped_pairs": 1,
+      "origin_pct": 55
+    },
+    "2017": {
+      "fires": 449,
+      "pos_500m": 0,
+      "pos_1000m": 2,
+      "pos_2000m": 6,
+      "dropped_pairs": 3,
+      "origin_pct": 66
+    },
+    "2018": {
+      "fires": 274,
+      "pos_500m": 1,
+      "pos_1000m": 1,
+      "pos_2000m": 1,
+      "dropped_pairs": 5,
+      "origin_pct": 60
+    },
+    "2019": {
+      "fires": 256,
+      "pos_500m": 1,
+      "pos_1000m": 1,
+      "pos_2000m": 4,
+      "dropped_pairs": 3,
+      "origin_pct": 72
+    },
+    "2020": {
+      "fires": 354,
+      "pos_500m": 2,
+      "pos_1000m": 4,
+      "pos_2000m": 10,
+      "dropped_pairs": 4,
+      "origin_pct": 85
+    },
+    "2021": {
+      "fires": 264,
+      "pos_500m": 0,
+      "pos_1000m": 0,
+      "pos_2000m": 1,
+      "dropped_pairs": 1,
+      "origin_pct": 85
+    },
+    "2022": {
+      "fires": 227,
+      "pos_500m": 3,
+      "pos_1000m": 4,
+      "pos_2000m": 8,
+      "dropped_pairs": 0,
+      "origin_pct": 89
+    },
+    "2023": {
+      "fires": 200,
+      "pos_500m": 1,
+      "pos_1000m": 2,
+      "pos_2000m": 2,
+      "dropped_pairs": 0,
+      "origin_pct": 92
+    },
+    "2024": {
+      "fires": 392,
+      "pos_500m": 2,
+      "pos_1000m": 7,
+      "pos_2000m": 14,
+      "dropped_pairs": 17,
+      "origin_pct": 81
+    },
+    "2025": {
+      "fires": 363,
+      "pos_500m": 0,
+      "pos_1000m": 2,
+      "pos_2000m": 4,
+      "dropped_pairs": 1,
+      "origin_pct": 88
+    }
+  },
+  "origin_status_all_fires": {
+    "ok": 2551,
+    "no IRWIN id": 1150,
+    "WFIGS origin > 5 km from own outline": 108,
+    "WFIGS date off by > 3 days": 49,
+    "IRWIN id not in WFIGS": 33
+  },
+  "origin_offset_from_own_outline": {
+    "inside": 0.28877400295420974,
+    "within_1km": 0.7824963072378139
+  },
+  "pairs_dropped_no_origin": {
+    "500m": 15,
+    "1000m": 26,
+    "2000m": 46
+  },
+  "pairs_dropped_by_reason_1km": {
+    "no IRWIN id": 42,
+    "WFIGS origin > 5 km from own outline": 3,
+    "WFIGS date off by > 3 days": 1
+  },
+  "fires_label0_with_unchecked_candidates": 42,
+  "old_outline_rule_1km": {
+    "pairs": 85,
+    "fate": {
+      "kept": 32,
+      "removed: origin > 2 km from scar": 27,
+      "dropped: no usable origin": 26
+    }
+  },
+  "old_big_over_small_pairs": {
+    "pairs": 28,
+    "fate": {
+      "removed: origin > 2 km from scar": 14,
+      "dropped: no usable origin": 7,
+      "kept": 7
+    },
+    "list": [
+      {
+        "name": "SPANISH",
+        "year": 2012,
+        "acres": 1150.9,
+        "new_fire_name": "RUSH",
+        "new_fire_acres": 315511.5,
+        "fate": "dropped: no usable origin"
+      },
+      {
+        "name": "SHOOTING",
+        "year": 2013,
+        "acres": 10.2,
+        "new_fire_name": "MADRE",
+        "new_fire_acres": 209.5,
+        "fate": "dropped: no usable origin"
+      },
+      {
+        "name": "HOWARDS",
+        "year": 2014,
+        "acres": 45.0,
+        "new_fire_name": "GULCH",
+        "new_fire_acres": 1397.3,
+        "fate": "removed: origin > 2 km from scar"
+      },
+      {
+        "name": "S2 COAL",
+        "year": 2015,
+        "acres": 30.0,
+        "new_fire_name": "DODGE",
+        "new_fire_acres": 10517.5,
+        "fate": "removed: origin > 2 km from scar"
+      },
+      {
+        "name": "KUGELMAN",
+        "year": 2016,
+        "acres": 62.0,
+        "new_fire_name": "CLAYTON",
+        "new_fire_acres": 3928.0,
+        "fate": "kept"
+      },
+      {
+        "name": "EAST",
+        "year": 2016,
+        "acres": 13.6,
+        "new_fire_name": "BLUE CUT",
+        "new_fire_acres": 36266.7,
+        "fate": "removed: origin > 2 km from scar"
+      },
+      {
+        "name": "VALLEY",
+        "year": 2017,
+        "acres": 78.2,
+        "new_fire_name": "RIMROCK",
+        "new_fire_acres": 1492.4,
+        "fate": "kept"
+      },
+      {
+        "name": "ROCK",
+        "year": 2017,
+        "acres": 17.1,
+        "new_fire_name": "STEELE",
+        "new_fire_acres": 45704.0,
+        "fate": "removed: origin > 2 km from scar"
+      },
+      {
+        "name": "MARBLE",
+        "year": 2017,
+        "acres": 318.9,
+        "new_fire_name": "HAYPRESS",
+        "new_fire_acres": 21317.9,
+        "fate": "removed: origin > 2 km from scar"
+      },
+      {
+        "name": "REDWOOD",
+        "year": 2017,
+        "acres": 14.0,
+        "new_fire_name": "NUNS",
+        "new_fire_acres": 55798.2,
+        "fate": "dropped: no usable origin"
+      },
+      {
+        "name": "CHROME",
+        "year": 2018,
+        "acres": 77.0,
+        "new_fire_name": "CHROME2",
+        "new_fire_acres": 2259.1,
+        "fate": "removed: origin > 2 km from scar"
+      },
+      {
+        "name": "MADISON",
+        "year": 2018,
+        "acres": 12.1,
+        "new_fire_name": "COUNTY",
+        "new_fire_acres": 89831.1,
+        "fate": "removed: origin > 2 km from scar"
+      },
+      {
+        "name": "DUMP",
+        "year": 2018,
+        "acres": 1220.1,
+        "new_fire_name": "CARR",
+        "new_fire_acres": 229651.4,
+        "fate": "dropped: no usable origin"
+      },
+      {
+        "name": "PAWNEE",
+        "year": 2018,
+        "acres": 15196.9,
+        "new_fire_name": "RANCH",
+        "new_fire_acres": 410202.5,
+        "fate": "removed: origin > 2 km from scar"
+      },
+      {
+        "name": "SPRING 2",
+        "year": 2018,
+        "acres": 121.9,
+        "new_fire_name": "RANCH",
+        "new_fire_acres": 410202.5,
+        "fate": "removed: origin > 2 km from scar"
+      },
+      {
+        "name": "OPEN",
+        "year": 2018,
+        "acres": 113.0,
+        "new_fire_name": "RANCH",
+        "new_fire_acres": 410202.5,
+        "fate": "removed: origin > 2 km from scar"
+      },
+      {
+        "name": "HORSE CREEK",
+        "year": 2018,
+        "acres": 34.5,
+        "new_fire_name": "EDEN",
+        "new_fire_acres": 1777.6,
+        "fate": "dropped: no usable origin"
+      },
+      {
+        "name": "HORSE",
+        "year": 2019,
+        "acres": 123.1,
+        "new_fire_name": "R1 RANCH",
+        "new_fire_acres": 3379.3,
+        "fate": "removed: origin > 2 km from scar"
+      },
+      {
+        "name": "TREE",
+        "year": 2019,
+        "acres": 100.2,
+        "new_fire_name": "LIME",
+        "new_fire_acres": 1873.9,
+        "fate": "removed: origin > 2 km from scar"
+      },
+      {
+        "name": "BAKER",
+        "year": 2020,
+        "acres": 165.2,
+        "new_fire_name": "BENA",
+        "new_fire_acres": 2884.4,
+        "fate": "kept"
+      },
+      {
+        "name": "TANGLE",
+        "year": 2021,
+        "acres": 11.1,
+        "new_fire_name": "RIVER COMPLEX",
+        "new_fire_acres": 199354.1,
+        "fate": "dropped: no usable origin"
+      },
+      {
+        "name": "DAWN",
+        "year": 2024,
+        "acres": 12.2,
+        "new_fire_name": "WEST",
+        "new_fire_acres": 1575.7,
+        "fate": "kept"
+      },
+      {
+        "name": "HILL",
+        "year": 2024,
+        "acres": 40.8,
+        "new_fire_name": "ROAD",
+        "new_fire_acres": 1074.8,
+        "fate": "kept"
+      },
+      {
+        "name": "BAR",
+        "year": 2024,
+        "acres": 33.5,
+        "new_fire_name": "THOMPSON",
+        "new_fire_acres": 3782.5,
+        "fate": "kept"
+      },
+      {
+        "name": "RACEWAY",
+        "year": 2024,
+        "acres": 15.8,
+        "new_fire_name": "PILOT",
+        "new_fire_acres": 217.5,
+        "fate": "dropped: no usable origin"
+      },
+      {
+        "name": "CALLBOX",
+        "year": 2025,
+        "acres": 145.1,
+        "new_fire_name": "HUGHES",
+        "new_fire_acres": 10396.8,
+        "fate": "removed: origin > 2 km from scar"
+      },
+      {
+        "name": "BORDER",
+        "year": 2025,
+        "acres": 16.9,
+        "new_fire_name": "BORDER 2",
+        "new_fire_acres": 6629.9,
+        "fate": "kept"
+      },
+      {
+        "name": "MILPAS",
+        "year": 2025,
+        "acres": 43.2,
+        "new_fire_name": "RANCH",
+        "new_fire_acres": 4291.9,
+        "fate": "removed: origin > 2 km from scar"
+      }
+    ]
+  },
+  "new_pairs_big_over_small_1km": 9,
+  "palisades_2025_matched_as_new_fire": [],
+  "case_study_fires_in_fires_geojson": [],
+  "excluded_from_labeling": [
+    {
+      "name": "PANTHER",
+      "year": 2013,
+      "alarm_date": "2013-05-01",
+      "cont_date": "2013-12-09",
+      "burn_days": 222,
+      "acres": 6896.2,
+      "reason": "burn_days > 180"
+    },
+    {
+      "name": "POWERHOUSE",
+      "year": 2013,
+      "alarm_date": "2013-05-30",
+      "cont_date": "2013-12-18",
+      "burn_days": 202,
+      "acres": 30267.7,
+      "reason": "burn_days > 180"
+    },
+    {
+      "name": "LAKE",
+      "year": 2015,
+      "alarm_date": "2015-06-17",
+      "cont_date": "2015-12-31",
+      "burn_days": 197,
+      "acres": 31284.4,
+      "reason": "burn_days > 180"
+    },
+    {
+      "name": "PONY",
+      "year": 2016,
+      "alarm_date": "2016-06-07",
+      "cont_date": "2016-12-15",
+      "burn_days": 191,
+      "acres": 2857.2,
+      "reason": "burn_days > 180"
+    },
+    {
+      "name": "GORGE",
+      "year": 2018,
+      "alarm_date": "2018-08-19",
+      "cont_date": "2019-08-19",
+      "burn_days": 365,
+      "acres": 154.6,
+      "reason": "burn_days > 180"
+    },
+    {
+      "name": "ROSASCO",
+      "year": 2019,
+      "alarm_date": "2019-05-23",
+      "cont_date": "2019-12-02",
+      "burn_days": 193,
+      "acres": 732.4,
+      "reason": "burn_days > 180"
+    },
+    {
+      "name": "USAL",
+      "year": 2019,
+      "alarm_date": "2019-07-27",
+      "cont_date": "2020-01-27",
+      "burn_days": 184,
+      "acres": 110.7,
+      "reason": "burn_days > 180"
+    },
+    {
+      "name": "SOUTHERN",
+      "year": 2021,
+      "alarm_date": "2021-05-02",
+      "cont_date": "2022-05-06",
+      "burn_days": 369,
+      "acres": 5365.9,
+      "reason": "burn_days > 180"
+    },
+    {
+      "name": "TENNANT",
+      "year": 2021,
+      "alarm_date": "2021-06-28",
+      "cont_date": "2022-01-03",
+      "burn_days": 189,
+      "acres": 10591.0,
+      "reason": "burn_days > 180"
+    },
+    {
+      "name": "TIVY",
+      "year": 2021,
+      "alarm_date": "2021-09-07",
+      "cont_date": "2022-09-07",
+      "burn_days": 365,
+      "acres": 25.0,
+      "reason": "burn_days > 180"
+    },
+    {
+      "name": "PACK",
+      "year": 2025,
+      "alarm_date": "2025-11-13",
+      "cont_date": "2025-12-03",
+      "burn_days": 20,
+      "acres": 1974.4,
+      "reason": "30-day window runs past 2025-12-31"
+    },
+    {
+      "name": "BEAVER",
+      "year": 2025,
+      "alarm_date": "2025-12-04",
+      "cont_date": "2025-12-05",
+      "burn_days": 1,
+      "acres": 14.8,
+      "reason": "30-day window runs past 2025-12-31"
+    }
+  ]
+}

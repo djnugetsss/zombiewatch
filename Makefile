@@ -1,8 +1,9 @@
 # ZombieWatch pipeline. Run `make help` to see every target.
 # Each step runs one numbered script in src/. Steps run in order with `make all`.
 
-# The Python used to create the venv. Override with: make setup SYSTEM_PYTHON=python3.12
-SYSTEM_PYTHON ?= python3.11
+# The Python used to create the venv: python3.11 on PATH, else one installed by
+# `uv python install 3.11`. Override with: make setup SYSTEM_PYTHON=python3.12
+SYSTEM_PYTHON ?= $(shell command -v python3.11 2>/dev/null || uv python find 3.11 2>/dev/null || echo python3.11)
 VENV := .venv
 PY := $(VENV)/bin/python
 
@@ -22,7 +23,7 @@ help:
 
 setup:
 	@$(SYSTEM_PYTHON) -c "import sys; assert sys.version_info >= (3, 11), 'Need Python 3.11+, found ' + sys.version.split()[0]" \
-		|| { echo "Install Python 3.11+ (e.g. brew install python@3.11), or run: make setup SYSTEM_PYTHON=<your python>"; exit 1; }
+		|| { echo "Install Python 3.11+ (easiest: brew install uv && uv python install 3.11), or run: make setup SYSTEM_PYTHON=<your python>"; exit 1; }
 	$(SYSTEM_PYTHON) -m venv $(VENV)
 	$(PY) -m pip install --upgrade pip
 	$(PY) -m pip install -r requirements.txt

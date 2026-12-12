@@ -52,35 +52,52 @@ zombiewatch/
 |---|---|---|
 | Satellite active fire detections (VIIRS 375 m, S-NPP 2012– and NOAA-20 2018–) | NASA FIRMS Archive Download (firms.modaps.eosdis.nasa.gov/download), CSV, California bounding box | Heat inside scars after containment |
 | Fire perimeters + alarm/containment dates 2012–2025 | CAL FIRE FRAP fire perimeters (fields include alarm date + containment date). Supplement: NIFC WFIGS Interagency Fire Perimeters (2021+) | Which fires, where, when contained |
+| Fire points of origin 2014– | NIFC WFIGS Wildland Fire Incident Locations (ArcGIS FeatureServer, joined to FRAP on IRWIN ID) | Where each new fire started, for the primary label |
 | Containment success/failure labels 2017–2024 | USFS Research Data Archive RDS-2025-0011 (fireline QA/QC dataset) | Cross-check our reignition labels |
 | Hourly weather (wind speed, gusts, relative humidity) | Open-Meteo Historical Weather API (free, no key) | Wind/humidity risk features |
 | Lachman/Palisades case | News reporting + federal indictment details (Skull Rock / Temescal Ridge Trail area, Jan 1–7 2025) | Case-study replay |
 
 Notes:
+- **FRAP file checked (Dec 11):** `data/raw/frap/California_Historic_Fire_Perimeters_*.gpkg`, layer `California_Fire_Perimeters__all_`. Covers 1878–2025 (5,463 fires since 2012; 521 in 2025, including PALISADES 2025-01-07→2025-01-31 and EATON). Fields: YEAR_, FIRE_NAME, ALARM_DATE, CONT_DATE (dates are day-level, `T00:00:00Z`), GIS_ACRES, CAUSE, AGENCY, IRWINID. 50 fires since 2012 have no CONT_DATE, so drop them. Many small fires have CONT_DATE = ALARM_DATE.
+- FRAP only includes fires ≥10 acres timber / ≥50 brush / ≥300 grass (CAL FIRE) or ≥10 acres (other agencies). **Lachman is not in FRAP**, so its perimeter is drawn by hand.
+- **USFS RDS-2025-0011** unzipped to `data/raw/usfs_containment/Data/` → `FirelineEngagement.gdb` + `_variable_descriptions.csv` (read with pyogrio/geopandas).
+  - **Caveat:** this dataset is about whether *firelines held during active suppression* (engagement), not about reignition after containment. Treat it as an **optional, weak cross-check** (e.g., do fires with failed lines reignite more?), not as ground-truth labels. Our labels come from new FRAP fires near a recent scar (primary) and FIRMS detections after CONT_DATE (secondary check); see Key definitions.
+- **FIRMS requests submitted Dec 11** (S-NPP, NOAA-20, NOAA-21; United States; 2012-01-20→2025-12-31). Clip to California in code. **Use S-NPP as the primary source for all years so coverage is the same every year. Use NOAA-20/21 only as a separate sensitivity check, never mixed into training.**
+- **WFIGS Incident Locations checked (Dec 12):** downloaded once by `src/01_download.py` to `data/raw/wfigs/` (112,210 California incidents, 2014+, because IRWIN started in 2014). Real field names: `IrwinID` (with braces), `FireDiscoveryDateTime` (UTC), `InitialLatitude`/`InitialLongitude`, `POOState` (`US-CA`), `IncidentTypeCategory` (WF/RX/CX). **We use the record's point geometry as the origin, not `InitialLatitude`/`InitialLongitude`.** The Initial fields are empty for 11,636 incidents. Where they exist, they're within 1 km of the fire's own FRAP outline only 43% of the time, versus 78% for the point geometry. FRAP fires have no IRWIN ID in 2012–2013, and only ~55–70% have a usable origin in 2014–2019, versus ~90% in 2022–2025.
 - FIRMS archive requests go out by email and can take hours, so **request first**.
 - Lachman (~8 acres) may be missing from FRAP because of size thresholds. If so, draw its perimeter by hand from the reported location and document that choice.
 
 ## Key definitions (don't change without logging why)
 - **Containment date (C):** from the perimeter dataset.
 - **Post-containment detection:** a VIIRS detection inside the fire perimeter buffered by 375 m, timestamped after C.
-- **Reignition event (label = 1):** a fire with ≥1 post-containment detection between C+1 day and C+30 days, after ≥24 h with no detections. Detections more than 30 days later count as a *reburn*, not a holdover, and are excluded.
-- **Unit of prediction:** fire-day (one row per fire per day for days C+1 … C+14), predicting "reignition within the next 72 h."
-- **Exclusions:** prescribed burns, fires < 10 acres (except the Lachman case study), and detections at known industrial heat sources (FIRMS `type` field ≠ 0 where available).
+- **Reignition, primary label (label = 1)** (origin-point rule, changed Dec 12; see PROCESS_LOG.md): an earlier fire A is labeled 1 if a *new* FRAP fire B has its alarm date between C_A + 1 day and C_A + 30 days, and **B's point of origin** is inside or within **2 km** of A's perimeter (changed from 1 km on Dec 12: reported origins are only about 1 km precise). B must be a different record that doesn't share A's IRWIN id. Event time = B's alarm date. New fires starting more than 30 days later count as a *reburn*, not a holdover. Counts at 0.5 km and 1 km are always reported next to the 2 km label, and **1 km is the main sensitivity check**, also used to score the model (`src/04_label_reignitions.py`).
+- **B's point of origin**, in order: (1) the NIFC WFIGS Incident Locations point joined on IRWIN id, trusted only if it is within 5 km of B's own FRAP outline and its discovery date (Pacific time) is within 3 days of B's FRAP alarm date; (2) *fallback, not built yet:* the centroid of B's FIRMS detections in its first 24 h; (3) neither → the pair is **dropped and counted** (`results/dropped_pairs_no_origin.csv`), never guessed.
+- **Size ratio** (B acres ÷ A acres > 10) is a printed diagnostic only, not a filter.
+- **Reignition, secondary label:** ≥1 post-containment detection between C+1 day and C+30 days that comes after ≥72 h with no detections in A's buffered perimeter. Used only as a separate check on the primary label, never merged into it.
+- **FIRMS post-containment detections are features, not labels**, in the main model.
+- **Unit of prediction (v1, Dec 12):** one row per fire, scored on its containment day C, predicting the primary label ("a new fire starts on or within 2 km of this scar in C+1 … C+30"). The fire-day version (C+1 … C+14, next 72 h) moves to v2, once FIRMS features exist.
+- **Exclusions:** prescribed burns (CAUSE 18 escaped prescribed burns, OBJECTIVE 2 resource-benefit fires), fires < 10 acres (except the Lachman case study), and detections at known industrial heat sources (FIRMS `type` field ≠ 0 where available).
+- **Lachman is a case study only** (`config.CASE_STUDY_ONLY`): never labeled, and never used for training, validation, or testing. `04` checks this with an assert.
+- **Excluded from labeling but kept in `fires.geojson` and listed in `results/labels_summary.json`:** fires with burn_days (C − alarm date) > 180 (likely CONT_DATE typos), and fires whose C+30 window runs past the end of the data (C after 2025-12-01), because a reignition in 2026 couldn't be seen.
 
-## Features (v1)
-- days since containment
-- count and max FRP of post-containment detections so far
-- fire size (acres), total burn duration (C − alarm date)
-- month, latitude, longitude (region)
-- next-72h max wind gust, min relative humidity, mean wind speed (Open-Meteo at the perimeter centroid)
-- Santa Ana flag: next-72h offshore winds (direction 0–90°) with gusts > 40 mph
+## Features (v1: simple, no FIRMS) — `src/06_features.py`
+- fire size (log acres), burn_days (C − alarm date)
+- month of containment (as a point on a circle: sin/cos)
+- latitude, longitude of the perimeter centroid
+- distance to the nearest recent scar: another fire contained in the 365 days up to C (km, capped at 50). Only uses fires already contained by C, so there's no peeking ahead.
+- max wind gust and min relative humidity over the 72 h after containment (local days C … C+2), Open-Meteo hourly at the perimeter centroid (`src/05_weather.py`). Historical weather stands in for the forecast a crew would have had.
+
+## Features (v2, after FIRMS arrives)
+- days since containment; count and max FRP of post-containment detections so far
+- next-72h mean wind speed; Santa Ana flag (offshore 0–90° with gusts > 40 mph)
 
 ## Modeling
 - **Baseline 1 (status quo):** "contained = safe" (always predicts 0). This shows what's being missed.
-- **Baseline 2 (simple rule):** any post-containment detection + gust > 35 mph → risk.
-- **Model:** XGBoost (or logistic regression if positives are too few), with class weights.
-- **Split:** by time. Train 2012–2021, validate 2022, test 2023–2025. Never shuffle across years.
-- **Metrics:** recall (caught X of Y reignitions), precision, false alarms per 100 fire-days, PR-AUC, and lead time (hours of warning before reignition). Report confusion matrices.
+- **Baseline 2 (simple rule):** any post-containment detection + gust > 35 mph → risk. Needs FIRMS. Until then we report **Baseline 2a (wind only):** max gust > 35 mph in the 72 h after containment → risk.
+- **Model (decided Dec 12):** **logistic regression is the primary model** (standardized features, balanced class weights), because it's simple to explain and holds up with few positives. **XGBoost** (shallow, class-weighted) is reported only as a comparison.
+- **Alert rule:** flag the top 10% of fires by score as Recheck or Send crew; Send crew = top 3%. Thresholds are set on the 2022 validation scores, never on test.
+- **Split:** by time. **Train 2014–2021** (2012–2013 dropped: no IRWIN ids, so their labels are incomplete), validate 2022, test 2023–2025. Never shuffle across years.
+- **Metrics (v1, per fire):** recall (caught X of Y), precision, false alarms per 100 fires, PR-AUC, median lead time (days from containment to the new fire, for the ones we caught), with 95% Wilson intervals and confusion matrices. Reported for the 2 km label and the 1 km sensitivity label.
 - **Case study:** run the model as of Jan 2–6, 2025 on the Lachman scar using the actual Santa Ana forecast. Report honestly whether satellites saw anything. If not, show how much the wind-only component would have flagged it.
 
 ## Dashboard design: "operations center," not vibecoded
