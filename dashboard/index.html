@@ -98,14 +98,17 @@
   #basemap { margin-top: 7px !important; padding-top: 7px; border-top: 1px solid var(--line); }
   #basemap button { font: 12.5px var(--mono); padding: 2px 6px; border: 1px solid var(--line); color: var(--muted); }
   #basemap button.on { color: var(--text); border-color: var(--accent); }
-  .sat { filter: brightness(.42) saturate(.45) contrast(1.15); }
-  #replaynote { position: absolute; left: 10px; bottom: 30px; max-width: calc(100% - 20px); z-index: 500; display: none;
-                font: 14px var(--mono); background: rgba(17,21,26,.92); border: 1px solid var(--line); padding: 5px 10px; }
+  .sat { filter: brightness(.78) saturate(.8) contrast(1.05); }   /* dimmed only a little: terrain, streets and coast stay readable */
+  /* replay text bar: solid, docked to the bottom of the map; the attribution is lifted above it (--nb set in JS) */
+  #replaynote { position: absolute; left: 0; right: 0; bottom: 0; z-index: 500; display: none;
+                font: 14px/1.35 var(--mono); background: var(--panel); border-top: 1px solid var(--line); padding: 7px 12px; }
+  #mapwrap.replay .leaflet-bottom { bottom: var(--nb, 0px); }
   /* slow radar pulse on SEND CREW scars: two rings, 4 s period, half a period apart */
   .pulse { position: relative; width: 0; height: 0; pointer-events: none; }
   .pulse i { position: absolute; left: -28px; top: -28px; width: 56px; height: 56px; border-radius: 50%;
              border: 1.5px solid var(--send); opacity: 0; animation: radar 4s cubic-bezier(.25, .6, .4, 1) infinite; }
   .pulse i:nth-child(2) { animation-delay: 2s; }
+  .pulse.big i { border-width: 2px; }   /* Lachman: ring size set in JS to 3.5x the scar's width on screen */
   @keyframes radar { 0% { transform: scale(.15); opacity: .95; } 70% { opacity: .25; } 100% { transform: scale(1); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
     .pulse i { animation: none; opacity: .7; transform: scale(.45); } .pulse i:nth-child(2) { display: none; } }
@@ -120,6 +123,15 @@
   .satrow { display: grid; grid-template-columns: 1fr auto; gap: 6px; font: 14.5px/1.45 var(--mono); padding: 4px 0; border-bottom: 1px dashed var(--line); }
   .satrow:last-child { border-bottom: 0; }
   .satrow .n { color: var(--muted); }
+  /* replay callout card, anchored to the Lachman scar by a leader line */
+  .callout { position: relative; width: 0; height: 0; pointer-events: none; }
+  .callout svg { position: absolute; left: 0; top: 0; overflow: visible; }
+  .callout .cpos { position: absolute; }
+  .cbox { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid; padding: 7px 10px 8px;
+          font: 13px/1.45 var(--mono); color: var(--text); white-space: nowrap; }
+  .cbox .ch { font-size: 12px; letter-spacing: .08em; color: var(--muted); }
+  .cbox .cs { font: 600 16px var(--mono); letter-spacing: .06em; margin: 2px 0 3px; }
+  .cbox .cr span { color: var(--muted); }
   .maplabel { font: 12.5px var(--mono); color: var(--text); white-space: nowrap; transform: translate(-50%, -50%);
               background: rgba(10,12,15,.6); padding: 1px 4px; }
 
@@ -127,7 +139,7 @@
   @media (max-width: 1450px) { #top .fresh { display: none; } }
   @media (max-width: 1500px) { #app { grid-template-columns: 360px 1fr 410px; } .big { font-size: 47.5px; } }
   @media (max-width: 1300px) { #top .stat.lowerstat { display: none; } }
-  @media (max-width: 1600px) { #app #safety { font-size: 11px; gap: 12px; } #replaynote { bottom: 46px; } }  /* laptops: keep every safety line visible; note clears the 2-line attribution */
+  @media (max-width: 1600px) { #app #safety { font-size: 11px; gap: 12px; } }  /* laptops: keep every safety line visible */
   @media (max-height: 760px) { #app { grid-template-rows: 50px 1fr 108px; } }
 
   /* ---------- detail panel ---------- */
@@ -154,6 +166,13 @@
   .why .p { font: 14px var(--mono); color: var(--muted); }
   .chart { width: 100%; height: 140px; display: block; margin-top: 6px; }
   .chart.h { height: 116px; }
+  /* daily chart: taller, with a y-axis gutter so labels are never stretched */
+  .cgrid { display: grid; grid-template-columns: 60px minmax(0, 1fr); margin-top: 8px; }
+  .cgrid .yax { position: relative; height: 210px; }
+  .cgrid .yax span { position: absolute; right: 7px; transform: translateY(-50%); font: 13px var(--mono); color: var(--muted); white-space: nowrap; }
+  .cgrid .yax span.t { color: var(--text); }
+  .chart.daily { height: 210px; margin-top: 0; }
+  .scale.ax { font-size: 14px; color: var(--text); }
   .charthead { display: flex; justify-content: space-between; font: 13px var(--mono); color: var(--muted); margin-top: 6px; }
   .tip { font: 13px var(--mono); color: var(--text); min-height: 15px; margin-top: 4px; }
   .outcome { font: 15px var(--mono); margin-top: 6px; }
@@ -182,6 +201,16 @@
   #safety { grid-column: 1 / -1; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 16px;
             padding: 0 14px; font: 13px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; }
   #safety b { color: var(--text); font-weight: 500; }
+
+  /* ---------- presentation mode (press P): panels at 125%, search and filters hidden, map kept at 100% ---------- */
+  body.pres #app { grid-template-columns: 440px 1fr 510px; grid-template-rows: 68px 1fr 148px; }
+  body.pres #top, body.pres #left, body.pres #right, body.pres #bottom { zoom: 1.25; }
+  body.pres .filters, body.pres #search { display: none; }
+  body.pres #app #safety { font-size: 11px; gap: 12px; }
+  body.pres #maplegend { font-size: 16px; }
+  body.pres #replaynote { font-size: 17px; }
+  body.pres .cbox { zoom: 1.25; }
+  @media (max-width: 1500px) { body.pres #app { grid-template-columns: 400px 1fr 470px; } }
 </style>
 </head>
 <body>
@@ -223,7 +252,7 @@
       <div><span class="sw" style="border-color:var(--send);background:rgba(255,77,46,.18)"></span>SEND CREW</div>
       <div><span class="sw" style="border-color:var(--recheck);background:rgba(242,178,51,.15)"></span>RECHECK</div>
       <div><span class="sw" style="border-color:var(--lower);background:rgba(63,182,139,.08)"></span>LOWER RISK</div>
-      <div><span class="sw" style="border-color:var(--text);border-style:dashed"></span>FINAL PERIMETER / SCHEMATIC</div>
+      <div><span class="sw" style="border-color:var(--text);border-style:dashed"></span>FINAL PERIMETER · 2025 FIRES</div>
       <div><span class="detsw"></span><span id="detlegend">VIIRS DETECTION · S-NPP · LAST 7 D</span></div>
       <div id="basemap" role="group" aria-label="Basemap"><span class="label">BASEMAP</span>
         <button class="on" data-b="sat">SAT</button><button data-b="dark">DARK</button></div>
@@ -283,7 +312,8 @@ const layers = new Map();
 let mode = "replay", opsDay = 0, replayIdx = 5, filter = "ALL", query = "", selected = null, playTimer = null;
 let P0 = 0, P1 = 0, opsCounts = null, replayRank = new Map();
 let det = null, detByFire = new Map(), replayDet = [], lachDet = [];
-const REPLAY_ZOOM = 14;                     // replay opens centered on the Lachman scar at this zoom
+const REPLAY_ZOOM = 13;                     // replay opens at this zoom ...
+const REPLAY_SHIFT = { x: .2, y: .12 };       // ... with the Lachman scar left of and above center, so Palisades homes and the coast are in frame
 const DET_COLOR = "#FFE9C4", DET_DAYS = 7;   // warm white: heat, kept apart from the three status colors
 const LACH_ZONE_M = 102 + 375;               // schematic 8-acre circle (radius ~102 m) + one 375 m VIIRS pixel
 
@@ -299,6 +329,11 @@ const BASEMAPS = {
     attribution: "Tiles &copy; Esri — Esri, HERE, Garmin, &copy; OpenStreetMap contributors · Weather: Open-Meteo.com" }),
 };
 let basemap = BASEMAPS.sat.addTo(map);
+// Map center that puts the Lachman scar left of and above the middle of the map at zoom z.
+function replayCenter(z = REPLAY_ZOOM) {
+  const s = map.getSize(), p = map.project(lach.properties.center, z);
+  return map.unproject(p.add([s.x * REPLAY_SHIFT.x, s.y * REPLAY_SHIFT.y]), z);
+}
 function setBasemap(k) {
   map.removeLayer(basemap); basemap = BASEMAPS[k].addTo(map); basemap.bringToBack();
   document.querySelectorAll("#basemap button").forEach(b => b.classList.toggle("on", b.dataset.b === k));
@@ -361,8 +396,11 @@ function onList(D = curDay()) {
 }
 
 function styleFor(f, e, isSel) {
-  const s = S(e && e.status), dashed = f.properties.case_study;
-  return { color: s.color, weight: isSel ? 2 : 1, opacity: isSel ? 1 : .85, dashArray: dashed ? "3 3" : null,
+  const s = S(e && e.status);
+  if (f.properties.case_study)   // Lachman: a bright outlined circle in its status color (light gray once Palisades is burning)
+    return { color: e && e.status ? s.color : "#C9D1D9", weight: 3, opacity: 1, dashArray: null,
+             fillColor: e && e.status ? s.color : "#C9D1D9", fillOpacity: .3 };
+  return { color: s.color, weight: isSel ? 2 : 1, opacity: isSel ? 1 : .85, dashArray: null,
            fillColor: s.color, fillOpacity: isSel ? s.fill + .15 : s.fill };
 }
 
@@ -403,11 +441,23 @@ function renderPulses(shown = lastShown) {
   const b = map.getBounds();
   for (const [f, e] of shown) {
     if (e.status !== "SEND CREW" || !b.contains(f.properties.center)) continue;
+    let html = '<div class="pulse"><i></i><i></i></div>';
+    if (f.properties.case_study) {   // large rings, 3.5x the scar's width on screen (at least 40 px, so they show at zoom 12)
+      const d = Math.round(Math.max(40, 3.5 * scarPx(f))), o = -d / 2;
+      const st = `left:${o}px;top:${o}px;width:${d}px;height:${d}px`;
+      html = `<div class="pulse big"><i style="${st}"></i><i style="${st}"></i></div>`;
+    }
     pulses.addLayer(L.marker(f.properties.center, { interactive: false, keyboard: false,
-      icon: L.divIcon({ className: "", html: '<div class="pulse"><i></i><i></i></div>', iconSize: [0, 0] }) }));
+      icon: L.divIcon({ className: "", html, iconSize: [0, 0] }) }));
   }
 }
 map.on("moveend", () => renderPulses());
+map.on("zoomend", () => { if (mode === "replay" && lach) renderReplayLayer(); });   // callout offset follows the scar's size
+// A scar's width on screen at the current zoom, in pixels.
+function scarPx(f) {
+  const bb = layers.get(f.properties.inc_id).getBounds();
+  return Math.abs(map.latLngToContainerPoint(bb.getNorthEast()).x - map.latLngToContainerPoint(bb.getSouthWest()).x);
+}
 
 // ---------- satellite detections: small points with a faint glow, newest brightest ----------
 function detTip(p) {
@@ -417,6 +467,10 @@ function detTip(p) {
 // Lachman: S-NPP detections in the scar after containment and before the Palisades ignition, seen by the end of day D.
 function lachHoldoverSeen(D) {
   return lachDet.filter(x => x.properties.d <= D && x.properties.t >= lach.properties.contained_utc && x.properties.t < replay.ignition_utc).length;
+}
+// ... and those after the Palisades ignition, seen by the end of day D.
+function lachAfterIgnitionSeen(D) {
+  return lachDet.filter(x => x.properties.d <= D && x.properties.t >= replay.ignition_utc).length;
 }
 function renderDetections(D, shown) {
   detLayer.clearLayers();
@@ -481,27 +535,37 @@ function renderList(list, shown) {
 
 // ---------- detail panel ----------
 function dailyChart(series, curK, fireK, detK = []) {
-  // series: [{status, gust, rh, rf}] per list day. Status strip on top, gust and humidity below, thresholds dashed.
-  const w = 360, h = 118, n = series.length, cw = w / n;
+  // series: [{status, gust, rh, rf}] per list day. Status strip on top (red / amber per day),
+  // then max gust and min humidity for the next 72 h, each with its red-flag line dashed.
+  const w = 360, h = 180, n = series.length, cw = w / n;
   const gMax = Math.max(60, ...series.map(s => s.gust || 0));
   const x = i => i * cw + cw / 2;
-  const yg = v => 58 - (v / gMax) * 42, yr = v => 112 - (v / 100) * 42;
+  const G0 = 32, G1 = 98, R0 = 114, R1 = 176;   // gust panel and humidity panel, in chart units
+  const yg = v => G1 - (v / gMax) * (G1 - G0), yr = v => R1 - (v / 100) * (R1 - R0);
+  const gap = cw > 4 ? 1.5 : .5;
   let s = "";
   series.forEach((d, i) => {
     const c = S(d.status).color;
-    s += `<rect x="${i * cw + .5}" y="0" width="${Math.max(1, cw - 1)}" height="9" fill="${c}" opacity="${d.status ? .85 : .25}"/>`;
+    s += `<rect x="${i * cw + gap / 2}" y="0" width="${Math.max(1, cw - gap)}" height="18" fill="${c}" opacity="${d.status ? 1 : .25}"/>`;
   });
-  s += `<line x1="0" x2="${w}" y1="${yg(rule.red_flag_gust_mph_over)}" y2="${yg(rule.red_flag_gust_mph_over)}" stroke="#6B7682" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
-  s += `<line x1="0" x2="${w}" y1="${yr(rule.red_flag_rh_pct_under)}" y2="${yr(rule.red_flag_rh_pct_under)}" stroke="#6B7682" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
-  s += `<line x1="0" x2="${w}" y1="64" y2="64" stroke="#1F262E" vector-effect="non-scaling-stroke"/>`;
+  s += `<line x1="0" x2="${w}" y1="${yg(rule.red_flag_gust_mph_over)}" y2="${yg(rule.red_flag_gust_mph_over)}" stroke="#6B7682" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`;
+  s += `<line x1="0" x2="${w}" y1="${yr(rule.red_flag_rh_pct_under)}" y2="${yr(rule.red_flag_rh_pct_under)}" stroke="#6B7682" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`;
+  s += `<line x1="0" x2="${w}" y1="${G1}" y2="${G1}" stroke="#1F262E" vector-effect="non-scaling-stroke"/>`;
+  s += `<line x1="0" x2="${w}" y1="${R1}" y2="${R1}" stroke="#1F262E" vector-effect="non-scaling-stroke"/>`;
   const path = (f) => series.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${f(d).toFixed(1)}`).join("");
-  s += `<path d="${path(d => yg(d.gust))}" fill="none" stroke="#C9D1D9" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
-  s += `<path d="${path(d => yr(d.rh))}" fill="none" stroke="#6B7682" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
-  for (const k of detK) if (k >= 0 && k < n) s += `<rect x="${k * cw + cw / 2 - 1}" y="11" width="2" height="5" fill="${DET_COLOR}"/>`;
+  s += `<path d="${path(d => yg(d.gust))}" fill="none" stroke="#C9D1D9" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  s += `<path d="${path(d => yr(d.rh))}" fill="none" stroke="#8A95A1" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  for (const k of detK) if (k >= 0 && k < n) s += `<rect x="${k * cw + cw / 2 - 1}" y="21" width="2" height="6" fill="${DET_COLOR}"/>`;
   if (fireK != null && fireK < n) s += `<line x1="${fireK * cw}" x2="${fireK * cw}" y1="0" y2="${h}" stroke="#C9D1D9" stroke-dasharray="1 2" vector-effect="non-scaling-stroke"/>`;
-  if (curK != null && curK >= 0 && curK < n) s += `<rect x="${curK * cw}" y="0" width="${cw}" height="${h}" fill="none" stroke="#4AA8FF" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  if (curK != null && curK >= 0 && curK < n) s += `<rect x="${curK * cw}" y="0" width="${cw}" height="${h}" fill="none" stroke="#4AA8FF" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
   s += `<line class="xh" x1="-10" x2="-10" y1="0" y2="${h}" stroke="#C9D1D9" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
-  return `<svg class="chart daily" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" data-n="${n}">${s}</svg>`;
+  const at = (y, txt, cls = "") => `<span class="${cls}" style="top:${(y / h * 100).toFixed(2)}%">${txt}</span>`;
+  const yax = at(9, "STATUS", "t") + at(G0, `${fmt(gMax)} MPH`) + at(yg(rule.red_flag_gust_mph_over), `${rule.red_flag_gust_mph_over}`, "t")
+            + at(R0, "100% RH") + at(yr(rule.red_flag_rh_pct_under), `${rule.red_flag_rh_pct_under}%`, "t");
+  const mid = Math.round((n - 1) / 2);
+  return `<div class="cgrid"><div class="yax">${yax}</div><div>
+    <svg class="chart daily" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" data-n="${n}">${s}</svg>
+    <div class="scale ax"><span>C+0</span><span>C+${mid}</span><span>C+${n - 1}</span></div></div></div>`;
 }
 
 function hourlyChart(hr, startDay, events) {
@@ -541,7 +605,7 @@ function select(f, pan = false) {
   selected = f;
   if (f && pan) {
     const lyr = layers.get(f.properties.inc_id);
-    if (f.properties.case_study) map.flyTo(f.properties.center, REPLAY_ZOOM, { duration: 0.6 });
+    if (f.properties.case_study) map.flyTo(replayCenter(), REPLAY_ZOOM, { duration: 0.6 });
     else map.fitBounds(lyr.getBounds(), { maxZoom: 11, padding: [60, 60] });
   }
   render();
@@ -641,7 +705,6 @@ function renderDetail() {
     <div class="sec">
       <div class="label">Daily status and next-72 h weather · C+0 … C+${series.length - 1}</div>
       ${dailyChart(series, curK, fireK, p.case_study ? [] : (detByFire.get(p.fire_id) || []).map(x => x.properties.k[x.properties.fires.indexOf(p.fire_id)]))}
-      <div class="scale"><span>C+0</span><span>C+${Math.round((series.length - 1) / 2)}</span><span>C+${series.length - 1}</span></div>
       <div class="tip" id="dtip">STRIP: STATUS · LIGHT: MAX GUST · GRAY: MIN RH · DASHED: ${rule.red_flag_gust_mph_over} MPH / ${rule.red_flag_rh_pct_under}%${fireK != null ? " · DOTTED: NEW FIRE" : ""}${!p.case_study && detByFire.has(p.fire_id) ? " · TICKS: VIIRS" : ""}</div>
     </div>
     ${lachHourly}
@@ -713,11 +776,11 @@ function renderEmpty() {
 function renderReplayLayer() {
   eventLayer.clearLayers();
   const note = $("#replaynote");
-  if (mode !== "replay") { note.style.display = "none"; return; }
+  if (mode !== "replay") { note.style.display = "none"; syncNoteBar(); return; }
   const D = curDay(), pal = replay.events.find(e => e.key === "palisades");
   const ignDay = pal && pal.time ? day(pal.time) : Infinity;
   L.marker(lach.properties.center, { interactive: false, keyboard: false,
-    icon: L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="reticle"><span>${esc(lach.properties.inc_id)} · SCHEMATIC ${fmt(lach.properties.acres)} AC</span></div>` }) }).addTo(eventLayer);
+    icon: L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="reticle"></div>` }) }).addTo(eventLayer);
   if (D >= ignDay) {
     for (const name of ["PALISADES", "EATON"]) {
       const f = scars.find(s => s.properties.name === name && s.properties.year === 2025);
@@ -727,11 +790,56 @@ function renderReplayLayer() {
         html: `<div class="maplabel">${name} · STARTED ${esc(f.properties.alarm_date)} · FINAL PERIMETER</div>` }) }).addTo(eventLayer);
     }
   }
-  const e = entry(lach, D);
+  const e = entry(lach, D), hold = lachHoldoverSeen(D), after = lachAfterIgnitionSeen(D);
+  const viirs = `VIIRS IN SCAR, CONTAINMENT → IGNITION: ${hold}${D >= ignDay ? ` · AFTER IGNITION: ${after}` : ""}`;
+  // callout card on the map, anchored to the scar; the leader line starts just outside the scar
+  const s = S(e && e.status), col = e && e.status ? s.color : "#C9D1D9";
+  const off = Math.round(Math.max(30, scarPx(lach) * .75)) + 12;
+  const card = `<div class="cbox" style="border-left-color:${col}">
+      <div class="ch">${esc(lach.properties.inc_id)} · SCHEMATIC ${fmt(lach.properties.acres)} AC</div>
+      <div class="cs" style="color:${col}">${e && e.status ? s.label : "PALISADES FIRE BURNING"}</div>
+      <div class="cr">C+${e ? e.k : "—"} <span>·</span> ${dname(D)} PT</div>
+      ${e ? `<div class="cr">GUST ${fmt(e.gust, 1)} MPH <span>·</span> MIN RH ${fmt(e.rh)}% <span>· NEXT 72 H</span></div>` : ""}
+      <div class="cr">VIIRS ${hold} <span>CONTAINMENT → IGNITION</span>${D >= ignDay ? ` <span>·</span> ${after} <span>AFTER</span>` : ""}</div></div>`;
+  L.marker(lach.properties.center, { interactive: false, keyboard: false, zIndexOffset: 1000,
+    icon: L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="callout" data-off="${off}">
+      <svg width="1" height="1"><line stroke="${col}" stroke-width="1.5"/></svg>
+      <div class="cpos">${card}</div></div>` }) }).addTo(eventLayer);
   note.style.display = "block";
   note.textContent = e && e.status
-    ? `${dname(D)} · LACHMAN #${e.rank} OF ${e.n} · NEXT 72 H GUST ${fmt(e.gust, 1)} MPH, MIN RH ${fmt(e.rh)}% → ${e.status} · VIIRS IN SCAR SINCE CONTAINMENT: ${lachHoldoverSeen(D)}`
-    : `${dname(D)} · PALISADES FIRE BURNING · LACHMAN SCAR INSIDE ITS PERIMETER`;
+    ? `${dname(D)} · LACHMAN #${e.rank} OF ${e.n} · NEXT 72 H GUST ${fmt(e.gust, 1)} MPH, MIN RH ${fmt(e.rh)}% → ${e.status} · ${viirs}`
+    : `${dname(D)} · PALISADES FIRE BURNING · LACHMAN SCAR INSIDE ITS PERIMETER · ${viirs}`;
+  syncNoteBar();
+  placeCallout();   // after the note bar, whose height it avoids
+}
+// Put the callout card in the first corner around the scar (up-right, up-left, down-right, down-left)
+// where it stays inside the map and clear of the legend and the replay text bar.
+function placeCallout() {
+  const el = document.querySelector("#map .callout"); if (!el) return;
+  const cpos = el.querySelector(".cpos"), ln = el.querySelector("line"), off = +el.dataset.off;
+  const mr = $("#map").getBoundingClientRect(), lg = $("#maplegend").getBoundingClientRect();
+  const leg = { l: lg.left - mr.left, t: lg.top - mr.top, r: lg.right - mr.left, b: lg.bottom - mr.top };
+  const box = cpos.firstElementChild.getBoundingClientRect(), w = box.width, h = box.height;
+  const floor = mr.height - ($("#replaynote").offsetHeight || 0);
+  const pt = map.latLngToContainerPoint(lach.properties.center);
+  const ov = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
+  const cost = ([sx, sy]) => {   // card area hidden by the legend or cut off by the map edge / text bar (0 = fits)
+    const l = sx > 0 ? pt.x + off : pt.x - off - w, tp = sy < 0 ? pt.y - off - h : pt.y + off;
+    const inside = ov(l, l + w, 4, mr.width - 4) * ov(tp, tp + h, 4, floor - 4);
+    return w * h - inside + ov(l, l + w, leg.l - 6, leg.r + 6) * ov(tp, tp + h, leg.t - 6, leg.b + 6);
+  };
+  const order = [[1, -1], [-1, -1], [1, 1], [-1, 1]];   // preferred first: up-right
+  const [sx, sy] = order.reduce((best, o) => cost(o) < cost(best) ? o : best);
+  cpos.style.cssText = `${sx > 0 ? "left" : "right"}:${off}px;${sy < 0 ? "bottom" : "top"}:${off}px`;
+  ln.setAttribute("x1", sx * Math.round(off * .3)); ln.setAttribute("y1", sy * Math.round(off * .3));
+  ln.setAttribute("x2", sx * off); ln.setAttribute("y2", sy * off);
+}
+map.on("moveend", () => { if (mode === "replay" && lach) placeCallout(); });
+// Lift the map attribution above the solid replay text bar (the bar's height changes when its text wraps).
+function syncNoteBar() {
+  const wrap = $("#mapwrap"), note = $("#replaynote"), on = mode === "replay";
+  wrap.classList.toggle("replay", on);
+  if (on) wrap.style.setProperty("--nb", note.offsetHeight + "px");
 }
 
 // ---------- timeline ----------
@@ -805,7 +913,7 @@ function setMode(m, fly = true) {
   if (m === "replay") {
     const i = replay.days.indexOf(iso(D)); replayIdx = i >= 0 ? i : 5;
     selected = lach;
-    if (fly) map.flyTo(lach.properties.center, REPLAY_ZOOM, { duration: 0.8 });   // center on the Lachman scar
+    if (fly) map.flyTo(replayCenter(), REPLAY_ZOOM, { duration: 0.8 });   // Lachman left of center, coast in frame
   } else {
     opsDay = Math.max(P0, Math.min(P1, D));
     if (selected === lach) selected = null;
@@ -846,7 +954,26 @@ $("#play").addEventListener("click", () => {
   $("#play").textContent = "❚❚ PAUSE";
   playTimer = setInterval(() => { if (curDay() >= range()[1]) stopPlay(); else step(1); }, mode === "replay" ? 1200 : 250);
 });
-window.addEventListener("resize", renderTimeline);
+window.addEventListener("resize", () => { renderTimeline(); syncNoteBar(); if (mode === "replay" && lach) placeCallout(); });
+
+// Presentation mode (press P): panels at 125%, search and filters hidden. The map itself is not scaled.
+function togglePres() {
+  const on = document.body.classList.toggle("pres");
+  if (on) {   // hidden controls must not keep filtering the list
+    filter = "ALL"; query = ""; $("#search").value = "";
+    document.querySelectorAll(".filters button").forEach(x => x.classList.toggle("on", x.dataset.f === "ALL"));
+  }
+  map.invalidateSize({ pan: false });
+  if (mode === "replay") {   // keep the user's zoom, unless P was pressed before the opening fly-in reached the scar
+    const z = map.getZoom() >= 11 ? map.getZoom() : REPLAY_ZOOM;
+    map.setView(replayCenter(z), z, { animate: false });   // setView also cancels a fly-in still running
+  }
+  render();
+}
+document.addEventListener("keydown", e => {
+  if (e.key.toLowerCase() !== "p" || e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof Element && e.target.closest("input, textarea"))) return;
+  togglePres(); e.preventDefault();
+});
 document.querySelectorAll("#basemap button").forEach(b => b.addEventListener("click", () => setBasemap(b.dataset.b)));
 
 // ---------- load ----------

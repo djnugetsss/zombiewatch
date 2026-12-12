@@ -295,3 +295,31 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
   2. The voice-over now gives humidity as 11% on Jan 5, falling to 6% on Jan 6–7.
   3. The paper's Summary now says "53 mph gusts (observed weather standing in for the forecast)". The video's section 5 now says "the weather data shows…". Section 6 of the video never used "forecast", so it needed no change.
   4. Paper section 5.4 now says 14 of the 28 matches were removed under the final 2 km rule, and that 7 more were dropped for having no reliable origin.
+
+### 2026-12-12 — Dashboard visual fixes for the video (no model or data changes)
+- **Who:** Ansh (listed the six fixes), with Claude Code (made them in `dashboard/index.html`, checked them at 1920×1080, at 1440×900 and in Chrome, and drafted this entry; see AI_DISCLOSURE.md)
+- **What we did:**
+  1. **A brighter basemap.** The satellite layer is dimmed much less (brightness 0.42 → 0.78), so terrain, streets and the coastline are readable. Replay now opens at zoom 13 with the Lachman scar left of and above center (`REPLAY_SHIFT`), so Pacific Palisades and the coast are in frame.
+  2. **The Lachman scar stands out.** It is drawn as a bright 3 px outlined circle: amber at RECHECK, red at SEND CREW, light gray once Palisades is burning. At SEND CREW it gets large pulse rings, 3.5× the scar's width on screen: 46 px at zoom 13, 91 px at 14 and 179 px at 15. At zoom 12 there is a 40 px minimum so the rings stay visible.
+  3. **A callout card on the map** in replay, joined to the scar by a leader line. It shows the status, C+day and date, the next-72 h gust and min RH, and the VIIRS count. It updates as you scrub. The card picks whichever corner around the scar keeps it inside the map and clear of the legend and the text bar.
+  4. **A bigger daily chart** in the detail panel: 140 → 210 px tall, 2.5 px lines, full-color status strip, a y-axis with labels (STATUS, 60 MPH, 40, 100% RH, 15%) and larger C+day labels.
+  5. **Presentation mode (press P):**
+     - The top bar, list, detail panel and timeline are scaled to 125%.
+     - Search and the status filter buttons are hidden; the filter resets to ALL so a hidden filter can't change the list.
+     - The map itself is not scaled.
+     - Press P again to leave.
+  6. **The replay text bar** is now solid and docked to the bottom of the map. The map attribution moves up above it, so they never overlap.
+- **Wording fix found on the way:** the replay text said "VIIRS IN SCAR SINCE CONTAINMENT", but it only counted detections before the Palisades ignition. On Jan 7–8 that read 0 while S-NPP had already seen the new fire in the scar. It now says "CONTAINMENT → IGNITION: 0" and, from Jan 7, "AFTER IGNITION: 3" (Jan 7) or "9" (Jan 8). These are the same counts as `paper_numbers.md`; no number changed.
+- **Checked:**
+  - 1920×1080 headless screenshots of replay Jan 5, 6 and 7, of daily mode (Jan 5 2025 with FRANKLIN selected) and of presentation mode.
+  - 1440×900 for laptops.
+  - In Chrome: basemap readability, ring sizes at zooms 12–15, the callout text for every replay day, and P toggles in both modes.
+  - No console errors on load, while scrubbing Jan 1–8, on mode switches or on P toggles. `node --check` passes.
+- **What broke and how we fixed it:**
+  - In a narrow window, the callout card slid under the map legend. It now chooses its corner, and if no corner fits completely, it takes the one with the least overlap.
+  - Pressing P during the opening fly-in left the map zoomed out at state level. `map.stop()` starts its own zoom back to where the flight was, which overrode our recenter. Leaflet's `setView` already cancels a running flight, so we removed `stop()`.
+  - A test that sent the P key to the page itself, not to an element, crashed the key handler (`closest` is not a function). Real key presses always come from an element, but the handler now checks first.
+  - Headless Chrome doesn't finish loading map tiles at zoom 13, so the basemap was checked in a real Chrome window.
+- **What we learned:** test the order of events, not just the end state. The P-key bug only showed up when the key came while the map was still flying.
+- **Not changed:** the hourly weather chart (not on the list). Presentation mode is meant for the 1920×1080 recording; on a small laptop window it leaves the map narrow.
+- **Team Leader support:** 
