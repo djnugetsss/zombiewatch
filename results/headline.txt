@@ -1,0 +1,1 @@
+On 955 California fires contained in 2023–2025 that it never saw, ZombieWatch's logistic regression flagged 208 scars (22%) and caught 9 of 20 reignitions (recall 45%, 95% CI 26%–66%), a median of 17 days before the new fire started, versus 0 of 20 for "contained = safe" and about 4.4 expected by flagging the same number of scars at random.

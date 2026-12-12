@@ -92,3 +92,26 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
 - **Also added for step 07 (Claude Code's proposals, recorded in CLAUDE.md, open for team review):** v1 is one row per fire, scored at containment (the fire-day version waits for FIRMS). A "wind-only" Baseline 2a until FIRMS arrives. Alert rule: top 10% of fires = Recheck or Send crew, top 3% = Send crew, with thresholds set on 2022 validation scores, never on test. Wilson 95% intervals on recall and precision.
 - **What we learned:** a model can only be as good as the years where the labels are trustworthy. Sometimes the honest move is to throw data away.
 - **Team Leader support:** 
+
+### 2026-12-12 — Weather, features, first model, and the dashboard (`src/05`, `06`, `07`, `09`, `dashboard/index.html`)
+- **Who:** Ansh (asked for the simple feature set, LR-first model, chart, headline and dashboard), with Claude Code (wrote the scripts and the page, ran and checked them, drafted this entry; see AI_DISCLOSURE.md)
+- **Did:**
+  - `05_weather.py`: hourly gusts, wind and humidity from the Open-Meteo archive (ERA5 reanalysis) for the 72 h after containment, at each fire's centroid. 3,415 fires (2014+), 0 failures. Each fire is cached in `data/raw/weather/`, so reruns don't hit the API again.
+  - `06_features.py`: one row per fire with size, burn_days, month (sin/cos), lat/lon, distance to the nearest scar contained in the past year (capped at 50 km), max gust and min humidity.
+  - `07_train_eval.py`: logistic regression (primary), XGBoost (comparison), the wind-only rule (Baseline 2a) and "contained = safe" (Baseline 1). Cutoffs come from 2022 validation scores. Outputs `results/metrics.json`, `caught_vs_missed.png`, `headline.txt`, `predictions.csv`, `model_lr.json`.
+  - `09_export_dashboard.py` + `dashboard/index.html`: the operations-center map of the 2023–2025 test scars, with ranked list, detail panel (score, uncertainty band, top 3 reasons, gust/humidity charts), and a Jan 1–8 2025 replay. Run with `make dashboard && make serve`, then open http://localhost:8000.
+- **Results (test 2023–2025, 2 km label, from `results/metrics.json`):**
+  - Logistic regression: caught 9 of 20 (recall 45%, 95% CI 26–66%), flagged 208 of 955 fires, 20.8 false alarms per 100 fires, PR-AUC 0.039, ROC-AUC 0.64, median lead 17 days. Flagging 208 fires at random would catch about 4.4 (one-sided binomial p = 0.017).
+  - XGBoost: 6 of 20, flagged 149. Wind-only rule: 1 of 20, flagged 101. Contained = safe: 0 of 20.
+  - Validation 2022: LR caught 2 of 8. 1 km sensitivity label on test: LR 4 of 11, XGBoost 1 of 11, wind-only 0 of 11.
+- **Honest caveats (these go in the paper):**
+  1. *The flag rate drifted.* Cutoffs were set to flag 10% (and 3% Send crew) of 2022 fires, but on 2023–2025 they flag 22% (and 12%), because scores run higher in those years. Part of the recall comes from flagging more fires. The p-value compares against random flagging at the same 22% rate, so it accounts for that.
+  2. *The model mostly learns season, burn length, size and place, not wind.* The gust weight is slightly negative (−0.13 per SD), and the wind-only rule does barely better than nothing. Likely reasons: reanalysis smooths out gusts, the window is only 72 h while new fires come up to 30 days later, and a few dozen positives is not much to learn from.
+  3. *PR-AUC is low (0.04 vs a 0.021 base rate).* Precision is about 4%: most flagged scars don't reignite.
+  4. *Still missing:* FIRMS detections (archive not arrived), Baseline 2 (needs FIRMS), and the Lachman replay layer (step 08).
+- **Problems hit, and how we fixed them:**
+  1. The weather download ran at about 60 fires a minute. Switched to 4 parallel workers, with files written atomically and a 72-row check before a cached file counts.
+  2. CARTO's dark basemap started asking for an API key, so we switched to Esri World Imagery (dimmed) and Esri Dark Gray, and updated `submission/references.md`.
+  3. Layout bugs found in screenshots: the timeline grew and covered the safety strip, the header overflowed and hid the advisory, 115 pulsing rings cluttered the map (now only Send-crew scars in view at zoom ≥ 8), and the replay note covered the legend. All fixed. Not yet checked at a true 1920×1080 screen (the test browser was 1224×635).
+- **What we learned:** a weather feature that "should" matter can fail to help once you test it. We report that instead of hiding it. And a cutoff picked on one year doesn't automatically mean the same thing in later years.
+- **Team Leader support:** 

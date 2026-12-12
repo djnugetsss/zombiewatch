@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZombieWatch // Holdover Risk Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+  :root {
+    --bg: #0A0C0F; --panel: #11151A; --line: #1F262E; --text: #C9D1D9; --muted: #6B7682;
+    --send: #FF4D2E; --recheck: #F2B233; --lower: #3FB68B; --accent: #4AA8FF;
+    --mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
+    --sans: Inter, "IBM Plex Sans", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+               font: 13px/1.4 var(--sans); overflow: hidden; }
+  .mono, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .label { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+  #app { display: grid; height: 100vh;
+         grid-template-columns: 330px 1fr 390px; grid-template-rows: 44px 1fr 86px;
+         grid-template-areas: "top top top" "left map right" "bottom bottom bottom"; }
+
+  /* ---------- top status bar ---------- */
+  #top { grid-area: top; display: flex; align-items: center; gap: 16px; padding: 0 14px; overflow: hidden;
+         background: var(--panel); border-bottom: 1px solid var(--line); white-space: nowrap; }
+  #top .sys { font-family: var(--mono); font-weight: 600; letter-spacing: .08em; font-size: 13px; }
+  #top .sys span { color: var(--muted); font-weight: 400; }
+  #top .mode { font-family: var(--mono); font-size: 11px; color: var(--muted); border: 1px solid var(--line);
+               padding: 3px 7px; }
+  #top .stat { display: flex; align-items: baseline; gap: 6px; }
+  #top .stat b { font-family: var(--mono); font-weight: 500; font-size: 13px; }
+  #top .grow { flex: 1; }
+  #top .fresh { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+  #top .fresh .pending { color: var(--recheck); }
+  .advisory { font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; color: var(--text);
+              border: 1px solid var(--muted); padding: 3px 7px; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 1px; margin-right: 2px; }
+
+  /* ---------- panels ---------- */
+  .panel { background: var(--panel); overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+  #left { grid-area: left; border-right: 1px solid var(--line); }
+  #right { grid-area: right; border-left: 1px solid var(--line); }
+  .phead { padding: 10px 12px 8px; border-bottom: 1px solid var(--line); }
+  .filters { display: flex; gap: 4px; margin-top: 8px; }
+  .filters button { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; padding: 4px 6px;
+                    border: 1px solid var(--line); color: var(--muted); }
+  .filters button.on { color: var(--text); border-color: var(--accent); }
+  #search { width: 100%; margin-top: 8px; background: var(--bg); border: 1px solid var(--line); color: var(--text);
+            font: 12px var(--mono); padding: 5px 7px; }
+  #list { overflow-y: auto; flex: 1; }
+  .row { display: grid; grid-template-columns: 34px 1fr 52px; gap: 6px; align-items: center; width: 100%;
+         text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--line); transition: background 150ms; }
+  .row:hover { background: #151b21; }
+  .row.sel { background: #17202a; box-shadow: inset 2px 0 0 var(--accent); }
+  .row .rk { font: 11px var(--mono); color: var(--muted); }
+  .row .id { font: 11.5px var(--mono); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .sub { font: 10.5px var(--mono); color: var(--muted); margin-top: 1px; }
+  .row .sc { font: 500 13px var(--mono); text-align: right; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font: 600 10px var(--mono); letter-spacing: .08em;
+          padding: 2px 6px; border: 1px solid currentColor; }
+  .chip i { width: 6px; height: 6px; background: currentColor; display: inline-block; }
+  .s-send { color: var(--send); } .s-recheck { color: var(--recheck); } .s-lower { color: var(--lower); }
+  #listfoot { padding: 6px 12px; border-top: 1px solid var(--line); font: 10.5px var(--mono); color: var(--muted); }
+
+  /* ---------- map ---------- */
+  #mapwrap { grid-area: map; position: relative; min-width: 0; }
+  #map { position: absolute; inset: 0; background: var(--bg); }
+  .leaflet-container { font-family: var(--sans); background: var(--bg); }
+  .leaflet-control-attribution { background: rgba(10,12,15,.8) !important; color: var(--muted) !important; font-size: 9.5px; }
+  .leaflet-control-attribution a { color: var(--muted) !important; }
+  .leaflet-control-zoom a { background: var(--panel) !important; color: var(--text) !important; border-color: var(--line) !important; }
+  .leaflet-tooltip.zw { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 0;
+                        font: 11px var(--mono); box-shadow: none; padding: 4px 7px; }
+  .leaflet-tooltip.zw::before { display: none; }
+  #coords { position: absolute; left: 10px; bottom: 10px; z-index: 500; font: 11px var(--mono); color: var(--text);
+            background: rgba(17,21,26,.88); border: 1px solid var(--line); padding: 4px 8px; pointer-events: none; }
+  #maplegend { position: absolute; right: 10px; top: 10px; z-index: 500; background: rgba(17,21,26,.9);
+               border: 1px solid var(--line); padding: 8px 10px; font: 10.5px var(--mono); }
+  #maplegend div { display: flex; align-items: center; gap: 7px; margin: 2px 0; }
+  #maplegend .sw { width: 14px; height: 9px; border: 1px solid; }
+  #basemap { margin-top: 7px !important; padding-top: 7px; border-top: 1px solid var(--line); }
+  #basemap button { font: 10px var(--mono); padding: 2px 6px; border: 1px solid var(--line); color: var(--muted); }
+  #basemap button.on { color: var(--text); border-color: var(--accent); }
+  .sat { filter: brightness(.42) saturate(.45) contrast(1.15); }
+  @media (max-width: 1750px) { #top .mode { display: none; } }
+  @media (max-width: 1400px) { #top .fresh { display: none; } }
+  @media (max-width: 1500px) { #app { grid-template-columns: 290px 1fr 340px; } .big { font-size: 38px; } }
+  @media (max-height: 760px) { #app { grid-template-rows: 44px 1fr 78px; } }
+  #replaynote { position: absolute; left: 10px; bottom: 40px; max-width: calc(100% - 20px); z-index: 500; display: none;
+                font: 11px var(--mono); background: rgba(17,21,26,.92); border: 1px solid var(--line); padding: 5px 10px; }
+  .pulse { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 1px solid var(--send);
+           animation: pulse 2.6s ease-out infinite; pointer-events: none; }
+  @keyframes pulse { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+
+  /* ---------- detail panel ---------- */
+  #detail { overflow-y: auto; flex: 1; padding: 0 0 12px; }
+  .sec { padding: 11px 14px; border-bottom: 1px solid var(--line); }
+  .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 8px; }
+  .kv .v { font: 12px var(--mono); margin-top: 1px; }
+  .big { font: 500 44px/1 var(--mono); letter-spacing: -.02em; }
+  .bandtxt { font: 12px var(--mono); color: var(--muted); }
+  .bandbar { position: relative; height: 6px; background: var(--bg); border: 1px solid var(--line); margin-top: 9px; }
+  .bandbar .b { position: absolute; top: 0; bottom: 0; background: rgba(201,209,217,.22); }
+  .bandbar .t { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); }
+  .scale { display: flex; justify-content: space-between; font: 9.5px var(--mono); color: var(--muted); margin-top: 3px; }
+  .why li { list-style: none; display: grid; grid-template-columns: 16px 1fr auto; gap: 6px; padding: 5px 0;
+            border-bottom: 1px dashed var(--line); font-size: 12.5px; }
+  .why li:last-child { border-bottom: 0; }
+  .why ul { margin: 6px 0 0; padding: 0; }
+  .why .arr { font: 11px var(--mono); color: var(--muted); }
+  .why .p { font: 11px var(--mono); color: var(--muted); }
+  .spark { width: 100%; height: 54px; display: block; margin-top: 4px; }
+  .sparkhead { display: flex; justify-content: space-between; margin-top: 8px; }
+  #sparktip { font: 10.5px var(--mono); color: var(--text); min-height: 15px; margin-top: 4px; }
+  .outcome { font: 12px var(--mono); margin-top: 6px; }
+  .src { font: 11px var(--mono); color: var(--muted); margin: 6px 0 0; padding-left: 16px; }
+  .perm { margin: 12px 14px 0; padding: 8px 10px; border: 1px solid var(--muted); font: 600 10.5px var(--mono);
+          letter-spacing: .03em; text-align: center; white-space: nowrap; }
+  .note { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+  .empty { padding: 28px 16px; color: var(--muted); font-size: 12.5px; }
+  .empty .headline { color: var(--text); font-size: 13px; line-height: 1.5; margin: 10px 0; }
+
+  /* ---------- bottom timeline ---------- */
+  #bottom { grid-area: bottom; background: var(--panel); border-top: 1px solid var(--line);
+            display: grid; grid-template-columns: 220px 1fr; grid-template-rows: minmax(0, 1fr) 24px; min-height: 0; }
+  #tlctl { padding: 7px 12px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 5px; min-height: 0; }
+  #tlsvg:focus { outline: none; }
+  #tlsvg:focus-visible { outline: 1px solid var(--accent); }
+  #tlctl .modes { display: flex; gap: 4px; }
+  #tlctl .modes button { font: 10px var(--mono); letter-spacing: .06em; padding: 4px 7px; border: 1px solid var(--line); color: var(--muted); }
+  #tlctl .modes button.on { color: var(--text); border-color: var(--accent); }
+  #tlday { font: 500 11.5px var(--mono); white-space: nowrap; }
+  #tl { position: relative; min-height: 0; overflow: hidden; }
+  #tl svg { position: absolute; top: 0; bottom: 0; left: 24px; right: 24px; width: calc(100% - 48px); height: 100%; display: block; overflow: visible; }
+  #tl.off { opacity: .35; pointer-events: none; }
+  #safety { grid-column: 1 / -1; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 18px;
+            padding: 0 14px; font: 10.5px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; }
+  #safety b { color: var(--text); font-weight: 500; }
+  #play { border: 1px solid var(--line); padding: 3px 8px; font: 10px var(--mono); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="sys">ZOMBIEWATCH <span>//</span> HOLDOVER RISK MONITOR</div>
+    <div class="mode" id="mode">LOADING…</div>
+    <div class="stat"><span class="label">Scars</span><b id="nScars">—</b></div>
+    <div class="stat"><span class="label"><span class="dot" style="background:var(--send)"></span>Send crew</span><b id="nSend">—</b></div>
+    <div class="stat"><span class="label"><span class="dot" style="background:var(--recheck)"></span>Recheck</span><b id="nRecheck">—</b></div>
+    <div class="stat"><span class="label"><span class="dot" style="background:var(--lower)"></span>Lower risk</span><b id="nLower">—</b></div>
+    <div class="grow"></div>
+    <div class="fresh" id="fresh"></div>
+    <div class="advisory">ADVISORY ONLY — DECISIONS BY FIRE AGENCY</div>
+  </header>
+
+  <aside id="left" class="panel" aria-label="Ranked incident list">
+    <div class="phead">
+      <div class="label">Incidents · ranked by risk score</div>
+      <div class="filters" role="group" aria-label="Filter by status">
+        <button class="on" data-f="ALL">ALL</button>
+        <button data-f="SEND CREW">SEND CREW</button>
+        <button data-f="RECHECK">RECHECK</button>
+        <button data-f="LOWER RISK">LOWER</button>
+      </div>
+      <input id="search" placeholder="SEARCH NAME / ID" aria-label="Search incidents" autocomplete="off">
+    </div>
+    <div id="list" role="list"></div>
+    <div id="listfoot"></div>
+  </aside>
+
+  <main id="mapwrap">
+    <div id="map" aria-label="Map of burn scars"></div>
+    <div id="coords">LAT —  LON —</div>
+    <div id="replaynote"></div>
+    <div id="maplegend" aria-label="Map legend">
+      <div><span class="sw" style="border-color:var(--send);background:rgba(255,77,46,.18)"></span>SEND CREW</div>
+      <div><span class="sw" style="border-color:var(--recheck);background:rgba(242,178,51,.15)"></span>RECHECK</div>
+      <div><span class="sw" style="border-color:var(--lower);background:rgba(63,182,139,.08)"></span>LOWER RISK</div>
+      <div><span class="sw" style="border-color:var(--text);border-style:dashed"></span>FINAL PERIMETER (REPLAY)</div>
+      <div id="basemap" role="group" aria-label="Basemap"><span class="label">BASEMAP</span>
+        <button class="on" data-b="sat">SAT</button><button data-b="dark">DARK</button></div>
+    </div>
+  </main>
+
+  <aside id="right" class="panel" aria-label="Selected scar detail">
+    <div id="detail"></div>
+  </aside>
+
+  <footer id="bottom">
+    <div id="tlctl">
+      <div class="modes" role="group" aria-label="Timeline mode">
+        <button class="on" data-m="all">ALL SCARS</button>
+        <button data-m="replay">REPLAY JAN 1–8</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button id="play" aria-label="Play replay">▶ PLAY</button>
+        <div id="tlday">—</div>
+      </div>
+    </div>
+    <div id="tl" class="off"><svg id="tlsvg" role="slider" aria-label="Replay day" tabindex="0"></svg></div>
+    <div id="safety">
+      <span><b>NOT FOR EVACUATION DECISIONS</b> — follow official alerts: Watch Duty · LAFD · CAL FIRE</span>
+      <span>LOWER RISK ≠ SAFE — STILL VERIFY</span>
+      <span>VIIRS PIXELS ARE 375 M: SMALL AND DEEP SMOLDERS ARE MISSED</span>
+      <span>NO PERSONAL DATA · PUBLIC PERIMETER, WEATHER AND SATELLITE DATA ONLY</span>
+    </div>
+  </footer>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+"use strict";
+const STATUS = {
+  "SEND CREW":  { cls: "s-send",    color: "#FF4D2E", fill: .18, label: "SEND CREW" },
+  "RECHECK":    { cls: "s-recheck", color: "#F2B233", fill: .15, label: "RECHECK" },
+  "LOWER RISK": { cls: "s-lower",   color: "#3FB68B", fill: .07, label: "LOWER RISK — STILL VERIFY" },
+};
+const REPLAY_DAYS = ["2025-01-01","2025-01-02","2025-01-03","2025-01-04","2025-01-05","2025-01-06","2025-01-07","2025-01-08"];
+const MONITOR_DAYS = 30;   // a scar is "in its monitoring window" from C+1 to C+30 (CLAUDE.md)
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const day = (iso) => new Date(iso + "T00:00:00Z").getTime() / 864e5;   // whole days, for comparisons
+const fmt = (n, d = 0) => Number(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+let scars = [], meta = null, layers = new Map(), pulses = L.layerGroup(), selected = null;
+let filter = "ALL", query = "", mode = "all", replayIdx = 6, playTimer = null;
+let events = [];   // replay events derived from the data (FRAP alarm dates)
+
+// ---------- map ----------
+const map = L.map("map", { zoomControl: true, preferCanvas: true, attributionControl: true, minZoom: 5 })
+  .setView([37.2, -119.4], 6);
+const BASEMAPS = {
+  sat: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 18, className: "sat",
+    attribution: "Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community · Weather: Open-Meteo.com" }),
+  dark: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 16,
+    attribution: "Tiles &copy; Esri — Esri, HERE, Garmin, &copy; OpenStreetMap contributors · Weather: Open-Meteo.com" }),
+};
+let basemap = BASEMAPS.sat.addTo(map);
+function setBasemap(k) {
+  map.removeLayer(basemap); basemap = BASEMAPS[k].addTo(map); basemap.bringToBack();
+  document.querySelectorAll("#basemap button").forEach(b => b.classList.toggle("on", b.dataset.b === k));
+}
+const grid = L.layerGroup().addTo(map);
+for (let lat = 32; lat <= 43; lat++) L.polyline([[lat, -125], [lat, -113]], { color: "#C9D1D9", weight: 0.5, opacity: .07, interactive: false }).addTo(grid);
+for (let lon = -125; lon <= -113; lon++) L.polyline([[32, lon], [43, lon]], { color: "#C9D1D9", weight: 0.5, opacity: .07, interactive: false }).addTo(grid);
+const scarLayer = L.layerGroup().addTo(map);
+const eventLayer = L.layerGroup().addTo(map);
+pulses.addTo(map);
+map.on("mousemove", e => {
+  const { lat, lng } = e.latlng;
+  $("#coords").textContent = `LAT ${lat.toFixed(4)}°${lat >= 0 ? "N" : "S"}   LON ${Math.abs(lng).toFixed(4)}°${lng < 0 ? "W" : "E"}`;
+});
+
+function styleFor(f, isSel) {
+  const s = STATUS[f.properties.status];
+  return { color: s.color, weight: isSel ? 2 : 1, opacity: isSel ? 1 : .85,
+           fillColor: s.color, fillOpacity: isSel ? s.fill + .15 : s.fill };
+}
+
+// ---------- visibility ----------
+function inReplayWindow(p) {
+  const d = day(REPLAY_DAYS[replayIdx]), c = day(p.cont_date);
+  return d > c && d <= c + MONITOR_DAYS;
+}
+function visible() {
+  return scars.filter(f => {
+    const p = f.properties;
+    if (filter !== "ALL" && p.status !== filter) return false;
+    if (query && !(p.name.toLowerCase().includes(query) || p.inc_id.toLowerCase().includes(query))) return false;
+    if (mode === "replay" && !inReplayWindow(p)) return false;
+    return true;
+  });
+}
+
+function render() {
+  const vis = visible(), ids = new Set(vis.map(f => f.properties.inc_id));
+  scarLayer.clearLayers();
+  for (const f of vis) {
+    const lyr = layers.get(f.properties.inc_id);
+    lyr.setStyle(styleFor(f, selected === f));
+    scarLayer.addLayer(lyr);
+  }
+  renderPulses(vis);
+  renderList(vis);
+  renderEvents();
+  if (selected && !ids.has(selected.properties.inc_id) && mode !== "replay") select(null);
+}
+
+// Radar pulse on Send-crew scars, only when zoomed in (at state scale 100+ pulses would be noise).
+const PULSE_MIN_ZOOM = 8;
+function renderPulses(vis = visible()) {
+  pulses.clearLayers();
+  if (map.getZoom() < PULSE_MIN_ZOOM) return;
+  const b = map.getBounds();
+  for (const f of vis) {
+    if (f.properties.status !== "SEND CREW" || !b.contains(f.properties.center)) continue;
+    pulses.addLayer(L.marker(f.properties.center, { interactive: false, keyboard: false,
+      icon: L.divIcon({ className: "", html: '<div class="pulse"></div>', iconSize: [0, 0] }) }));
+  }
+}
+map.on("moveend", () => renderPulses());
+
+function renderList(vis) {
+  const list = $("#list");
+  list.innerHTML = vis.slice(0, 400).map(f => {
+    const p = f.properties, s = STATUS[p.status];
+    return `<button class="row${selected === f ? " sel" : ""}" role="listitem" data-id="${esc(p.inc_id)}">
+      <span class="rk">${String(p.rank).padStart(3, "0")}</span>
+      <span><div class="id">${esc(p.inc_id)}</div>
+        <div class="sub">${fmt(p.acres)} AC · CONT ${esc(p.cont_date)} · <span class="${s.cls}">${p.status}</span></div></span>
+      <span class="sc ${s.cls}">${p.score.toFixed(1)}</span></button>`;
+  }).join("");
+  $("#listfoot").textContent = `${vis.length} SHOWN${vis.length > 400 ? " (TOP 400 LISTED)" : ""} · OF ${scars.length} TEST SCARS`;
+}
+
+// ---------- detail panel ----------
+function spark(values, color, unit, lo, hi) {
+  const w = 360, h = 54, n = values.length;
+  const x = i => (i / (n - 1)) * (w - 2) + 1, y = v => h - 4 - ((v - lo) / (hi - lo || 1)) * (h - 10);
+  const d = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const ticks = [0, 24, 48, 71].map(i => `<line x1="${x(i)}" x2="${x(i)}" y1="0" y2="${h}" stroke="#1F262E" stroke-width="1"/>`).join("");
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" data-unit="${unit}">
+    ${ticks}<path d="${d}" fill="none" stroke="${color}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+    <line class="xh" x1="-10" x2="-10" y1="0" y2="${h}" stroke="#C9D1D9" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function select(f, pan = false) {
+  if (selected && layers.get(selected.properties.inc_id)) layers.get(selected.properties.inc_id).setStyle(styleFor(selected, false));
+  selected = f;
+  document.querySelectorAll(".row.sel").forEach(r => r.classList.remove("sel"));
+  if (!f) { renderEmpty(); return; }
+  const p = f.properties, s = STATUS[p.status], lyr = layers.get(p.inc_id);
+  lyr.setStyle(styleFor(f, true)); lyr.bringToFront();
+  if (pan) map.fitBounds(lyr.getBounds(), { maxZoom: 11, padding: [60, 60] });
+  const row = document.querySelector(`.row[data-id="${CSS.escape(p.inc_id)}"]`);
+  if (row) { row.classList.add("sel"); row.scrollIntoView({ block: "nearest" }); }
+
+  const reasons = p.reasons.map(r => `<li><span class="arr">${r.push >= 0 ? "▲" : "▼"}</span>
+      <span>${esc(r.text)}</span><span class="p">${r.push >= 0 ? "RAISES" : "LOWERS"} ${Math.abs(r.push).toFixed(2)}</span></li>`).join("");
+  const peakT = p.peak_gust_hour;
+  const outcome = p.outcome.reignited
+    ? `<span class="s-send">NEW FIRE ${esc(p.outcome.new_fire)}</span> STARTED ${esc(p.outcome.new_fire_alarm)} (C+${p.outcome.days_after_cont} D), ORIGIN WITHIN 2 KM OF THIS SCAR`
+    : `NO NEW FIRE WITH ITS ORIGIN WITHIN 2 KM IN C+1…C+30 (FRAP RECORDS ≥10 AC ONLY)`;
+  $("#detail").innerHTML = `
+    <div class="sec">
+      <div class="label">Selected scar</div>
+      <div class="mono" style="font-size:15px;font-weight:600;margin-top:4px">${esc(p.inc_id)}</div>
+      <div class="kv">
+        <div><div class="label">Contained</div><div class="v">${esc(p.cont_date)} PT</div></div>
+        <div><div class="label">Size</div><div class="v">${fmt(p.acres)} AC</div></div>
+        <div><div class="label">Burned</div><div class="v">${p.burn_days} D</div></div>
+        <div><div class="label">Nearest recent scar</div><div class="v">${p.recent_scar_km >= 50 ? "&gt; 50 KM" : p.recent_scar_km.toFixed(1) + " KM"}</div></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div><div class="label">Risk score</div><div class="big ${s.cls}">${p.score.toFixed(1)}</div></div>
+        <div style="text-align:right"><span class="chip ${s.cls}"><i></i>${s.label}</span>
+          <div class="mono" style="font-size:11px;color:var(--muted);margin-top:8px">RANK ${p.rank} / ${scars.length}</div></div>
+      </div>
+      <div class="bandtxt" style="margin-top:6px">BAND ${p.band_lo.toFixed(1)} – ${p.band_hi.toFixed(1)} (10TH–90TH PCT, 200 REFITS)</div>
+      <div class="bandbar"><div class="b" style="left:${p.band_lo}%;width:${Math.max(.6, p.band_hi - p.band_lo)}%"></div>
+        <div class="t" style="left:calc(${p.score}% - 1px)"></div></div>
+      <div class="scale"><span>0</span><span>50</span><span>100</span></div>
+      <div class="note">Relative risk index from a class-weighted logistic regression, scored as of containment. Not a probability.</div>
+    </div>
+    <div class="sec why"><div class="label">Why — top 3 drivers</div><ul>${reasons}</ul></div>
+    <div class="sec">
+      <div class="label">Weather · 72 h after containment (Open-Meteo, hourly)</div>
+      <div class="sparkhead"><span class="mono" style="font-size:11px">GUST · PEAK ${fmt(p.max_gust, 0)} MPH · T+${peakT}H</span></div>
+      ${spark(p.gust, "#C9D1D9", "MPH", 0, Math.max(40, ...p.gust))}
+      <div class="sparkhead"><span class="mono" style="font-size:11px">REL. HUMIDITY · MIN ${fmt(p.min_rh, 0)}%</span></div>
+      ${spark(p.rh, "#6B7682", "%", 0, 100)}
+      <div class="scale"><span>T+0H</span><span>T+24H</span><span>T+48H</span><span>T+72H</span></div>
+      <div id="sparktip"></div>
+    </div>
+    <div class="sec">
+      <div class="label">Evaluation · what actually happened (hindsight)</div>
+      <div class="outcome">${outcome}</div>
+    </div>
+    <div class="sec">
+      <div class="label">Data sources</div>
+      <ul class="src">${meta.sources.map(x => `<li>${esc(x.name)} — ${esc(x.freshness)}</li>`).join("")}</ul>
+    </div>
+    <div class="perm">ADVISORY ONLY — DECISIONS BY FIRE AGENCY</div>`;
+  const t0 = new Date(p.wx_start + ":00");
+  document.querySelectorAll("#detail .spark").forEach(svg => {
+    svg.addEventListener("mousemove", e => {
+      const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(71, Math.round((e.clientX - r.left) / r.width * 71)));
+      document.querySelectorAll("#detail .spark .xh").forEach(l => { const x = (i / 71) * 358 + 1; l.setAttribute("x1", x); l.setAttribute("x2", x); });
+      const at = new Date(t0.getTime() + i * 36e5);
+      const pt = at.toLocaleString("en-US", { month: "short", day: "2-digit", hour: "2-digit", hour12: false }).toUpperCase();
+      $("#sparktip").textContent = `T+${i}H · ${pt} PT · GUST ${fmt(p.gust[i], 1)} MPH · RH ${fmt(p.rh[i])}%`;
+    });
+    svg.addEventListener("mouseleave", () => {
+      document.querySelectorAll("#detail .spark .xh").forEach(l => { l.setAttribute("x1", -10); l.setAttribute("x2", -10); });
+      $("#sparktip").textContent = "";
+    });
+  });
+}
+
+function renderEmpty() {
+  const t = meta.test_result;
+  $("#detail").innerHTML = `
+    <div class="empty">
+      <div class="label">No scar selected</div>
+      <p>Select a scar on the map or in the list to see its score, the reasons behind it and the weather after containment.</p>
+      <div class="label" style="margin-top:18px">Test result · 2023–2025 fires the model never saw</div>
+      <div class="kv" style="margin-top:8px">
+        <div><div class="label">Caught</div><div class="v">${t.caught} / ${t.positives}</div></div>
+        <div><div class="label">Recall · 95% CI</div><div class="v">${(t.recall * 100).toFixed(0)}% · ${(t.recall_95ci[0] * 100).toFixed(0)}–${(t.recall_95ci[1] * 100).toFixed(0)}%</div></div>
+        <div><div class="label">Flagged</div><div class="v">${t.flagged} SCARS</div></div>
+        <div><div class="label">False alarms</div><div class="v">${t.false_alarms_per_100_fires} / 100 FIRES</div></div>
+      </div>
+      <p class="headline">${esc(meta.headline)}</p>
+      <p class="note">Source: results/metrics.json. Status cutoffs were set on 2022 validation fires (top ${meta.alert_rule.flag_top_pct}% flagged, top ${meta.alert_rule.send_crew_top_pct}% send crew). On 2023–2025 fires they flag ${Math.round(100 * ((meta.counts["SEND CREW"] || 0) + (meta.counts["RECHECK"] || 0)) / meta.scars)}% and ${Math.round(100 * (meta.counts["SEND CREW"] || 0) / meta.scars)}%, because scores run higher in those years.</p>
+    </div>
+    <div class="perm">ADVISORY ONLY — DECISIONS BY FIRE AGENCY</div>`;
+}
+
+// ---------- timeline / replay ----------
+function renderTimeline() {
+  const svg = $("#tlsvg"), W = svg.clientWidth || 800, H = svg.clientHeight || 60, n = REPLAY_DAYS.length;
+  const x = i => 10 + i * (W - 20) / (n - 1), base = H - 18;
+  let s = `<line x1="${x(0)}" x2="${x(n - 1)}" y1="${base}" y2="${base}" stroke="#1F262E" stroke-width="1"/>`;
+  REPLAY_DAYS.forEach((d, i) => {
+    s += `<line x1="${x(i)}" x2="${x(i)}" y1="${base - 5}" y2="${base + 5}" stroke="#6B7682"/>
+          <text x="${x(i)}" y="${base + 15}" fill="#6B7682" font-family="JetBrains Mono" font-size="10" text-anchor="middle">JAN ${d.slice(8)}</text>`;
+  });
+  events.forEach((ev, k) => {
+    const i = REPLAY_DAYS.indexOf(ev.date);
+    if (i < 0) return;
+    const yy = 12 + k * 13;
+    s += `<line x1="${x(i)}" x2="${x(i)}" y1="${yy + 3}" y2="${base}" stroke="#C9D1D9" stroke-dasharray="2 2" opacity=".6"/>
+          <text x="${x(i) - 4}" y="${yy + 2}" fill="#C9D1D9" font-family="JetBrains Mono" font-size="10" text-anchor="end">${esc(ev.label)}</text>`;
+  });
+  s += `<rect x="${x(replayIdx) - 5}" y="${base - 9}" width="10" height="18" fill="#4AA8FF"/>`;
+  svg.innerHTML = s;
+  svg.setAttribute("aria-valuetext", REPLAY_DAYS[replayIdx]);
+  $("#tlday").textContent = mode === "replay" ? `${REPLAY_DAYS[replayIdx]} · DAY ${replayIdx + 1}/8` : "2023–2025 · ALL";
+}
+
+function renderEvents() {
+  eventLayer.clearLayers();
+  if (mode !== "replay") { $("#replaynote").style.display = "none"; return; }
+  const d = day(REPLAY_DAYS[replayIdx]);
+  for (const ev of events) {
+    if (day(ev.date) <= d) {
+      L.geoJSON(ev.feature, { interactive: false, style: { color: "#C9D1D9", weight: 1, dashArray: "4 4", fill: false } }).addTo(eventLayer);
+      L.marker(ev.feature.properties.center, { interactive: false, icon: L.divIcon({ className: "",
+        html: `<div class="mono" style="font-size:10px;color:#C9D1D9;white-space:nowrap;transform:translate(-50%,-50%)">${esc(ev.label)} · FINAL PERIMETER</div>` }) }).addTo(eventLayer);
+    }
+  }
+  const n = visible().length;
+  $("#replaynote").style.display = "block";
+  $("#replaynote").textContent = `${REPLAY_DAYS[replayIdx]} · ${n} SCAR${n === 1 ? "" : "S"} IN MONITORING WINDOW (C+1…C+30) · LACHMAN + FIRMS LAYERS PENDING (STEP 08)`;
+}
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll("#tlctl .modes button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+  $("#tl").classList.toggle("off", m !== "replay");
+  if (m === "replay") { select(null); map.flyTo([34.1, -118.45], 10, { duration: 0.6 }); }
+  else { stopPlay(); map.flyTo([37.2, -119.4], 6, { duration: 0.6 }); }
+  renderTimeline(); render();
+}
+function setDay(i) { replayIdx = Math.max(0, Math.min(REPLAY_DAYS.length - 1, i)); renderTimeline(); render(); }
+function stopPlay() { clearInterval(playTimer); playTimer = null; $("#play").textContent = "▶ PLAY"; }
+
+// ---------- wiring ----------
+document.querySelectorAll(".filters button").forEach(b => b.addEventListener("click", () => {
+  filter = b.dataset.f;
+  document.querySelectorAll(".filters button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+}));
+$("#search").addEventListener("input", e => { query = e.target.value.trim().toLowerCase(); render(); });
+$("#list").addEventListener("click", e => {
+  const row = e.target.closest(".row"); if (!row) return;
+  select(scars.find(f => f.properties.inc_id === row.dataset.id), true);
+});
+document.querySelectorAll("#tlctl .modes button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.m)));
+$("#tlsvg").addEventListener("click", e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  setDay(Math.round((e.clientX - r.left - 10) / (r.width - 20) * (REPLAY_DAYS.length - 1)));
+});
+$("#tlsvg").addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") setDay(replayIdx + 1);
+  if (e.key === "ArrowLeft") setDay(replayIdx - 1);
+});
+$("#play").addEventListener("click", () => {
+  if (playTimer) return stopPlay();
+  if (mode !== "replay") setMode("replay");
+  if (replayIdx >= REPLAY_DAYS.length - 1) setDay(0);
+  $("#play").textContent = "❚❚ PAUSE";
+  playTimer = setInterval(() => { if (replayIdx >= REPLAY_DAYS.length - 1) stopPlay(); else setDay(replayIdx + 1); }, 1200);
+});
+window.addEventListener("resize", renderTimeline);
+document.querySelectorAll("#basemap button").forEach(b => b.addEventListener("click", () => setBasemap(b.dataset.b)));
+
+// ---------- load ----------
+Promise.all([fetch("data/scars.geojson").then(r => r.json()), fetch("data/meta.json").then(r => r.json())])
+  .then(([geo, m]) => {
+    meta = m; scars = geo.features;
+    for (const f of scars) {
+      const lyr = L.geoJSON(f, { style: styleFor(f, false) });
+      lyr.bindTooltip(() => `${f.properties.inc_id} · ${f.properties.status} · ${f.properties.score.toFixed(1)}`,
+                      { className: "zw", sticky: true, direction: "top" });
+      lyr.on("click", () => select(f));
+      layers.set(f.properties.inc_id, lyr);
+    }
+    // Replay events come from the data: FRAP alarm dates of the January 2025 fires.
+    for (const [name, label] of [["PALISADES", "PALISADES IGNITION"], ["EATON", "EATON IGNITION"]]) {
+      const f = scars.find(s => s.properties.name === name && s.properties.year === 2025);
+      if (f && REPLAY_DAYS.includes(f.properties.alarm_date)) events.push({ date: f.properties.alarm_date, label, feature: f });
+    }
+    const c = meta.counts;
+    $("#nScars").textContent = scars.length;
+    $("#nSend").textContent = c["SEND CREW"] || 0;
+    $("#nRecheck").textContent = c["RECHECK"] || 0;
+    $("#nLower").textContent = c["LOWER RISK"] || 0;
+    $("#mode").textContent = meta.mode;
+    const g = new Date(meta.generated_utc);
+    const pt = g.toLocaleString("en-US", { timeZone: "America/Los_Angeles", hour: "2-digit", minute: "2-digit", hour12: false });
+    $("#fresh").innerHTML = `DATA ${g.toISOString().slice(0, 16).replace("T", " ")} UTC · ${pt} PT · FIRMS <span class="pending">PENDING</span>`;
+    renderTimeline(); render(); renderEmpty();
+  })
+  .catch(err => {
+    $("#detail").innerHTML = `<div class="empty"><div class="label">Data not loaded</div>
+      <p>Run <span class="mono">make dashboard</span>, then <span class="mono">make serve</span> and open http://localhost:8000. (${esc(err.message)})</p></div>`;
+  });
+</script>
+</body>
+</html>

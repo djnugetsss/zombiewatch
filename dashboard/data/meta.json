@@ -1,0 +1,54 @@
+{
+  "generated_utc": "2026-12-12T09:56:30+00:00",
+  "mode": "EVAL \u00b7 2023\u201325 TEST FIRES \u00b7 SCORED AT CONTAINMENT",
+  "counts": {
+    "LOWER RISK": 747,
+    "SEND CREW": 115,
+    "RECHECK": 93
+  },
+  "scars": 955,
+  "test_result": {
+    "caught": 9,
+    "positives": 20,
+    "flagged": 208,
+    "recall": 0.45,
+    "recall_95ci": [
+      0.258,
+      0.658
+    ],
+    "precision": 0.043,
+    "false_alarms_per_100_fires": 20.8
+  },
+  "headline": "On 955 California fires contained in 2023\u20132025 that it never saw, ZombieWatch's logistic regression flagged 208 scars (22%) and caught 9 of 20 reignitions (recall 45%, 95% CI 26%\u201366%), a median of 17 days before the new fire started, versus 0 of 20 for \"contained = safe\" and about 4.4 expected by flagging the same number of scars at random.",
+  "alert_rule": {
+    "flag_top_pct": 10,
+    "send_crew_top_pct": 3,
+    "cutoffs_lr": {
+      "flag": 0.6894321230109801,
+      "send_crew": 0.7496920940536632
+    },
+    "cutoffs_xgb": {
+      "flag": 0.5303699970245361,
+      "send_crew": 0.6855689883232117
+    },
+    "set_on": "validation (2022)"
+  },
+  "sources": [
+    {
+      "name": "CAL FIRE FRAP fire perimeters",
+      "freshness": "records through 2025"
+    },
+    {
+      "name": "NIFC WFIGS incident origins",
+      "freshness": "2026-12-12"
+    },
+    {
+      "name": "Open-Meteo historical weather",
+      "freshness": "hourly, 72 h after containment"
+    },
+    {
+      "name": "NASA FIRMS VIIRS 375 m",
+      "freshness": "ARCHIVE PENDING"
+    }
+  ]
+}

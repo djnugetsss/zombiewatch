@@ -69,10 +69,31 @@ FIRE_DAY_FIRST = 1             # fire-day rows: C+1 ...
 FIRE_DAY_LAST = 14             # ... through C+14
 HORIZON_HOURS = 72             # predict "reignition within the next 72 h"
 
+# ---------- Weather (Open-Meteo Historical Weather API, free, no key) ----------
+OPEN_METEO_URL = "https://archive-api.open-meteo.com/v1/archive"
+WEATHER_HOURS = 72             # weather window: the 72 h after containment (local days C, C+1, C+2)
+OPEN_METEO_PAUSE_S = 0.1       # pause after each request, per worker
+OPEN_METEO_WORKERS = 4         # parallel requests: ~4/s, under the free limits (600/min, 5,000/hour)
+
 # ---------- Weather thresholds ----------
 SANTA_ANA_DIR_DEG = (0, 90)    # offshore (north-east) wind directions
 SANTA_ANA_GUST_MPH = 40
 BASELINE2_GUST_MPH = 35        # Baseline 2: any detection + gust above this
+
+# ---------- Model v1 (fire-level, no FIRMS) ----------
+RECENT_SCAR_DAYS = 365         # "recent scar" = another fire contained in the 365 days up to C
+RECENT_SCAR_CAP_KM = 50        # distances capped at 50 km (also used when there is no recent scar)
+MODEL_FEATURES = ["log_acres", "burn_days", "month_sin", "month_cos", "lat", "lon",
+                  "recent_scar_km", "max_gust_mph", "min_rh_pct"]
+LR_C = 1.0                     # logistic regression regularization (scikit-learn default)
+XGB_PARAMS = {"n_estimators": 200, "max_depth": 2, "learning_rate": 0.05, "subsample": 0.8,
+              "colsample_bytree": 0.8, "random_state": 0, "n_jobs": 1}
+ALERT_TOP_PCT = 10             # top 10% of fires by score = Recheck or Send crew
+SEND_CREW_TOP_PCT = 3          # top 3% = Send crew. Both cutoffs set on 2022 validation scores.
+BOOTSTRAP_RUNS = 200           # refits used for each fire's uncertainty band
+BAND_PCT = (10, 90)            # band shown next to every score: 10th-90th percentile of the refits
+SEED = 0
+DASHBOARD_SIMPLIFY_M = 100     # dashboard outlines simplified to ~100 m so the map loads fast
 
 # ---------- Time split (never shuffle across years) ----------
 TRAIN_YEARS = range(2014, 2022)   # 2014-2021 (2012-2013 have no IRWIN ids, so their labels are incomplete)
