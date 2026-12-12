@@ -102,22 +102,70 @@ Notes:
 - **Metrics (v1, per fire):** recall (caught X of Y), precision, false alarms per 100 fires, PR-AUC, median lead time (days from containment to the new fire, for the ones we caught), with 95% Wilson intervals and confusion matrices. Reported for the 2 km label and the 1 km sensitivity label.
 - **Case study (`08`):** score Lachman at containment with the trained model (same 9 features, same 200-refit band), then apply the daily rule each morning Jan 1–7, 2025, ranking Lachman against every scar on that day's statewide list. Weather = Open-Meteo hourly (reanalysis standing in for the forecast). Timeline events come from data: CONTAINED (WFIGS), SANTA ANA ONSET (first hour at the scar with wind from 0–90° and gusts > 40 mph), PALISADES IGNITION (earliest WFIGS discovery of the Palisades Fire). Satellite check (FIRMS, S-NPP primary, NOAA-20/21 separately): detections inside the schematic outline + 375 m while burning, between containment and the Palisades ignition, and after; reported as found.
 
-## Dashboard design: "operations center," not vibecoded
-Look and feel: a serious, official intelligence/operations console, the kind a fire agency command center would run. Think Palantir-style or "god's eye view" mission software. The dashboard is our own original design: no Palantir name, logo, or copied UI.
+## Dashboard design: "Ember Ops" (v2, replaces v1)
+References are in `design/inspiration/`. Look at them before changing the UI. **Borrow the style, never copy:** no logos, product names, photos, drone imagery or screens copied from them. Everything is our own design and our own data.
+- `03_drone_fire_ember.png` → **the look:** warm ember gradients, soft dark tiles, big light numerals with small units, a single orange accent.
+- `02_logistics_map_hero.png` → **the layout:** the map is the hero. There's a monospace-ID list rail on the left, a bottom timeline with a NOW marker and density ticks, and square floating map controls.
+- `01_dashboard_cards_map.png` → KPI stat tiles and a legend card floating over the map.
+- `04_drone_house_panels.png` → alert callouts with a thin orange corner accent and a leader line to the map.
 
-**Never do:** purple/blue gradients, glassmorphism, emoji, rounded "friendly" cards, bouncy animations, stock icons sprinkled everywhere, marketing hero sections, generic Tailwind-template look, lorem ipsum, fake data.
+**Still banned:** purple/blue gradients, emoji, stock photos, bouncy animation, marketing hero sections, lorem ipsum, fake data. A subtle ember gradient and a soft 12 px radius are now **allowed**, but loud glassmorphism is still banned (blur ≤ 8 px, mostly opaque panels).
 
-**Do:**
-- **Layout:** a full-screen map with thin docked panels: left = ranked incident list, right = selected-scar detail, top = status bar, bottom = timeline/replay scrubber. Dense, information-first, no wasted space.
-- **Map:** a dark satellite or dark vector basemap (CARTO Dark Matter or Esri World Imagery). Burn-scar polygons with thin 1px outlines and low-opacity fills. Satellite detections as small precise points with a faint glow. A subtle lat/long grid overlay. Coordinates readout at the cursor.
-- **Color:** near-black background (#0A0C0F), panels #11151A, hairline borders #1F262E. Text #C9D1D9, muted #6B7682. Status colors used *only* for risk: Send crew = #FF4D2E (alert orange-red), Recheck = #F2B233 (amber), Lower risk = #3FB68B (muted green). One accent for UI controls: #4AA8FF.
-- **Type:** Inter (or IBM Plex Sans) for UI; **JetBrains Mono / IBM Plex Mono for all numbers, IDs, coordinates, timestamps**. Small caps-style uppercase labels with letter-spacing (e.g., `RISK SCORE`, `LAST DETECTION`). Tabular numbers.
-- **Data language:** every value shows units and a timestamp in UTC + PT ("GUST 54 MPH · FCST T+36H"). IDs like `INC-2025-LACHMAN`. Show a confidence/uncertainty band next to every score.
-- **Detail panel:** the score as a big monospace number, a status chip, "WHY" with the top 3 drivers as plain sentences, a mini time-series chart (risk over days since containment), the data sources used, and a permanent `ADVISORY ONLY — DECISIONS BY FIRE AGENCY` line.
-- **Replay mode:** a bottom scrubber with tick marks per day (Jan 1–8, 2025). Detections and scores update as you scrub. Mark key events on the timeline ("CONTAINED", "SANTA ANA ONSET", "PALISADES IGNITION").
-- **Motion:** minimal and purposeful only. A slow radar-style pulse on Send-crew scars, 150 ms panel transitions. Nothing decorative.
-- **Header bar:** system name `ZOMBIEWATCH // HOLDOVER RISK MONITOR`, data freshness ("FIRMS VIIRS · UPDATED 14:02 PT"), count of scars monitored, count at each risk level.
-- **Quality bar:** it should look like a real tool in the video at 1080p. Check every screen at 1920×1080 and on a laptop before the video shoot.
+### Layout (1920×1080 first)
+- **The map is full-bleed behind everything.** Panels float on top with a 16 px inset, so the map shows around them.
+- **Top-left, KPI row:** 4 tiles, about 200×96 each.
+  - `SCARS MONITORED`
+  - `SEND CREW TODAY` (ember)
+  - `RECHECK`
+  - `VIIRS DETECTIONS · 24H`
+
+  Each tile has a big light numeral and a small caption.
+- **Left rail (380 px, floating, below the KPIs): the ranked scar list.** Each row looks like the logistics tracking list:
+  - **Line 1:** the ID in large monospace (`INC-2025-LACHMAN`), with the status chip at the right.
+  - **Line 2:** a progress line `C+0 ──●──── C+30` with the dot at today's day, plus the rank (`#5`) and score.
+  - **Line 3:** small meta (`8 AC · CONTAINED 01-01 04:46 PT`).
+  - Draw the TOP 5 cut line as an ember hairline labeled `TOP 5 · CREW CAPACITY`.
+- **Right panel (440 px, floating): the scar detail.** It contains:
+  - a header with the ID and status chip
+  - a big score `9.4` with `/100` small, and its uncertainty band drawn as a hatched bar (striped remainder, like the "Fire Analytics" bars)
+  - a 2×2 weather tile grid: `GUST 53.5 mph`, `MIN RH 6 %`, a wind direction compass (small dial, `NE`), `VIIRS 0`
+  - "WHY": the 3 reasons as rows with a small bar each
+  - the daily status chart
+- **Top-right, floating square controls:** zoom +/−, layers, basemap toggle, presentation mode (P).
+- **Floating legend card** (bottom-right, above the timeline): Send crew / Recheck / Lower risk / Schematic outline / VIIRS detection.
+- **Bottom, full width (~120 px): the timeline.**
+  - day labels
+  - a "NOW" style marker on the selected day
+  - density ticks per day (the number of Send-crew + Recheck scars), drawn like the logistics waveform
+  - event flags (CONTAINED / SANTA ANA ONSET / PALISADES IGNITION) as small ember pins
+- **Top bar (thin, 48 px):** `ZOMBIEWATCH` wordmark + `// HOLDOVER RISK MONITOR`, a date chip, data freshness, and `ADVISORY ONLY — DECISIONS BY FIRE AGENCY` (never truncated).
+- **Safety strip:** keep it, but restyle it as a thin bar under the timeline.
+
+### Visual tokens
+- **Backgrounds:**
+  - App background `#0B0C0E`
+  - Panels `rgba(18,19,22,0.86)` with a top-down inner gradient `rgba(255,255,255,0.035) → 0`
+  - 1 px border `rgba(255,255,255,0.07)`, radius 12 px, soft shadow `0 8px 24px rgba(0,0,0,0.45)`
+- **Ember accent:** `#FF6A2B`, gradient `#FF6A2B → #FFA24D`. Use it for Send crew, the selected state, and key numbers only.
+- **Status colors:**
+  - Send crew `#FF4D2E`, with a soft ember glow
+  - Recheck `#F2B233`
+  - Lower risk `#8A94A3` (cool slate; don't use green)
+- **Text:** `#E6E8EB`, muted `#8B929C`, faint `#5B626C`.
+- **Numerals:** "Inter Tight" or "Manrope" at weight 300–400, large (KPI 40 px, score 64 px), with units at 45% size in the muted color. **IDs, coordinates and timestamps:** JetBrains Mono, uppercase, letter-spacing 0.04em. **Labels:** 11–12 px uppercase, tracking 0.08em, muted.
+- **Bars:** filled part is the ember gradient, the remainder is diagonal hatching (`repeating-linear-gradient` 45°, 1 px lines at 6 px spacing, `rgba(255,255,255,0.08)`).
+- **Map:**
+  - dimmed satellite basemap with a radial vignette at the edges
+  - burn scars with a 2 px outline in their status color and a 12% fill
+  - Send-crew scars with the ember glow + pulse rings
+  - VIIRS points as warm-white dots with a glow
+- **Callout on the map** (replay and selected scar): a small dark card with an ember corner accent (an L-shaped 2 px corner), an alert icon, two lines (`SEND CREW · C+5` / `GUST 53.5 MPH · RH 6% · VIIRS 0`), and a thin leader line to the scar.
+- **Motion:** 150–200 ms ease-out for panel and hover changes, a slow 4 s pulse, and the KPI numbers count up once on load. Nothing else moves.
+
+### Rules
+- Every number shown still comes from `dashboard/data/*` (produced by `09`). No placeholder numbers.
+- Keep presentation mode (P) and test at 1920×1080 and 1440×900. Every safety line must stay visible.
+- Keep it one static `index.html` with Leaflet via CDN, and Google Fonts via CDN for Inter Tight / JetBrains Mono.
 
 ## Safety (write it into the design, not just the paper)
 - Advisory only: a human fire official makes every decision. The UI says so on every screen.
