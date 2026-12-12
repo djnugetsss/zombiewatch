@@ -26,3 +26,7 @@ Add each source the moment it is used (CLAUDE.md rule 5). Note what we used it f
 
 ## Papers and reporting
 <!-- Palisades/Lachman reporting, LAFD quote, Oakland 1991, Alaska holdover research, VIIRS 375 m specs, FIRMS, USFS RDS-2025-0011, Open-Meteo -->
+13. NBC Los Angeles. "Holdover fires 'extremely difficult to detect,' LAFD says." https://www.nbclosangeles.com/news/california-wildfires/holdover-fires-extremely-difficult-to-detect-lafd-says/3789871/. *Used for: LAFD quote "Holdover fires can be nearly impossible to detect with infrared imaging"; Palisades was a holdover of Lachman.*
+14. Fox News. "LA firefighters ordered to leave fire that exploded into Palisades Fire days later: report." https://www.foxnews.com/us/la-firefighters-ordered-leave-fire-exploded-palisades-fire-days-later-report. *Used for: Palisades burned some 7,000 structures and killed 12 people.*
+15. Los Angeles Times, syndicated by AOL. "'A personal embarrassment': Why fire agencies keep failing to put out blazes that later turn disastrous." https://www.aol.com/news/personal-embarrassment-why-fire-agencies-212633549.html. *Used for: Oakland 1991 rekindle (25 deaths, >3,300 structures); crews told to leave Lachman while ground was still smoldering.*
+16. Scholten, R., & Veraverbeke, S. "Spatiotemporal patterns of overwintering fire in Alaska." Alaska Fire Science Consortium, via Wildfire Today. https://wildfiretoday.com/page/193. *Used for: prior holdover-detection research (Alaska overwintering fires, satellite + fire-manager records); our novelty gap.*
