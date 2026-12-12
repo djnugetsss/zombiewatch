@@ -1,0 +1,18 @@
+# ZombieWatch dependencies. Python 3.11+.
+# Install with:  make setup   (or: python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt)
+
+# Data
+pandas>=2.2
+geopandas>=1.0      # reads the FRAP geodatabase through pyogrio
+pyogrio>=0.7
+shapely>=2.0
+pyproj>=3.6
+pyarrow>=15         # parquet files in data/processed/
+requests>=2.31      # Open-Meteo and FIRMS API calls
+
+# Model
+scikit-learn>=1.4
+xgboost>=2.0
+
+# Charts
+matplotlib>=3.8

@@ -1,0 +1,54 @@
+# ZombieWatch pipeline. Run `make help` to see every target.
+# Each step runs one numbered script in src/. Steps run in order with `make all`.
+
+# The Python used to create the venv. Override with: make setup SYSTEM_PYTHON=python3.12
+SYSTEM_PYTHON ?= python3.11
+VENV := .venv
+PY := $(VENV)/bin/python
+
+.PHONY: help setup download perimeters detections labels weather features model lachman all
+
+help:
+	@echo "make setup       create .venv (Python 3.11+) and install requirements.txt"
+	@echo "make download    01  get FRAP, USFS, check FIRMS files      -> data/raw/"
+	@echo "make perimeters  02  clean fire perimeters                  -> data/processed/fires.geojson"
+	@echo "make detections  03  join FIRMS detections to fires         -> data/processed/detections_by_fire.parquet"
+	@echo "make labels      04  label reignitions + USFS cross-check   -> data/processed/labels.csv"
+	@echo "make weather     05  Open-Meteo wind/humidity per fire      -> data/raw/weather/"
+	@echo "make features    06  fire-day table + baselines             -> data/processed/fire_days.parquet"
+	@echo "make model       07  train, time-split test, metrics, charts -> results/"
+	@echo "make lachman     08  Lachman Jan 1-8 2025 replay            -> results/lachman_replay.*"
+	@echo "make all         run 01-08 in order (stops at the first failure)"
+
+setup:
+	@$(SYSTEM_PYTHON) -c "import sys; assert sys.version_info >= (3, 11), 'Need Python 3.11+, found ' + sys.version.split()[0]" \
+		|| { echo "Install Python 3.11+ (e.g. brew install python@3.11), or run: make setup SYSTEM_PYTHON=<your python>"; exit 1; }
+	$(SYSTEM_PYTHON) -m venv $(VENV)
+	$(PY) -m pip install --upgrade pip
+	$(PY) -m pip install -r requirements.txt
+
+download:
+	$(PY) src/01_download.py
+
+perimeters:
+	$(PY) src/02_clean_perimeters.py
+
+detections:
+	$(PY) src/03_join_detections.py
+
+labels:
+	$(PY) src/04_label_reignitions.py
+
+weather:
+	$(PY) src/05_weather.py
+
+features:
+	$(PY) src/06_features.py
+
+model:
+	$(PY) src/07_train_eval.py
+
+lachman:
+	$(PY) src/08_lachman_replay.py
+
+all: download perimeters detections labels weather features model lachman
