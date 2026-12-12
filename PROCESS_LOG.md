@@ -242,3 +242,22 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
 - **What broke and how we fixed it:** moving the code into a function indented the two long text blocks, which added spaces to the output (the first comparison failed on exactly those lines). They're now module-level constants, and the output matched.
 - **What we learned:** "identical" is a cheap, strict test for a refactor. It caught a whitespace change we wouldn't have noticed by eye.
 - **Team Leader support:** 
+
+### 2026-12-12 — Dashboard polish for the video (no model or data changes)
+- **Who:** Ansh (asked for bigger text, the replay zoom, the Send-crew pulse and a cursor-following readout), with Claude Code (made the changes in `dashboard/index.html`, checked them at 1920×1080 and 1440×900, drafted this entry; see AI_DISCLOSURE.md)
+- **What we did:**
+  1. **Text about 25% bigger** everywhere: every CSS font size and the timeline's SVG labels. The side panels, top bar, timeline and charts were widened to match: left list 340 → 420 px, detail panel 390 → 480 px, top bar 44 → 54 px, timeline 96 → 118 px.
+  2. **Replay opens centered on the Lachman scar at zoom 14**, both on load and whenever LACHMAN REPLAY is chosen.
+  3. **Slow radar pulse on every scar at SEND CREW that day**: two rings, 4-second period, at every zoom level. There are at most 5 a day statewide, so it's never noisy. With "reduce motion" turned on, it becomes one still ring.
+  4. **The LAT/LON readout follows the cursor**: it sits below-right of the pointer, flips near the edges, stays inside the map, updates while the map pans or zooms, and hides when the cursor leaves the map.
+- **Checked:**
+  - Real 1920×1080 screenshots with headless Chrome. The browser window on this laptop can't be resized that large, so this is the first true 1080p check.
+  - 1440×900 for laptops.
+  - Live behavior in Chrome: zoom 14 on Lachman, pulses in both modes, the readout's coordinates and position. No console errors.
+- **What broke and how we fixed it:**
+  - *Found at 1920×1080, before any change:* the top bar overflowed and cut off "ADVISORY ONLY — DECISIONS BY FIRE AGENCY". Bigger text would have made it worse. Now the advisory, name, date and counts never shrink, and the freshness text shrinks first (with "…"). The freshness text was also shortened to "FIRMS S-NPP THRU 2025-12-30 · BUILT … UTC · … PT", and the mode chip is hidden because the lit timeline button already shows the mode. All of it now fits at 1920.
+  - The safety strip was cut at the right edge. "Public perimeter, weather and satellite data only" was shortened to "public data only", and laptops get slightly smaller strip text. Every safety line now shows at both sizes.
+  - On a laptop, the replay note covered the map attribution. It now sits above it.
+  - The first readout test showed a state-level position after the map had zoomed in, a stale value from before the zoom. It's now recomputed on every map move. On a narrow map the readout could also flip off the left edge, so it's now kept inside the map.
+- **What we learned:** check the real video size, not just "a big window". The 1080p screenshot found a cut-off safety line that every smaller test had hidden (at smaller widths that part of the bar is hidden on purpose).
+- **Team Leader support:** 
