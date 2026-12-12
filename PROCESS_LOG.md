@@ -389,4 +389,5 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
     - the rings showing over the satellite basemap
   - No console errors. `node --check` passes.
 - **What we learned:** when two events are close in time, give each label its own level and its own leader line. Otherwise the labels read as one blob.
+- **Follow-up (Ansh):** "Not a probability" is back on screen without opening the ⓘ: the label now reads RISK SCORE · RANK, NOT A PROBABILITY. Checked at 1440×900 and 1920×1080; it fits on one line.
 - **Team Leader support:** 
