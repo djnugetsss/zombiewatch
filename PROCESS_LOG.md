@@ -368,4 +368,5 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
   - On Jan 7 at 1440 the callout line "VIIRS 0 BEFORE IGNITION · 3 AFTER" ran under the right panel. It now has its own line.
   - In a window smaller than 1440 wide, the safety strip was cut off on the right, which hid "NO PERSONAL DATA · PUBLIC DATA ONLY". Below 1420 px it now wraps to two lines, and the timeline moves up to make room.
 - **What we learned:** a floating layout has no fixed map area, so anything placed "on the map" has to measure which space is still open. That includes the replay framing, California's fit and the callout's corner. Hard-coded offsets broke as soon as the screen size changed.
+- UI style inspired by public design shots on Dribbble; no assets copied.
 - **Team Leader support:** 

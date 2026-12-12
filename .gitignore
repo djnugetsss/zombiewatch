@@ -3,3 +3,4 @@ __pycache__/
 data/raw/
 *.parquet
 .DS_Store
+design/inspiration/
