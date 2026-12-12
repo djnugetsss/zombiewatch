@@ -261,3 +261,32 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
   - The first readout test showed a state-level position after the map had zoomed in, a stale value from before the zoom. It's now recomputed on every map move. On a narrow map the readout could also flip off the left edge, so it's now kept inside the map.
 - **What we learned:** check the real video size, not just "a big window". The 1080p screenshot found a cut-off safety line that every smaller test had hidden (at smaller widths that part of the bar is hidden on purpose).
 - **Team Leader support:** 
+
+### 2026-12-12 — First drafts of the paper and video script
+- **Who:** Ansh (asked for the drafts), with Claude (Anthropic) (drafted both files). Claude Code checked the drafts' numbers against `results/paper_numbers.md`, committed them and drafted this entry. See AI_DISCLOSURE.md.
+- **What we did:**
+  - `submission/paper.md`, draft v1. It follows the challenge sections: Summary, Objective, Solution, Safety, Learning Achievements, Next Steps, References.
+    - It was written from `results/paper_numbers.md`, this log, CLAUDE.md and `submission/references.md`.
+    - Anything the team still has to fill in or confirm is in [BRACKETS]: names, schools, links, roles, each member's "what I learned", acknowledgements, the full SI disclosure table, and the four figure files.
+  - `submission/video_script.md`: seven timed sections (target 3:50, hard max 4:00) and a shot list. The part that isn't in the PDF is the team on camera hand-checking one reignition pair (0:55–1:15).
+  - Added references 13–16 to `submission/references.md`:
+    - 13: NBC LA, the LAFD infrared quote
+    - 14: Fox News, the Palisades deaths and structures count
+    - 15: LA Times via AOL, Oakland 1991 and the Lachman mop-up
+    - 16: Scholten & Veraverbeke, Alaska overwintering fires (our novelty gap)
+  - No code, model or data changed (the build is still frozen).
+- **Checked against `results/paper_numbers.md`.** These match:
+  - the headline: 9 of 20, 208 of 955 flagged, CI 26–66%, 17-day lead, 4.4 by chance, p = 0.017
+  - XGBoost 6 of 20 · 149; wind-only 1 of 20 · 101
+  - the 1 km label: 4 of 11
+  - the daily rule: 6 of 20, 2.0 a day, 2.9 random, p = 0.034, 866 of 955 meet the red-flag rule
+  - the FIRMS result: 12 raw, 10 leakage-checked, only 1 of 20 with heat before the new fire
+  - label and data counts: 54 / 26 / 8 / 20, 2,233 train, 3,891 fires, 112,210 WFIGS records, 935,159 detections, 46 dropped pairs
+  - every row of the Lachman day table, the satellite counts, and the Palisades ignition at 10:30 PT
+- **Problems found, still to fix in the drafts (open):**
+  1. **Video, section 2 on-screen text:** "0 SATELLITE DETECTIONS · JAN 1 → JAN 7" is wrong. S-NPP saw 5 detections while Lachman burned on Jan 1, and 9 after the Palisades ignition on Jan 7. Zero is only for the window from containment to ignition. The voice-over says it correctly; the caption needs to say "CONTAINMENT → PALISADES IGNITION".
+  2. **Video, section 5:** "humidity under 11 percent" on Jan 5 is wrong. The value is 11% on Jan 5 and 6% on Jan 6–7.
+  3. **Video sections 5 and 6, and the paper's Summary ("a 53 mph wind forecast"):** the weather is observed reanalysis standing in for a forecast, not an archived forecast. Section 5.3 of the paper already says so; the Summary and the voice-over should say "winds" or "the weather that came", not "forecast".
+  4. **Paper, section 5.4 item 2:** "removed 18 of the 28 suspicious big-fire matches" is the count from the 1 km origin rule. With the final 2 km label it is 14 removed, 7 kept and 7 dropped for lack of an origin (see the label-change entries above). Use the 2 km numbers, or say which rule the 18 comes from.
+- **What we learned:** a numbers file is only useful if the draft is checked back against it. Most numbers were copied exactly. The slips were in captions and wording ("forecast", "under 11", "Jan 1 → Jan 7") that change what a number means without changing the number itself.
+- **Team Leader support:** 
