@@ -205,3 +205,26 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
   - Labels were not touched (`labels.csv` is byte-identical). v1 scores and daily statuses are unchanged, and reruns of 03 and 06–09 are byte-identical.
 - **What we learned:** a feature can look helpful just because it contains the answer. When a new fire starts inside the scar, "heat in the scar" *is* the new fire. Always ask "could this feature have been known before the event?" and test it by removing everything after the event.
 - **Team Leader support:** 
+
+### 2026-12-12 — Build frozen; paper numbers and FIRMS citations
+- **Who:** Ansh (decided to freeze the build and asked for the numbers list and DOIs), with Claude Code (committed, looked up the DOIs, generated `results/paper_numbers.md`, drafted this entry; see AI_DISCLOSURE.md)
+- **What we did:**
+  - Committed the last two sessions to `labels-origin-2km` as `d157f0d`: daily top-N rule, Lachman replay, FIRMS join, model v2, dashboard detections.
+  - **Froze the build:** from here on, no new features or model changes. Only documentation, the paper and the video.
+  - Added the exact FIRMS product DOIs to `submission/references.md`, item 11 (Version 002 / Collection 2 standard products):
+    - S-NPP: VNP14IMG, 10.5067/VIIRS/VNP14IMG.002
+    - NOAA-20: VJ114IMG, 10.5067/VIIRS/VJ114IMG.002
+    - NOAA-21: VJ214IMG, 10.5067/VIIRS/VJ214IMG.002
+  - Wrote `results/paper_numbers.md`: every number the paper and video may use, each with its source file and key. It covers:
+    - the headline and baselines
+    - the daily rule at N = 5, plus N = 3/10 as sensitivity
+    - the FIRMS model with its leakage-checked result
+    - the Lachman day-by-day statuses, events and satellite counts
+    - label counts and data sizes
+    - a "not yet sourced, don't use" list
+- **What broke and how we fixed it:**
+  1. NASA's Earthdata catalog pages refused automated reads (HTTP 403), so the DOIs came from NASA's public CMR metadata service (cmr.earthdata.nasa.gov) instead. That service's citation block for NOAA-20 repeats the S-NPP title, a catalog typo. We cite the record's own title and noted the typo in references.md.
+  2. The first draft of the numbers file showed Lachman's band as 0.5–21.9, but the dashboard shows 0.6–21.9. The cause: `lachman_replay.json` stores the band already rounded to 4 decimals (0.0055), and rounding that again gives 0.5. The numbers file now takes the displayed value from the dashboard layer, which is rounded once from the unrounded band. Rule for the paper: copy numbers from `paper_numbers.md`, never re-round them.
+  3. The values were pulled into `paper_numbers.md` by a one-off script, so nothing was retyped by hand.
+- **What we learned:** a frozen numbers list catches mismatches (like the double-rounded band) before they reach the paper. Writing down which result to quote (the leakage-checked FIRMS number, not the raw one) keeps the video and paper consistent.
+- **Team Leader support:** 
