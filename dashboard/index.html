@@ -86,19 +86,17 @@
 
   /* left rail: ranked list */
   #left { left: var(--g); top: var(--row3); bottom: var(--above-tl); width: var(--left-w); display: flex; flex-direction: column; overflow: hidden; }
-  .phead { padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
-  .rulebox { font: 11.5px/1.5 var(--mono); letter-spacing: .02em; color: var(--muted); margin-top: 6px; }
-  .rulebox b { color: var(--text); font-weight: 500; }
-  .filters { display: flex; gap: 4px; margin-top: 9px; }
+  .phead { padding: 11px 14px 9px; border-bottom: 1px solid var(--line); }
+  .filters { display: flex; gap: 4px; margin-top: 8px; }
   .filters button { font: 11px var(--mono); letter-spacing: .06em; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line);
                     color: var(--muted); transition: color 160ms ease-out, border-color 160ms ease-out; }
   .filters button:hover { color: var(--text); }
   .filters button.on { color: var(--text); border-color: rgba(255,106,43,.6); background: rgba(255,106,43,.1); }
-  #search { width: 100%; margin-top: 8px; background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 8px; color: var(--text);
-            font: 12.5px var(--mono); letter-spacing: .04em; padding: 6px 9px; }
+  #search { width: 100%; margin-top: 7px; background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 8px; color: var(--text);
+            font: 12.5px var(--mono); letter-spacing: .04em; padding: 5px 9px; }
   #search::placeholder { color: var(--faint); }
   #list { overflow-y: auto; flex: 1; scrollbar-width: thin; scrollbar-color: #2A2D33 transparent; }
-  .row { display: block; width: 100%; text-align: left; padding: 10px 14px 9px; border-bottom: 1px solid var(--line);
+  .row { display: block; width: 100%; text-align: left; padding: 7px 14px 6px; border-bottom: 1px solid var(--line);
          transition: background 160ms ease-out; position: relative; }
   .row:hover { background: rgba(255,255,255,.03); }
   .row.sel { background: linear-gradient(90deg, rgba(255,106,43,.14), rgba(255,106,43,0) 70%); }
@@ -106,7 +104,7 @@
   .row.off { opacity: .55; }
   .row .r1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .row .id { font: 500 15px var(--mono); letter-spacing: .04em; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .row .r2 { display: grid; grid-template-columns: 34px auto minmax(40px, 1fr) auto 46px; gap: 7px; align-items: center; margin-top: 7px;
+  .row .r2 { display: grid; grid-template-columns: 34px auto minmax(40px, 1fr) auto 46px; gap: 7px; align-items: center; margin-top: 5px;
              font: 11px var(--mono); color: var(--faint); }
   .row .rk { color: var(--muted); font-size: 12px; }
   .row .trk { position: relative; height: 9px; }
@@ -116,13 +114,13 @@
   .row .trk i { position: absolute; top: 0; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: currentColor;
                 box-shadow: 0 0 0 2px var(--panel-solid); }
   .row .sc { font: 400 17px var(--sans); font-variant-numeric: tabular-nums; text-align: right; color: var(--text); }
-  .row .r3 { margin-top: 5px; font: 11px var(--mono); letter-spacing: .03em; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .r3 { margin-top: 4px; font: 11px var(--mono); letter-spacing: .03em; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .row .r3 .rf { color: var(--text); }
   .cut { position: relative; font: 600 10.5px var(--mono); letter-spacing: .1em; color: var(--ember); padding: 7px 14px 6px;
          border-bottom: 1px solid var(--line); }
   .cut::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--ember-grad); box-shadow: 0 0 8px rgba(255,106,43,.6); }
   .cut span { color: var(--muted); font-weight: 400; }
-  #listfoot { padding: 7px 14px; border-top: 1px solid var(--line); font: 11px var(--mono); letter-spacing: .03em; color: var(--muted); }
+  #listfoot { padding: 6px 14px; border-top: 1px solid var(--line); font: 11px var(--mono); letter-spacing: .03em; color: var(--muted); }
 
   /* status chips */
   .chip { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font: 600 10.5px var(--mono); letter-spacing: .08em;
@@ -136,11 +134,11 @@
   /* right panel: scar detail */
   #right { right: var(--g); top: var(--row2); bottom: var(--above-tl); width: var(--right-w); display: flex; flex-direction: column; overflow: hidden; }
   #detail { overflow-y: auto; flex: 1; padding-bottom: 12px; scrollbar-width: thin; scrollbar-color: #2A2D33 transparent; }
-  .sec { padding: 13px 16px; border-bottom: 1px solid var(--line); }
+  .sec { padding: 10px 16px; border-bottom: 1px solid var(--line); }
   .hrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .dhead .id { font: 600 20px var(--mono); letter-spacing: .04em; margin-top: 5px; }
   .tag { font: 600 10px var(--mono); letter-spacing: .08em; color: var(--muted); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 7px; }
-  .kv4 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px 16px; margin-top: 10px; }
+  .kv4 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin-top: 8px; }
   .kv4 .label { font-size: 10.5px; }
   .kv4 .v { font: 12.5px var(--mono); letter-spacing: .03em; margin-top: 2px; white-space: nowrap; }
   .score { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 6px; }
@@ -148,27 +146,27 @@
   .big small { font-size: 29px; color: var(--muted); font-weight: 300; margin-left: 4px; }
   .bandtxt { font: 11.5px/1.5 var(--mono); letter-spacing: .03em; color: var(--muted); text-align: right; }
   .bandtxt b { color: var(--text); font-weight: 500; }
-  .sbar { position: relative; height: 12px; border-radius: 6px; background: var(--hatch), rgba(255,255,255,.02); margin-top: 12px; }
+  .sbar { position: relative; height: 12px; border-radius: 6px; background: var(--hatch), rgba(255,255,255,.02); margin-top: 10px; }
   .sbar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--ember-grad); box-shadow: 0 0 10px rgba(255,106,43,.35); }
   .sbar .band { position: absolute; top: -4px; bottom: -4px; border: 1px solid rgba(230,232,235,.75); border-radius: 4px; }
   .scale { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--faint); margin-top: 5px; }
-  .logic { margin-top: 8px; font: 12.5px/1.45 var(--mono); letter-spacing: .02em; }
-  .logic div { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+  .logic { margin-top: 5px; font: 12.5px/1.45 var(--mono); letter-spacing: .02em; }
+  .logic div { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
   .logic div:last-child { border-bottom: 0; }
   .logic .n { color: var(--faint); }
   .logic .ok { color: var(--text); } .logic .no { color: var(--muted); }
-  .wx { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-  .wt { position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 86px;
+  .wx { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .wt { position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 7px; min-height: 76px;
         background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0)); overflow: hidden; }
-  .wt .v { font: 300 30px/1.1 var(--sans); font-variant-numeric: tabular-nums; margin-top: 6px; }
+  .wt .v { font: 300 28px/1.1 var(--sans); font-variant-numeric: tabular-nums; margin-top: 3px; }
   .wt .v small { font-size: 13.5px; color: var(--muted); margin-left: 3px; }
   .wt .c { font: 10.5px var(--mono); letter-spacing: .03em; color: var(--muted); margin-top: 3px; }
   .wt.hot { border-color: rgba(255,106,43,.4); }
   .wt.hot::after { content: ""; position: absolute; left: 0; top: 0; width: 12px; height: 12px; border-left: 2px solid var(--ember); border-top: 2px solid var(--ember);
                    border-top-left-radius: 10px; }
-  .wt .dial { position: absolute; right: 10px; top: 12px; width: 62px; height: 62px; }
-  .why ul { margin: 6px 0 0; padding: 0; }
-  .why li { list-style: none; display: grid; grid-template-columns: 16px 1fr 78px; gap: 6px 8px; padding: 7px 0; border-bottom: 1px dashed var(--line);
+  .wt .dial { position: absolute; right: 10px; top: 9px; width: 58px; height: 58px; }
+  .why ul { margin: 3px 0 0; padding: 0; }
+  .why li { list-style: none; display: grid; grid-template-columns: 16px 1fr 78px; gap: 5px 8px; padding: 6px 0; border-bottom: 1px dashed var(--line);
             font-size: 14px; align-items: center; }
   .why li:last-child { border-bottom: 0; }
   .why .arr { font: 11px var(--mono); color: var(--muted); }
@@ -227,11 +225,26 @@
   #tlday { font: 500 12.5px var(--mono); letter-spacing: .04em; white-space: nowrap; margin-left: 6px; color: var(--text); }
   #tlmain { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 8px 18px 4px 16px; }
   #tlhead { font: 11.5px var(--mono); letter-spacing: .03em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 17px; }
-  #replaynote { color: var(--text); display: none; }
   #tl { position: relative; flex: 1; min-height: 0; }
   #tl svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; cursor: pointer; }
   #tlsvg:focus { outline: none; }
   #tlsvg:focus-visible { outline: 1px solid var(--ember); }
+
+  /* info button + popover: secondary explanations stay one hover/focus away */
+  .hrow.l { justify-content: flex-start; gap: 7px; }
+  .info { display: inline-grid; place-items: center; width: 18px; height: 18px; margin: -3px 0; border-radius: 50%; color: var(--muted);
+          flex-shrink: 0; transition: color 160ms ease-out; }
+  .info:hover, .info:focus-visible, .info.open { color: var(--ember); outline: none; }
+  .info svg { width: 14px; height: 14px; display: block; }
+  #ipop { position: fixed; z-index: 1200; max-width: 340px; padding: 10px 12px 11px; border-radius: 10px; pointer-events: none;
+          background: rgba(18,19,22,.97); border: 1px solid var(--line2); box-shadow: var(--shadow);
+          font: 11.5px/1.55 var(--mono); letter-spacing: .02em; color: var(--muted); opacity: 0; transition: opacity 160ms ease-out; }
+  #ipop.show { opacity: 1; }
+  #ipop::before { content: ""; position: absolute; left: -1px; top: -1px; width: 12px; height: 12px; border-left: 2px solid var(--ember);
+                  border-top: 2px solid var(--ember); border-top-left-radius: 10px; }
+  #ipop b { color: var(--text); font-weight: 500; }
+  #ipop[data-k="prose"] { font: 13px/1.5 var(--sans); letter-spacing: 0; }
+  body.pres #ipop { font-size: 14px; max-width: 420px; } body.pres #ipop[data-k="prose"] { font-size: 15.5px; }
 
   /* safety strip: a thin solid bar under the timeline; outside the scaled UI layer so every line always fits */
   #safety { position: fixed; left: 0; right: 0; bottom: 0; height: var(--safe-h); z-index: 3; display: flex; align-items: center; gap: 16px;
@@ -242,13 +255,13 @@
   /* map marks */
   .pulse { position: relative; width: 0; height: 0; pointer-events: none; }
   .pulse i { position: absolute; left: -28px; top: -28px; width: 56px; height: 56px; border-radius: 50%;
-             border: 1.5px solid var(--ember); box-shadow: 0 0 10px rgba(255,106,43,.45); opacity: 0;
+             border: 1.5px solid var(--ember); box-shadow: 0 0 12px rgba(255,106,43,.6); opacity: 0;
              animation: radar 4s cubic-bezier(.25, .6, .4, 1) infinite; }
   .pulse i:nth-child(2) { animation-delay: 2s; }
   .pulse.big i { border-width: 2px; }   /* Lachman: ring size set in JS to 3.5x the scar's width on screen */
-  @keyframes radar { 0% { transform: scale(.15); opacity: .95; } 70% { opacity: .25; } 100% { transform: scale(1); opacity: 0; } }
+  @keyframes radar { 0% { transform: scale(.15); opacity: 1; } 70% { opacity: .33; } 100% { transform: scale(1); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
-    .pulse i { animation: none; opacity: .7; transform: scale(.45); } .pulse i:nth-child(2) { display: none; } }
+    .pulse i { animation: none; opacity: .9; transform: scale(.45); } .pulse i:nth-child(2) { display: none; } }
   .reticle { position: relative; width: 26px; height: 26px; margin: -13px 0 0 -13px; pointer-events: none; }
   .reticle::before, .reticle::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--text);
     clip-path: polygon(0 0, 30% 0, 30% 1px, 1px 1px, 1px 30%, 0 30%, 0 0, 100% 0, 100% 30%, calc(100% - 1px) 30%, calc(100% - 1px) 1px, 70% 1px, 70% 0, 100% 0,
@@ -308,8 +321,9 @@
 
   <aside id="left" class="panel" aria-label="Daily ranked list">
     <div class="phead">
-      <div class="label" id="listtitle">Daily list · ranked by risk score</div>
-      <div class="rulebox" id="rulebox"></div>
+      <div class="hrow l"><div class="label" id="listtitle">Daily list · ranked by risk score</div>
+        <button class="info" data-tip="rulebox" aria-label="How the daily rule works"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 7.2v4.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg></button></div>
+      <div id="rulebox" hidden></div>
       <div class="filters" role="group" aria-label="Filter by status">
         <button class="on" data-f="ALL">ALL</button>
         <button data-f="SEND CREW">SEND CREW</button>
@@ -367,12 +381,13 @@
       </div>
     </div>
     <div id="tlmain">
-      <div id="tlhead"><span id="replaynote"></span><span id="tlcap"></span></div>
+      <div id="tlhead"><span id="tlcap"></span></div>
       <div id="tl"><svg id="tlsvg" role="slider" aria-label="Day" tabindex="0"></svg></div>
     </div>
   </footer>
 </div>
 
+<div id="ipop" role="tooltip" hidden></div>
 <div id="safety">
   <span><b>NOT FOR EVACUATION DECISIONS</b> — follow official alerts: Watch Duty · LAFD · CAL FIRE</span>
   <span>LOWER RISK ≠ SAFE — STILL VERIFY</span>
@@ -541,6 +556,7 @@ function setKPI(id, v) {
 }
 
 function render() {
+  if (ipopFor && ipopFor.closest("#detail")) hideTip();   // the detail panel is about to be redrawn
   const D = curDay(), list = onList(D);
   const n = { "SEND CREW": 0, "RECHECK": 0, "LOWER RISK": 0 };
   for (const [, e] of list) if (e.status) n[e.status]++;
@@ -903,7 +919,8 @@ function renderDetail() {
       </div>
     </div>
     <div class="sec">
-      <div class="label">Risk score · ranks the list</div>
+      <div class="hrow l"><div class="label">Risk score · ranks the list</div>
+        <button class="info" data-tipk="prose" data-tiptext="${esc(MODEL_NOTE(p))}" aria-label="About this score">${INFO_SVG}</button></div>
       <div class="score">
         <div class="big">${p.score.toFixed(1)}<small>/100</small></div>
         <div class="bandtxt">BAND <b>${p.band_lo.toFixed(1)} – ${p.band_hi.toFixed(1)}</b><br>10TH–90TH PCT · 200 REFITS</div>
@@ -912,7 +929,6 @@ function renderDetail() {
         <div class="fill" style="width:${Math.max(.8, p.score)}%"></div>
         <div class="band" style="left:${bl}%;width:${Math.max(.8, bh - bl)}%"></div></div>
       <div class="scale"><span>0</span><span>50</span><span>100</span></div>
-      <div class="note">Relative risk index from a class-weighted logistic regression, scored once at containment. Not a probability.${p.case_study ? ` Lachman (${fmt(p.acres)} ac) is smaller than every training fire (≥10 ac), so this is an extrapolation.` : ""}</div>
     </div>
     <div class="sec">
       <div class="label">Status · ${dname(D)}${e ? ` · C+${e.k}` : ""}</div>
@@ -993,8 +1009,7 @@ function renderEmpty() {
 // ---------- replay layer (Lachman + January 2025 perimeters) ----------
 function renderReplayLayer() {
   eventLayer.clearLayers();
-  const note = $("#replaynote");
-  if (mode !== "replay") { note.style.display = "none"; return; }
+  if (mode !== "replay") return;
   const D = curDay(), pal = replay.events.find(e => e.key === "palisades");
   const ignDay = pal && pal.time ? day(pal.time) : Infinity;
   L.marker(lach.properties.center, { interactive: false, keyboard: false,
@@ -1008,14 +1023,40 @@ function renderReplayLayer() {
         html: `<div class="maplabel">${name} · STARTED ${esc(f.properties.alarm_date)} · FINAL PERIMETER</div>` }) }).addTo(eventLayer);
     }
   }
-  const e = entry(lach, D);
-  const viirs = `VIIRS IN SCAR, CONTAINMENT → IGNITION: ${lachHoldoverSeen(D)}${D >= ignDay ? ` · AFTER IGNITION: ${lachAfterIgnitionSeen(D)}` : ""}`;
-  note.style.display = "inline";
-  note.textContent = e && e.status
-    ? `${dname(D)} · LACHMAN #${e.rank} OF ${e.n} · NEXT 72 H GUST ${fmt(e.gust, 1)} MPH, MIN RH ${fmt(e.rh)}% → ${e.status} · ${viirs}`
-    : `${dname(D)} · PALISADES FIRE BURNING · LACHMAN SCAR INSIDE ITS PERIMETER · ${viirs}`;
-  note.title = note.textContent;
 }
+
+// ---------- info buttons: secondary explanations in a popover (hover, focus or click; Esc closes) ----------
+const INFO_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 7.2v4.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg>';
+const MODEL_NOTE = (p) => "Relative risk index from a class-weighted logistic regression, scored once at containment. Not a probability."
+  + (p.case_study ? ` Lachman (${fmt(p.acres)} ac) is smaller than every training fire (≥10 ac), so this is an extrapolation.` : "");
+let ipopFor = null;
+function showTip(btn) {
+  const pop = $("#ipop"), src = btn.dataset.tip ? document.getElementById(btn.dataset.tip) : null;
+  if (src) pop.innerHTML = src.innerHTML; else pop.textContent = btn.dataset.tiptext || "";
+  pop.dataset.k = btn.dataset.tipk || "";
+  pop.hidden = false;
+  const b = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  const left = Math.max(8, Math.min(innerWidth - w - 8, b.left - 6));
+  const top = b.bottom + 8 + h < innerHeight - 8 ? b.bottom + 8 : Math.max(8, b.top - 8 - h);
+  pop.style.left = left + "px"; pop.style.top = top + "px";
+  pop.classList.add("show");
+  document.querySelectorAll(".info.open").forEach(x => x.classList.remove("open"));
+  btn.classList.add("open"); btn.setAttribute("aria-describedby", "ipop"); ipopFor = btn;
+}
+function hideTip() {
+  const pop = $("#ipop"); pop.classList.remove("show"); pop.hidden = true;
+  if (ipopFor) { ipopFor.classList.remove("open"); ipopFor.removeAttribute("aria-describedby"); }
+  ipopFor = null;
+}
+document.addEventListener("mouseover", e => { const b = e.target instanceof Element && e.target.closest(".info"); if (b && b !== ipopFor) showTip(b); });
+document.addEventListener("mouseout", e => { const b = e.target instanceof Element && e.target.closest(".info");
+  if (b && b === ipopFor && !b.contains(e.relatedTarget) && document.activeElement !== b) hideTip(); });
+document.addEventListener("focusin", e => { const b = e.target instanceof Element && e.target.closest(".info"); if (b) showTip(b); });
+document.addEventListener("focusout", e => { if (ipopFor && e.target === ipopFor) hideTip(); });
+document.addEventListener("click", e => { const b = e.target instanceof Element && e.target.closest(".info");
+  if (b) { e.stopPropagation(); b === ipopFor && b.classList.contains("open") && document.activeElement !== b ? hideTip() : showTip(b); }
+  else if (ipopFor) hideTip(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && ipopFor) hideTip(); });
 
 // ---------- callout card on the map: the replay scar, or the selected scar ----------
 const ALERT_SVG = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 15 14H1L8 1.8Z" fill="none" stroke="${EMBER}" stroke-width="1.4" stroke-linejoin="round"/>
@@ -1075,6 +1116,7 @@ map.on("moveend", () => { const f = mode === "replay" ? (selected || lach) : sel
 function range() { return mode === "replay" ? [day(replay.days[0]), day(replay.days[replay.days.length - 1])] : [P0, P1]; }
 
 function renderTimeline() {
+  $("#tlhead").style.display = mode === "replay" ? "none" : "";   // replay: the pins use that row
   const svg = $("#tlsvg"), W = svg.clientWidth || 800, H = svg.clientHeight || 80, D = curDay();
   const [a, b] = range(), nd = b - a + 1, x = d => (d - a) / nd * W, base = H - 17;
   const txt = (xx, yy, t, fill = MUTED, anchor = "start", size = 11, weight = 400) =>
@@ -1127,15 +1169,22 @@ function renderTimeline() {
       const xp = x(localPos(f.properties.local_iso));
       s += `<line x1="${xp}" x2="${xp}" y1="${base - 31}" y2="${base - 24}" stroke="${DET_COLOR}" stroke-width="1.5"><title>VIIRS S-NPP detection in the Lachman scar +375 m · ${f.properties.day} ${f.properties.pt} PT</title></line>`;
     }
-    // event flags as small ember pins
+    // event flags as ember pins on two levels: each label takes the lower level unless it would overlap a label
+    // already there, then the upper one. A leader line runs from the label down to the exact time on the axis.
     const evs = replay.events.filter(e => e.time).map(e => ({ ...e, xp: x(localPos(e.time)) })).sort((p, q) => p.xp - q.xp);
-    evs.forEach((ev, k) => {
-      const yy = 10 + (k % 3) * 13, right = ev.xp > W * .6;
+    const lv = [base - 40, base - 61], boxes = [[], []], CH = 6.3;
+    evs.forEach(ev => {
       const t = `${ev.label} · ${ev.time.slice(5, 10).replace("-", "/")} ${ev.time.slice(11, 16)} PT · ${utcHM(ev.time)} UTC`;
-      s += `<line x1="${ev.xp}" x2="${ev.xp}" y1="${yy - 3}" y2="${base}" stroke="${EMBER}" stroke-width="1" opacity=".75"/>
-            <circle cx="${ev.xp}" cy="${yy - 3}" r="3.2" fill="${EMBER}"/>`
-         + `<rect x="${right ? ev.xp - 7 - t.length * 6.3 : ev.xp + 5}" y="${yy - 10}" width="${t.length * 6.3 + 4}" height="13" rx="3" fill="rgba(11,12,14,.82)"/>`
-         + txt(ev.xp + (right ? -6 : 7), yy, esc(t), TXT, right ? "end" : "start", 10.5);
+      const w = t.length * CH + 8, right = ev.xp > W * .6, x0 = right ? ev.xp - 10 - w : ev.xp + 10, x1 = x0 + w;
+      const L = boxes[0].some(([a0, a1]) => x0 < a1 + 8 && x1 > a0 - 8) ? 1 : 0;
+      boxes[L].push([x0, x1]);
+      const yy = lv[L], hx = right ? ev.xp - 6 : ev.xp + 6, lx = L ? (right ? ev.xp + 3 : ev.xp - 3) : ev.xp;
+      // leader: axis dot at the exact time -> up -> short elbow into the label (upper-level leaders step aside by 3 px)
+      s += `<circle cx="${ev.xp}" cy="${base}" r="2.6" fill="${EMBER}"/>`
+         + `<polyline points="${ev.xp},${base} ${lx},${base - 10} ${lx},${yy - 3} ${hx},${yy - 3}" fill="none" stroke="${EMBER}" stroke-width="1" opacity=".85"/>`
+         + `<circle cx="${hx}" cy="${yy - 3}" r="3" fill="${EMBER}"/>`
+         + `<rect x="${x0}" y="${yy - 11}" width="${w}" height="15" rx="4" fill="rgba(11,12,14,.9)" stroke="rgba(255,106,43,.35)"/>`
+         + txt(right ? x1 - 4 : x0 + 4, yy, esc(t), TXT, right ? "end" : "start", 10.5);
     });
   }
   svg.innerHTML = s;

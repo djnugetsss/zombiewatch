@@ -370,3 +370,23 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
 - **What we learned:** a floating layout has no fixed map area, so anything placed "on the map" has to measure which space is still open. That includes the replay framing, California's fit and the callout's corner. Hard-coded offsets broke as soon as the screen size changed.
 - UI style inspired by public design shots on Dribbble; no assets copied.
 - **Team Leader support:** 
+
+### 2026-12-12 — Ember Ops cleanup (visual only)
+- **Who:** Ansh (listed the five fixes), with Claude Code (made them in `dashboard/index.html`, checked them and drafted this entry; see AI_DISCLOSURE.md)
+- **What we did:**
+  1. **More of the list fits.** The daily-rule explanation moved from the top of the left list to an ⓘ button next to the list title (hover, focus or click; Esc closes). The header and rows are a little tighter. At 1920×1080, 7 full rows plus the TOP 5 line now fit (it was about 5½).
+  2. **The detail panel fits without scrolling.** The model description ("relative risk index … not a probability", plus the Lachman extrapolation note) moved behind an ⓘ next to RISK SCORE. Section spacing and the weather tiles are tighter. At 1920×1080 the whole WHY THIS SCORE section shows without scrolling, with the top of the daily chart below it.
+  3. **Timeline pins no longer overlap.** PALISADES IGNITION (01/07 10:30 PT) and SANTA ANA ONSET (11:00 PT) are only 30 minutes apart. Each label now takes the lower level unless it would overlap a label already there, in which case it goes up a level. A leader line runs from each label to a dot at its exact time on the axis, and the upper leader steps 3 px aside so the two lines stay separate.
+  4. **Replay text bar removed.** Everything it said is already on screen: status, C+day, gust, RH and VIIRS before/after ignition are on the map callout, and the rank is in the list and the detail panel. Its row now gives the pins room.
+  5. **Send-crew pulse rings are about 30% brighter** (ring and glow opacity ×1.3).
+- **Not changed:** data, the daily rule, replay logic, the P key and the safety-strip text (diff checked). No new numbers.
+- **Checked:**
+  - Headless screenshots at 1920×1080 for replay Jan 6 and Jan 7: 0 console lines.
+  - Real Chrome:
+    - both ⓘ popovers on hover, keyboard focus and Esc, and the popover closing when the panel redraws
+    - P on and off
+    - the timeline header coming back in daily mode
+    - the rings showing over the satellite basemap
+  - No console errors. `node --check` passes.
+- **What we learned:** when two events are close in time, give each label its own level and its own leader line. Otherwise the labels read as one blob.
+- **Team Leader support:** 
