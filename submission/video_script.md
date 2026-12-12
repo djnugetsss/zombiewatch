@@ -13,7 +13,7 @@ Every number below comes from `results/paper_numbers.md`.
 Six days later, the wind picks up, and the same ground explodes into the Palisades Fire. Twelve people died. About seven thousand structures were lost."
 
 ### 2. The problem (0:25–0:55)
-**SCREEN:** Satellite detection dots appear while Lachman burns, then disappear. Text on screen: "0 SATELLITE DETECTIONS · JAN 1 → JAN 7".
+**SCREEN:** Satellite detection dots appear while Lachman burns, then disappear. Text on screen: "0 DETECTIONS IN SCAR · CONTAINMENT → IGNITION".
 **VO ([NAME]):**
 "This is called a holdover: fire that survives underground after it's 'out.' LAFD said holdovers are 'nearly impossible to detect with infrared imaging.'
 We checked three NASA satellites. Between containment and the Palisades ignition, they saw nothing in that scar. Zero.
@@ -39,7 +39,7 @@ And every score comes with its reasons, in plain English, so a fire official can
 **SCREEN:** LACHMAN REPLAY. Scrub Jan 1 → Jan 7 slowly. The status strip turns from amber to red on Jan 5, and the pulse starts.
 **VO ([NAME]):**
 "Here's the Lachman week, replayed. We never trained or tested on it.
-January 1 through 4: Recheck. Then on January 5th, the forecast shows gusts over 50 miles an hour and humidity under 11 percent.
+January 1 through 4: Recheck. Then on January 5th, the weather data shows gusts over 50 miles an hour and humidity at 11 percent, falling to 6 percent on the 6th and 7th.
 ZombieWatch says Send crew on January 5th, 6th and 7th, two days before the Palisades Fire started.
 The satellites saw nothing. The risk and the weather were enough."
 
