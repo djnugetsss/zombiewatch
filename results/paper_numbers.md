@@ -3,8 +3,8 @@
 Every number the paper and video may use, with the file it comes from. Build frozen on 2026-12-12 at the commit
 that adds this file: no new features or model changes after it. If a number isn't in this list, it doesn't go in
 the paper. To check one: open the file and follow the key path (e.g. `metrics.json · test.logistic_regression.caught`).
-All results files are written by the numbered scripts in `src/` (`make all`); the values below were copied out of
-them by a one-off script, not typed by hand. Percentages are rounded to one decimal here; round the same way everywhere.
+All results files are written by the numbered scripts in `src/` (`make all`); this file is written from them by
+`src/10_paper_numbers.py` (`make numbers`), never typed by hand. Percentages are rounded to one decimal here; round the same way everywhere.
 
 **Wording rules for the paper:** the FIRMS result to quote is the *leakage-checked* one (section 3), never the raw
 12 of 20. The Lachman score is an extrapolation (8 acres, smaller than every training fire). Weather is ERA5

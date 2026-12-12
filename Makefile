@@ -7,7 +7,7 @@ SYSTEM_PYTHON ?= $(shell command -v python3.11 2>/dev/null || uv python find 3.1
 VENV := .venv
 PY := $(VENV)/bin/python
 
-.PHONY: help setup download perimeters detections labels weather features model lachman dashboard export serve all
+.PHONY: help setup download perimeters detections labels weather features model lachman dashboard numbers export serve all
 
 help:
 	@echo "make setup       create .venv (Python 3.11+) and install requirements.txt"
@@ -20,8 +20,9 @@ help:
 	@echo "make model       07  train, test, daily top-N rule, charts  -> results/"
 	@echo "make lachman     08  Lachman Jan 1-8 2025 replay            -> results/lachman_replay.*, dashboard/data/"
 	@echo "make dashboard   09  export map layers                       -> dashboard/data/"
+	@echo "make numbers     10  every number the paper may use         -> results/paper_numbers.md"
 	@echo "make serve       open the dashboard at http://localhost:8000"
-	@echo "make all         run 01-09 in order"
+	@echo "make all         run 01-10 in order"
 
 setup:
 	@$(SYSTEM_PYTHON) -c "import sys; assert sys.version_info >= (3, 11), 'Need Python 3.11+, found ' + sys.version.split()[0]" \
@@ -57,10 +58,13 @@ lachman:
 dashboard:
 	$(PY) src/09_export_dashboard.py
 
+numbers:
+	$(PY) src/10_paper_numbers.py
+
 export: dashboard   # PLAN.md calls this step `make export`
 
 serve:
 	@echo "Dashboard: http://localhost:8000"
 	cd dashboard && ../$(PY) -m http.server 8000
 
-all: download perimeters detections labels weather features model lachman dashboard
+all: download perimeters detections labels weather features model lachman dashboard numbers

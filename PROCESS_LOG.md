@@ -228,3 +228,17 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
   3. The values were pulled into `paper_numbers.md` by a one-off script, so nothing was retyped by hand.
 - **What we learned:** a frozen numbers list catches mismatches (like the double-rounded band) before they reach the paper. Writing down which result to quote (the leakage-checked FIRMS number, not the raw one) keeps the video and paper consistent.
 - **Team Leader support:** 
+
+### 2026-12-12 — `src/10_paper_numbers.py` (`make numbers`)
+- **Who:** Ansh (asked to make the numbers list a repo script), with Claude Code (moved the script into `src/`, added the Make target, checked the output, drafted this entry; see AI_DISCLOSURE.md)
+- **What we did:**
+  - The one-off script that wrote `results/paper_numbers.md` is now step 10 of the pipeline, so the list can be regenerated like every other result (CLAUDE.md rule 4).
+  - Added `make numbers`; `make all` now runs 01–10.
+  - The script only copies and rounds values already saved by steps 2–9. It computes nothing new, so the freeze still holds.
+- **Check:**
+  - Run as-is, the new script wrote a file **byte-identical** to the committed `paper_numbers.md`.
+  - We then changed one header sentence: it said the values came from "a one-off script" and now names `src/10_paper_numbers.py`. That is the only difference; no number changed.
+  - Running it twice, including from outside the repo folder, gives the same file.
+- **What broke and how we fixed it:** moving the code into a function indented the two long text blocks, which added spaces to the output (the first comparison failed on exactly those lines). They're now module-level constants, and the output matched.
+- **What we learned:** "identical" is a cheap, strict test for a refactor. It caught a whitespace change we wouldn't have noticed by eye.
+- **Team Leader support:** 
