@@ -487,7 +487,7 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
 - **What we learned:** borrowing an official term ("Red Flag") for our own rule makes it sound more authoritative than it is. Naming it plainly is more honest, and easier for a judge to follow.
 - **Team Leader support:** 
 
-## 2026-12-12 — Dashboard: telling apart scars with the same name
+### 2026-12-12 — Dashboard: telling apart scars with the same name
 - **Who:** Ansh (asked for the change and checked it), Claude Code (wrote and tested the code).
 - **What we did:** short fire names made some list entries look identical. For example, two different fires named BAXTER were both on the list on 2025-06-15. Now, when two scars on screen share a name, each one also shows its containment date ("INC-2025-BAXTER · JUN 04" and "INC-2025-BAXTER · MAY 16"). The date is only added where two names actually clash, so most rows stay short. "On screen" means that day's list, plus the selected scar and any search results. If two scars ever had the same name *and* the same containment date, the full ID would show instead. A check of the data found this never happens: 466 daily lists have a shared name, 0 have the same name and the same date. The full ID still shows on hover.
 - **What broke and how we fixed it:** in the narrow Live Map list, the longer name was cut off at the end, which hid the date, the one part that tells the two scars apart. The name now shortens first and the date always stays visible ("INC-2025-BAX… · JUN 04").
