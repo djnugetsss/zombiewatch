@@ -410,6 +410,9 @@
   .satrow { display: grid; grid-template-columns: 1fr auto; gap: 6px; font: 12.5px/1.45 var(--mono); padding: 4px 0; border-bottom: 1px dashed var(--line); }
 
   /* status tag: a 3-bar level meter (filled 3 / 2 / 1 for Send crew / Recheck / Lower risk) and the label, both in the status color */
+  .nmw { display: inline-flex; max-width: 100%; min-width: 0; vertical-align: bottom; }
+  .nmw .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .nmw .dd { flex-shrink: 0; white-space: pre; }
   .lvl { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; font: 500 11px var(--mono); letter-spacing: .08em;
          text-transform: uppercase; white-space: nowrap; line-height: 1; }
   .lvl b { display: inline-flex; gap: 2px; }
@@ -849,7 +852,7 @@ function asDot(f, m = map) {
 }
 function scarTip(f) {
   const e = entry(f);
-  return `${shortId(f.properties)} · ${e ? (e.status ? `#${e.rank} · ${e.status}` : "BURNING") : "NOT ON LIST"} · ${f.properties.score.toFixed(1)}`;
+  return `${nameFor(f.properties)} · ${e ? (e.status ? `#${e.rank} · ${e.status}` : "BURNING") : "NOT ON LIST"} · ${f.properties.score.toFixed(1)}`;
 }
 // Draws one dot (glow, optional selection ring, core) and returns a larger invisible hit target for hover and click.
 function addDot(group, f, e, isSel) {
@@ -906,6 +909,7 @@ function render() {
   if (!ready) return;   // no data yet: never draw a day (it would read as Jan 1 1970)
   if (ipopFor && ipopFor.closest("#detail")) hideTip();   // the detail panel is about to be redrawn
   const D = curDay(), list = onList(D);
+  setDupNames([...list.map(([f]) => f), ...(selected ? [selected] : [])]);
   const n = { "SEND CREW": 0, "RECHECK": 0, "LOWER RISK": 0 };
   for (const [, e] of list) if (e.status) n[e.status]++;
   document.querySelectorAll(".daychip").forEach(x => { x.textContent = `${dname(D)} PT`; });
@@ -973,7 +977,7 @@ function scarPx(f, m = map) {
 
 // ---------- satellite detections: small points with a faint glow, newest brightest ----------
 function detTip(p) {
-  const k = p.k ? p.fires.map((id, i) => `${esc(scarById.get(id) ? shortId(scarById.get(id).properties) : "SCAR")} DAY ${p.k[i]}`).join(" · ") : "";
+  const k = p.k ? p.fires.map((id, i) => `${esc(scarById.get(id) ? nameFor(scarById.get(id).properties) : "SCAR")} DAY ${p.k[i]}`).join(" · ") : "";
   return `VIIRS ${p.sat} · ${p.day} ${p.pt} PT · FRP ${fmt(p.frp, 1)} MW · CONF ${p.conf === "h" ? "HIGH" : "NOMINAL"}${k ? " · " + k : ""}`;
 }
 // Lachman: S-NPP detections in the scar after containment and before the Palisades ignition, seen by the end of day D.
@@ -1019,7 +1023,31 @@ function shortId(p) {
   const suf = p.fire_id ? "-" + String(p.fire_id).slice(0, 4).toUpperCase() : null;
   return suf && p.inc_id.endsWith(suf) ? p.inc_id.slice(0, -suf.length) : p.inc_id;
 }
-const idAttr = (p) => shortId(p) !== p.inc_id ? ` title="${esc(p.inc_id)}"` : "";
+// When two scars shown together share a name, add the containment date ("INC-2024-RANCHO · AUG 16");
+// if even the dates match, fall back to the full ID. Recomputed for whatever set of scars is on screen.
+let dupNames = new Set(), dupDates = new Set();
+function setDupNames(fs, add = false) {
+  if (!add) { dupNames = new Set(); dupDates = new Set(); }
+  const seen = new Map();
+  for (const f of new Set(fs)) {
+    const n = shortId(f.properties), k = n + "|" + f.properties.cont_date;
+    if (seen.has(n)) { dupNames.add(n); if (seen.get(n).has(k)) dupDates.add(k); seen.get(n).add(k); }
+    else seen.set(n, new Set([k]));
+  }
+}
+function nameFor(p) {
+  const n = shortId(p);
+  if (!dupNames.has(n)) return n;
+  if (dupDates.has(n + "|" + p.cont_date)) return p.inc_id;
+  return `${n} · ${MON[+p.cont_date.slice(5, 7) - 1]} ${p.cont_date.slice(8, 10)}`;
+}
+// The same label as HTML for lists: in a narrow column the name shortens first, so the date always stays readable.
+function nameHTML(p) {
+  const full = nameFor(p), n = shortId(p);
+  if (full === n || full === p.inc_id) return esc(full);
+  return `<span class="nmw"><span class="nm">${esc(n)}</span><span class="dd">${esc(full.slice(n.length))}</span></span>`;
+}
+const idAttr = (p) => nameFor(p) !== p.inc_id ? ` title="${esc(p.inc_id)}"` : "";
 const wxText = (e) => `gust ${fmt(e.gust)} mph · RH ${fmt(e.rh)}%`;
 function chipText(e) { return e ? (e.status ? e.status : "BURNING") : "NOT ON LIST"; }
 // The one status tag used everywhere: level meter (3 / 2 / 1 bars filled) + label, in the status color.
@@ -1035,7 +1063,7 @@ function rowHTML(f, e) {
   // weather first: the line is cut off at the rail's edge (full text in the hover title), and the date is in the drawer
   const r3 = `${fmt(p.acres)} AC · ${e ? `${wxText(e)}${e.rf ? ' · <span class="rf">FIRE WEATHER</span>' : ""} · ` : "NOT ON TODAY'S LIST · "}CONTAINED ${esc(cont)}`;
   return `<button class="row${selected === f ? " sel" : ""}${e ? "" : " off"}${e && e.status === "SEND CREW" ? " send" : ""}" role="listitem" data-id="${esc(p.inc_id)}">
-    <div class="r1"><span class="id"${idAttr(p)}>${esc(shortId(p))}</span>${levelTag(e && e.status, chipText(e))}</div>
+    <div class="r1"><span class="id"${idAttr(p)}>${nameHTML(p)}</span>${levelTag(e && e.status, chipText(e))}</div>
     <div class="r2"><span class="rk">${rk}</span><span>DAY 0</span>
       <span class="trk ${s.cls}">${k == null ? "" : `<span class="done" style="width:${pctk}%"></span><i style="left:${pctk}%"></i>`}</span>
       <span>${k == null ? "DAY 30" : "DAY " + k + "/30"}</span><span class="sc">${p.score.toFixed(1)}</span></div>
@@ -1063,7 +1091,7 @@ function trHTML(f, e, D) {
   const bl = Math.max(0, p.band_lo), bh = Math.min(100, p.band_hi);
   return `<tr data-id="${esc(p.inc_id)}"${e ? (e.status === "SEND CREW" ? ' class="send"' : "") : ' class="off"'}>
     <td class="t-rk">${e ? "#" + String(e.rank).padStart(2, "0") : "—"}</td>
-    <td class="t-id"><span${idAttr(p)}>${esc(shortId(p))}</span><small>${fmt(p.acres)} AC · CONTAINED ${esc(p.cont_date)}</small></td>
+    <td class="t-id"><span${idAttr(p)}>${nameHTML(p)}</span><small>${fmt(p.acres)} AC · CONTAINED ${esc(p.cont_date)}</small></td>
     <td><div class="ck ${s.cls}"><span class="trk">${k == null ? "" : `<span class="done" style="width:${pk}%"></span><i style="left:${pk}%"></i>`}</span>
       <span>${k == null ? "—" : "Day " + k + "/30"}</span></div></td>
     <td><div class="scc"><b>${p.score.toFixed(1)}</b><span class="msbar" title="Score ${p.score.toFixed(1)} · band ${p.band_lo.toFixed(1)}–${p.band_hi.toFixed(1)}">
@@ -1078,6 +1106,7 @@ function renderTable(list, D) {
   let html = "", foot;
   if (query) {
     const hits = allScars().filter(f => f.properties.name.toLowerCase().includes(query) || f.properties.inc_id.toLowerCase().includes(query));
+    setDupNames(hits, true);
     const rows = hits.map(f => [f, entry(f, D)]).sort((a, b) => (a[1] ? a[1].rank : 1e6) - (b[1] ? b[1].rank : 1e6)
       || b[0].properties.d0 - a[0].properties.d0).slice(0, 200);
     html = rows.map(([f, e]) => trHTML(f, e, D)).join("");
@@ -1115,9 +1144,9 @@ function renderOmap(list) {
   if (!omap) return;
   omapLayer.clearLayers();
   for (const [f, e] of [...list].sort((a, b) => DOT_ORDER[a[1].status] - DOT_ORDER[b[1].status])) {
-    if (asDot(f, omap)) addDot(omapLayer, f, e, false).bindTooltip(`${shortId(f.properties)} · #${e.rank} · ${e.status}`, { className: "zw", direction: "top", offset: [0, -6] })
+    if (asDot(f, omap)) addDot(omapLayer, f, e, false).bindTooltip(`${nameFor(f.properties)} · #${e.rank} · ${e.status}`, { className: "zw", direction: "top", offset: [0, -6] })
       .on("click", () => openInMap(f));
-    else L.geoJSON(f, { style: styleFor(f, e, false) }).bindTooltip(`${shortId(f.properties)} · #${e.rank} · ${e.status}`, { className: "zw", sticky: true, direction: "top" })
+    else L.geoJSON(f, { style: styleFor(f, e, false) }).bindTooltip(`${nameFor(f.properties)} · #${e.rank} · ${e.status}`, { className: "zw", sticky: true, direction: "top" })
       .on("click", () => openInMap(f)).addTo(omapLayer);
   }
 }
@@ -1133,7 +1162,7 @@ function renderOverview(list, D, n) {
   $("#crewlist").innerHTML = top.length ? top.map(([f, e]) => {
     const p = f.properties, s = S(e.status);
     return `<button class="crow${e.status === "SEND CREW" ? " send" : ""}" data-id="${esc(p.inc_id)}"><span class="rk">${String(e.rank).padStart(2, "0")}</span>
-      <span class="id"${idAttr(p)}>${esc(shortId(p))}</span>${levelTag(e.status)}
+      <span class="id"${idAttr(p)}>${nameHTML(p)}</span>${levelTag(e.status)}
       <span class="m">Day ${e.k} · ${fmt(p.acres)} AC · ${wxText(e)}</span><span class="sc">${p.score.toFixed(1)}</span></button>`;
   }).join("") : `<div class="empty">No scars on the list today.</div>`;
   $("#crewnote").textContent = `TOP ${N} = DAILY CREW CAPACITY`;
@@ -1378,7 +1407,7 @@ function renderDetail() {
   $("#detail").innerHTML = `
     <div class="sec dhead">
       <div class="label">Selected scar</div>
-      <div class="hrow"><div class="id"${idAttr(p)}>${esc(shortId(p))}</div>${levelTag(e && e.status, e && e.status ? s.label : e ? "BURNING" : NONE.label)}</div>
+      <div class="hrow"><div class="id"${idAttr(p)}>${nameHTML(p)}</div>${levelTag(e && e.status, e && e.status ? s.label : e ? "BURNING" : NONE.label)}</div>
       <div class="kv4">
         <div><div class="label">Contained</div><div class="v">${esc(p.cont_date)}</div></div>
         <div><div class="label">Size</div><div class="v">${fmt(p.acres)} AC</div></div>
@@ -1552,7 +1581,7 @@ function renderCallout() {
     l1 = e ? `${e.status || "BURNING"} · DAY ${e.k}` : "NOT ON TODAY'S LIST";
     l2 = e ? `GUST ${fmt(e.gust, 1)} MPH <span>·</span> RH ${fmt(e.rh)}% <span>·</span> VIIRS ${postContSeen(f, e, D)}` : `CONTAINED ${esc(p.cont_date)}`;
   }
-  const l3 = `${esc(shortId(p))}${p.case_study ? ` · SCHEMATIC ${fmt(p.acres)} AC` : ""} · ${dname(D)} PT`;
+  const l3 = `${esc(nameFor(p))}${p.case_study ? ` · SCHEMATIC ${fmt(p.acres)} AC` : ""} · ${dname(D)} PT`;
   const off = Math.round(Math.min(90, Math.max(30, scarPx(f) * .6))) + 12;
   L.marker(p.center, { interactive: false, keyboard: false, zIndexOffset: 1000,
     icon: L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="callout" data-off="${off}">
