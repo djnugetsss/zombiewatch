@@ -147,7 +147,7 @@
   .crow .rk { grid-row: 1 / 3; font: 400 22px var(--display); color: var(--muted); font-variant-numeric: tabular-nums; }
   .crow .id { font: 500 14.5px var(--mono); letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .crow .m { grid-column: 2; font: 12px var(--mono); color: var(--muted); letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .crow .chip { grid-column: 3; grid-row: 1; justify-self: end; }
+  .crow .lvl { grid-column: 3; grid-row: 1; justify-self: end; }
   .crow .sc { grid-column: 3; grid-row: 2; justify-self: end; font: 400 15px var(--display); font-variant-numeric: tabular-nums; }
   .cardfoot { margin-top: auto; padding-top: 12px; display: flex; justify-content: space-between; gap: 12px; font: 12px var(--ui); color: var(--muted); }
   .cardfoot a { color: var(--ember); text-decoration: none; font-weight: 500; }
@@ -409,14 +409,19 @@
   .note { font: 13px/1.45 var(--body); color: var(--muted); margin-top: 7px; }
   .satrow { display: grid; grid-template-columns: 1fr auto; gap: 6px; font: 12.5px/1.45 var(--mono); padding: 4px 0; border-bottom: 1px dashed var(--line); }
 
-  /* status chips */
-  .chip { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font: 600 10.5px var(--ui); letter-spacing: .08em;
-          padding: 3px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
-  .chip i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+  /* status tag: a 3-bar level meter (filled 3 / 2 / 1 for Send crew / Recheck / Lower risk) and the label, both in the status color */
+  .lvl { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; font: 500 11px var(--mono); letter-spacing: .08em;
+         text-transform: uppercase; white-space: nowrap; line-height: 1; }
+  .lvl b { display: inline-flex; gap: 2px; }
+  .lvl b i { display: block; width: 3px; height: 10px; border-radius: 1px; background: rgba(255,255,255,.15); }
+  .lvl[data-l="3"] b i, .lvl[data-l="2"] b i:nth-child(-n+2), .lvl[data-l="1"] b i:first-child { background: currentColor; }
   .s-send { color: var(--send); } .s-recheck { color: var(--recheck); } .s-lower { color: var(--lower); } .s-none { color: var(--faint); }
-  .chip.s-send { background: rgba(255,77,46,.12); box-shadow: 0 0 12px rgba(255,77,46,.35); }
-  .chip.s-recheck { background: rgba(242,178,51,.1); }
-  .chip.s-lower { background: rgba(138,148,163,.08); }
+  /* Send-crew rows: a 2 px ember left edge and a faint red tint */
+  .row.send:not(.sel), .crow.send { background: rgba(255,77,46,.04); box-shadow: inset 2px 0 0 var(--ember); }
+  .row.send:not(.sel):hover, .crow.send:hover { background: rgba(255,77,46,.07); }
+  table.st tbody tr.send td { background: rgba(255,77,46,.04); }
+  table.st tbody tr.send:hover td { background: rgba(255,77,46,.07); }
+  table.st tbody tr.send td:first-child { box-shadow: inset 2px 0 0 var(--ember); }
 
   /* info button + popover */
   .info { display: inline-grid; place-items: center; width: 18px; height: 18px; margin: -3px 0; border-radius: 50%; color: var(--muted);
@@ -566,9 +571,9 @@
     </aside>
     <div id="legend" class="panel fl" aria-label="Map legend">
       <div class="label" style="margin-bottom:5px">Legend</div>
-      <div class="it"><span class="dt"><i style="width:10px;height:10px;background:var(--send);box-shadow:0 0 0 4px rgba(255,77,46,.2),0 0 10px rgba(255,106,43,.6)"></i></span><span class="sw" style="border-color:var(--send);background:rgba(255,77,46,.18);box-shadow:0 0 8px rgba(255,106,43,.55)"></span>SEND CREW</div>
-      <div class="it"><span class="dt"><i style="width:7px;height:7px;background:var(--recheck);box-shadow:0 0 0 3px rgba(242,178,51,.16)"></i></span><span class="sw" style="border-color:var(--recheck);background:rgba(242,178,51,.12)"></span>RECHECK</div>
-      <div class="it"><span class="dt"><i style="width:5px;height:5px;background:var(--lower);box-shadow:0 0 0 2px rgba(138,148,163,.14)"></i></span><span class="sw" style="border-color:var(--lower);background:rgba(138,148,163,.12)"></span>LOWER RISK — STILL VERIFY</div>
+      <div class="it"><span class="dt"><i style="width:10px;height:10px;background:var(--send);box-shadow:0 0 0 4px rgba(255,77,46,.2),0 0 10px rgba(255,106,43,.6)"></i></span><span class="sw" style="border-color:var(--send);background:rgba(255,77,46,.18);box-shadow:0 0 8px rgba(255,106,43,.55)"></span><span class="lvl s-send" data-l="3"><b aria-hidden="true"><i></i><i></i><i></i></b>SEND CREW</span></div>
+      <div class="it"><span class="dt"><i style="width:7px;height:7px;background:var(--recheck);box-shadow:0 0 0 3px rgba(242,178,51,.16)"></i></span><span class="sw" style="border-color:var(--recheck);background:rgba(242,178,51,.12)"></span><span class="lvl s-recheck" data-l="2"><b aria-hidden="true"><i></i><i></i><i></i></b>RECHECK</span></div>
+      <div class="it"><span class="dt"><i style="width:5px;height:5px;background:var(--lower);box-shadow:0 0 0 2px rgba(138,148,163,.14)"></i></span><span class="sw" style="border-color:var(--lower);background:rgba(138,148,163,.12)"></span><span class="lvl s-lower" data-l="1"><b aria-hidden="true"><i></i><i></i><i></i></b>LOWER RISK — STILL VERIFY</span></div>
       <div class="it note">DOT ZOOMED OUT · OUTLINE ZOOMED IN</div>
       <div class="it"><span class="dt"></span><span class="sw" style="border-color:var(--text);border-radius:50%;width:12px;height:12px;margin:0 2px"></span>SCHEMATIC OUTLINE (LACHMAN)</div>
       <div class="it"><span class="dt"></span><span class="sw" style="border-color:var(--text);border-style:dashed;border-width:1px"></span>FINAL PERIMETER · 2025 FIRES</div>
@@ -1008,14 +1013,19 @@ function renderDetections(D, shown) {
 
 // ---------- Live Map: the slim ranked list rail ----------
 function chipText(e) { return e ? (e.status ? e.status : "BURNING") : "NOT ON LIST"; }
+// The one status tag used everywhere: level meter (3 / 2 / 1 bars filled) + label, in the status color.
+const LEVEL = { "SEND CREW": 3, "RECHECK": 2, "LOWER RISK": 1 };
+function levelTag(status, text = status || "NOT ON LIST") {
+  return `<span class="lvl ${S(status).cls}" data-l="${LEVEL[status] || 0}"><b aria-hidden="true"><i></i><i></i><i></i></b>${esc(text)}</span>`;
+}
 function rowHTML(f, e) {
   const p = f.properties, s = S(e && e.status);
   const rk = e ? "#" + String(e.rank).padStart(2, "0") : "—";
   const k = e ? e.k : null, pctk = k == null ? 0 : Math.min(100, k / 30 * 100);
   const cont = p.contained_pt ? `${p.contained_pt.slice(5, 10)} ${p.contained_pt.slice(11, 16)} PT` : p.cont_date;
   const r3 = `${fmt(p.acres)} AC · CONTAINED ${esc(cont)}${e ? `${e.rf ? ' · <span class="rf">RED FLAG</span>' : ""} · G${fmt(e.gust)} RH${fmt(e.rh)}%` : " · NOT ON TODAY'S LIST"}`;
-  return `<button class="row${selected === f ? " sel" : ""}${e ? "" : " off"}" role="listitem" data-id="${esc(p.inc_id)}">
-    <div class="r1"><span class="id">${esc(p.inc_id)}</span><span class="chip ${s.cls}"><i></i>${chipText(e)}</span></div>
+  return `<button class="row${selected === f ? " sel" : ""}${e ? "" : " off"}${e && e.status === "SEND CREW" ? " send" : ""}" role="listitem" data-id="${esc(p.inc_id)}">
+    <div class="r1"><span class="id">${esc(p.inc_id)}</span>${levelTag(e && e.status, chipText(e))}</div>
     <div class="r2"><span class="rk">${rk}</span><span>C+0</span>
       <span class="trk ${s.cls}">${k == null ? "" : `<span class="done" style="width:${pctk}%"></span><i style="left:${pctk}%"></i>`}</span>
       <span>${k == null ? "C+30" : "C+" + k + "/30"}</span><span class="sc">${p.score.toFixed(1)}</span></div>
@@ -1041,14 +1051,14 @@ function trHTML(f, e, D) {
   const p = f.properties, s = S(e && e.status);
   const k = e ? e.k : null, pk = k == null ? 0 : Math.min(100, k / 30 * 100);
   const bl = Math.max(0, p.band_lo), bh = Math.min(100, p.band_hi);
-  return `<tr data-id="${esc(p.inc_id)}"${e ? "" : ' class="off"'}>
+  return `<tr data-id="${esc(p.inc_id)}"${e ? (e.status === "SEND CREW" ? ' class="send"' : "") : ' class="off"'}>
     <td class="t-rk">${e ? "#" + String(e.rank).padStart(2, "0") : "—"}</td>
     <td class="t-id">${esc(p.inc_id)}<small>${fmt(p.acres)} AC · CONTAINED ${esc(p.cont_date)}</small></td>
     <td><div class="ck ${s.cls}"><span class="trk">${k == null ? "" : `<span class="done" style="width:${pk}%"></span><i style="left:${pk}%"></i>`}</span>
       <span>${k == null ? "—" : "C+" + k + "/30"}</span></div></td>
     <td><div class="scc"><b>${p.score.toFixed(1)}</b><span class="msbar" title="Score ${p.score.toFixed(1)} · band ${p.band_lo.toFixed(1)}–${p.band_hi.toFixed(1)}">
       <span class="fill" style="width:${Math.max(.8, p.score)}%"></span><span class="band" style="left:${bl}%;width:${Math.max(.8, bh - bl)}%"></span></span></div></td>
-    <td><span class="chip ${s.cls}"><i></i>${chipText(e)}</span></td>
+    <td>${levelTag(e && e.status, chipText(e))}</td>
     <td class="r t-num ${e && e.gust > rule.red_flag_gust_mph_over ? "hot" : "cool"}">${e ? fmt(e.gust, 1) + "<small>MPH</small>" : "—"}</td>
     <td class="r t-num ${e && e.rh < rule.red_flag_rh_pct_under ? "hot" : "cool"}">${e ? fmt(e.rh) + "<small>%</small>" : "—"}</td>
     <td class="r t-num">${e ? fmt(postContSeen(f, e, D)) : "—"}</td></tr>`;
@@ -1114,8 +1124,8 @@ function renderOverview(list, D, n) {
   $("#crewcap").textContent = `TOP ${N} OF ${list.length}`;
   $("#crewlist").innerHTML = top.length ? top.map(([f, e]) => {
     const p = f.properties, s = S(e.status);
-    return `<button class="crow" data-id="${esc(p.inc_id)}"><span class="rk">${String(e.rank).padStart(2, "0")}</span>
-      <span class="id">${esc(p.inc_id)}</span><span class="chip ${s.cls}"><i></i>${e.status}</span>
+    return `<button class="crow${e.status === "SEND CREW" ? " send" : ""}" data-id="${esc(p.inc_id)}"><span class="rk">${String(e.rank).padStart(2, "0")}</span>
+      <span class="id">${esc(p.inc_id)}</span>${levelTag(e.status)}
       <span class="m">C+${e.k} · ${fmt(p.acres)} AC · G${fmt(e.gust)} MPH · RH ${fmt(e.rh)}%</span><span class="sc">${p.score.toFixed(1)}</span></button>`;
   }).join("") : `<div class="empty">No scars on the list today.</div>`;
   $("#crewnote").textContent = `TOP ${N} = ASSUMED DAILY RECHECK CAPACITY`;
@@ -1360,7 +1370,7 @@ function renderDetail() {
   $("#detail").innerHTML = `
     <div class="sec dhead">
       <div class="label">Selected scar</div>
-      <div class="hrow"><div class="id">${esc(p.inc_id)}</div><span class="chip ${s.cls}"><i></i>${e && e.status ? s.label : e ? "BURNING" : NONE.label}</span></div>
+      <div class="hrow"><div class="id">${esc(p.inc_id)}</div>${levelTag(e && e.status, e && e.status ? s.label : e ? "BURNING" : NONE.label)}</div>
       <div class="kv4">
         <div><div class="label">Contained</div><div class="v">${esc(p.cont_date)}</div></div>
         <div><div class="label">Size</div><div class="v">${fmt(p.acres)} AC</div></div>
@@ -1432,7 +1442,7 @@ function renderCase(D) {
   const ignDay = pal && pal.time ? day(pal.time) : Infinity;
   $("#casemeta").textContent = `${p.inc_id} · SCHEMATIC ${fmt(p.acres)} AC OUTLINE · ${replay.days[0].slice(5)} → ${replay.days[replay.days.length - 1].slice(5)} ${replay.days[0].slice(0, 4)} · NOW ${dname(D)}`;
   const said = e && e.status
-    ? `<div class="said"><span class="chip ${s.cls}"><i></i>${e.status}</span><span class="mono" style="font-size:13px">RANK #${e.rank} OF ${e.n} · C+${e.k}</span></div>
+    ? `<div class="said">${levelTag(e.status)}<span class="mono" style="font-size:13px">RANK #${e.rank} OF ${e.n} · C+${e.k}</span></div>
        <p class="copy" style="margin:10px 0 0">Next ${rule.forecast_hours} h: gusts to <b>${fmt(e.gust, 1)} mph</b>, humidity down to <b>${fmt(e.rh)}%</b> — ${e.rf ? "red-flag weather" : "no red flag"}.
          ${e.rank <= rule.top_n ? `In the statewide top ${rule.top_n}` : `Outside the top ${rule.top_n}`}, so the daily rule says <b>${e.status === "LOWER RISK" ? "lower risk — still verify" : e.status.toLowerCase()}</b>.</p>`
     : `<p class="copy" style="margin:0">${esc(e && e.note ? e.note : "The Palisades Fire is burning; the scar is inside its perimeter.")}</p>`;
@@ -1991,10 +2001,14 @@ getJSON("data/meta.json", `load-${Date.now()}`)
     const pt = g.toLocaleString("sv-SE", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
     $("#fresh").innerHTML = `FIRMS S-NPP THRU ${esc(det.archive_last_day)}<br>BUILT ${esc(pt)} PT`;
     // open on the test-period day with the most Send-crew scars (latest if tied), chosen by 09 from results/daily_status.csv.
-    // An older meta.json has no default_day: then open on the latest day in the daily data instead of failing.
+    // An older meta.json has no default_day: then apply the same rule here, from the scars' daily statuses
+    // (test-period day with the most Send-crew scars, latest if tied); the latest listed day only if no day has any.
     const dd = m.default_day && typeof m.default_day.day === "string" ? day(m.default_day.day) : NaN;
-    if (!Number.isFinite(dd)) console.warn("meta.json has no default_day (built before it was added); opening on the latest listed day. Re-run src/09_export_dashboard.py.");
-    opsDay = Math.max(P0, Math.min(P1, Number.isFinite(dd) ? dd : lastListed));
+    let fb = lastListed, fbN = 0;
+    for (let d = P0; d <= P1; d++) { const c = (opsCounts.get(d) || { S: 0 }).S; if (c > 0 && c >= fbN) { fb = d; fbN = c; } }
+    if (!Number.isFinite(dd)) console.warn(`meta.json has no default_day (built before it was added); opening on ${iso(fb)}, `
+      + `the test-period day with the most Send-crew scars (${fbN}), latest if tied. Re-run src/09_export_dashboard.py.`);
+    opsDay = Math.max(P0, Math.min(P1, Number.isFinite(dd) ? dd : fb));
     if (!Number.isFinite(opsDay) || !Number.isFinite(P0) || !Number.isFinite(P1)) throw new Error("no usable day in the daily data");
     mode = "ops";
     // the lower-right Overview card: satellite detections over the last 7 days, unless that is mostly zeros on the

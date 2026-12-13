@@ -452,3 +452,13 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
   - All six views with the current data: 0 console lines. `node --check` passes.
 - **What we learned:** a static page and its data files can come from different builds when the browser caches one and not the other. The data needs a version in its URL, and the page must handle an older file without crashing.
 - **Team Leader support:** 
+
+### 2026-12-12 — One status tag everywhere; the fallback day follows 09's rule
+- **Who:** Ansh (asked for both changes and specified the tag), with Claude Code (made them in `dashboard/index.html`, checked them and drafted this entry; see AI_DISCLOSURE.md)
+- **What we did:**
+  1. **Fallback opening day = 09's rule.** If `meta.json` has no `default_day`, the page now works out the opening day the same way `09` does: the test-period day with the most Send-crew scars, latest if tied. It uses the scars' daily statuses. It falls back to the latest listed day only if no day has any Send crew. Before, it opened on the latest listed day, which had just 1 scar. Tested with the old `meta.json` from commit 4d1b288: the page picked **2025-09-07 (5 Send crew)**, the same day `09` writes. With the current `meta.json` it also opens on 2025-09-07.
+  2. **One status tag instead of the rounded pills.** The tag is a 3-bar level meter: three 3×10 px bars with 2 px gaps. Send crew fills 3 bars, Recheck 2, Lower risk 1, and the rest are 15% white. It is followed by the label in Geist Mono 11 px uppercase (letter-spacing 0.08em), all in the status color. There is no pill shape, border or dot, and the corner radius is 1 px. One helper (`levelTag`) draws it in the Overview crew list, the Live Map rail, the Scars table, the drawer, the Case Study column and the map legend. Send-crew rows in the crew list, rail and table also get a 2 px ember left edge and a 4% red tint.
+- **Why:** the pills glowed and competed with the numbers. The meter shows the level in shape as well as color, so it does not rely on color alone, and it stays readable in Geist Mono at 11 px.
+- **Not changed:** statuses, the daily rule, scores and the safety text.
+- **Checked:** headless screenshots at 1920×1080 of Overview, Live Map (with the drawer for a Send-crew and a Lower-risk scar), Scars, Case Study Jan 3 and Jan 6, Results, Data and P mode: 0 console lines. Enlarged crops confirm 3/2/1 filled bars. `node --check` passes.
+- **Team Leader support:** 
