@@ -555,3 +555,23 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
   - **Cut-off content:** the Live Map's detail panel scrolls, so in fig6 its daily-status chart is cut at the bottom of the panel. On Results, the last two cards end just below the window, but all their text is visible.
 - **What we learned:** check figures at the scale they will be printed. The tile seams are invisible at 1×, and a capture tool can fail in ways that have nothing to do with the page.
 - **Team Leader support:** 
+
+### 2026-12-13 — Stepper label, tile seams fixed, capture script in the repo, figures retaken
+- **Who:** Ansh (asked for the changes), Claude Code (made them, retook and checked the figures).
+- **What we did:**
+  - **Case Study stepper:** it now reads "JAN 06 · 6 OF 8" instead of "DAY 6/8". The old label clashed with the callout's "Day 5", which counts days since containment. On laptops the label sits on its own line under the buttons. On phones it sits next to them, and moves below them when the screen is too narrow (360 px).
+  - **Tile seams:** each map tile is now drawn 0.4% larger around its center, so neighboring tiles overlap by about half a pixel on each side. This removes the hairline seams on 2× and 3× screens. Imagery moves by at most half a pixel.
+  - **Capture script:** the script that takes the paper figures is now in the repo as `src/11_capture_figures.mjs`, with `src/stitch_png.swift` (it joins the pieces of each figure and checks every row). Run it with `make figures`. It is not part of `make all`, because it shoots the deployed site. Set `SITE=http://localhost:8000/` to shoot a local copy instead.
+  - **New figure:** fig6b_drawer is the full scar-detail drawer from fig6 (GOLD, Sep 7 2025), with nothing scrolled away. The script makes the window just tall enough that the drawer doesn't scroll, then shoots only the drawer.
+  - **Retaken after Vercel redeployed:** fig2, fig4 and fig7. The live page matched the repo byte for byte first. Copied to `submission/figures/` and to the submission folder's "3 Figures".
+  - **Renamed:** in the submission folder, fig4_lachman_replay_chart.png is now fig4b_lachman_chart.png, so there are no longer two "fig4" files. The folder's README line was updated to the new name.
+- **What broke and how we fixed it:**
+  - "JAN 06 · 6 OF 8" is wider than the Case Study's control column, so on a laptop it ran into the CONTAINED pin. It now gets its own line there.
+  - The first test run could not find the stitcher, because the space in the folder name was encoded as %20 in the script's own path. Fixed by converting the path properly.
+- **Checked:**
+  - **Seam scan:** in the new fig2 and fig7, the seam rows found before (fig2 rows 942/1454, fig7 rows 821/1589) are gone. The other dark lines the scan finds are the same before and after the fix, so they are features in the imagery or the callout's text.
+  - **Every shot:** 0 tiles broken or still loading, and 0 rows differing after stitching.
+  - **Case Study layout:** the stepper was checked at 1920×1080, 1440×900, 390, 375 and 360 px wide.
+  - **Syntax:** `node --check` passes on the page script and the capture script.
+- **What we learned:** a label that's clear on its own can still clash with a similar label nearby ("Day 6" vs "Day 5" meant two different counts). Also, keep the figure script in the repo, so every figure can be retaken the same way after a change.
+- **Team Leader support:** 
