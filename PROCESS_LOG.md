@@ -391,3 +391,31 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
 - **What we learned:** when two events are close in time, give each label its own level and its own leader line. Otherwise the labels read as one blob.
 - **Follow-up (Ansh):** "Not a probability" is back on screen without opening the ⓘ: the label now reads RISK SCORE · RANK, NOT A PROBABILITY. Checked at 1440×900 and 1920×1080; it fits on one line.
 - **Team Leader support:** 
+
+### 2026-12-12 — v3: the dashboard becomes a multi-view app
+- **Who:** Ansh (wrote the v3 spec in CLAUDE.md and design/DESIGN_V3.md), with Claude Code (restructured `dashboard/index.html`, extended `src/09_export_dashboard.py`, checked the result and drafted this entry; see AI_DISCLOSURE.md)
+- **What we did:**
+  - Tagged the single-page version `dashboard-v2` so we can roll back, then committed the v3 spec.
+  - Split the crowded single page into six views behind a left sidebar (240 px, collapses to 72 px). The URL hash picks the view, so the video can open one directly: `#overview`, `#map`, `#scars`, `#lachman`, `#results`, `#data`.
+    1. **Overview:** 4 KPI tiles, a statewide map card, today's top-5 crew list, Send-crew scars per day (2023–2025) and satellite detections for the last 7 days.
+    2. **Live Map:** full-screen map, a slim list rail that collapses, and the timeline. The detail drawer is closed by default and slides in when a scar is picked (× or Esc closes it).
+    3. **Scars:** the full ranked table for the day, with the status filters and search. Clicking a row opens that scar on the Live Map.
+    4. **Case Study: Lachman:** title strip "CASE STUDY · NEVER TRAINED OR TESTED ON", the map at zoom 13 with the callout, a large Jan 1→8 day stepper with the event pins, and a column: what happened / what ZombieWatch said / what satellites saw (0).
+    5. **Model & Results:** headline, caught-vs-missed chart, daily rule, leakage-checked satellite result and an "Honest limits" card.
+    6. **Data & Safety:** pipeline diagram, data sources with counts, the six safety rules and the SI-use note.
+  - New fonts: Satoshi (Fontshare) for display, Geist for UI, IBM Plex Sans for body text, and Geist Mono for IDs and times. All fall back to system-ui.
+  - **No typed numbers on Results or Data.** `09` now copies the needed values from `results/metrics.json` and the step summaries into `meta.json` (`results` and `data_counts`). The page reads them from there. Re-running 09 left `scars.geojson` and `detections.geojson` byte-identical; only `meta.json` changed.
+  - The dashboard now opens on the last containment day in the export (Nov 17 2025, 14 scars), not Dec 31: fires contained after Dec 1 2025 are not exported, so lists after Nov 17 only shrink.
+- **Not changed:** the daily rule, scoring, replay logic, the P key (it now also collapses the sidebar) and the safety-strip text (diff checked). The strip and the "ADVISORY ONLY" box show on every view.
+- **Dropped:** the hourly wind chart in the Lachman panel. The case column gives the same facts in words, and the hourly data still drives the wind-direction dial on the Live Map.
+- **What broke and how we fixed it:**
+  - The pipeline figure the spec points to (`submission/figures/architecture.png`) doesn't exist yet. The diagram is drawn in HTML from the paper's Figure 1 description instead.
+  - At 1440×900 the Overview cards ran into each other. Spacing is tighter on short screens, and the page scrolls instead of overlapping.
+  - The PALISADES IGNITION and SANTA ANA ONSET pins overlapped once the case-study stepper got bigger. Pins can now use three levels.
+  - With the sidebar collapsed on a short window, the vertical "ADVISORY ONLY" text ran off the bottom. It now wraps into a second column.
+  - Headless screenshots showed the KPIs mid-count-up. Real Chrome showed the right values (14/0/5/0); a timer now also writes the final value.
+- **Checked:**
+  - Headless screenshots of every view at 1920×1080 and 1440×900 (Overview, Live Map with and without the drawer, Scars, Lachman Jan 5–7, Results, Data, P mode): 0 console lines. Every safety line visible.
+  - Real Chrome: routing, drawer open/close, rail and sidebar collapse, popovers, table row → map, P mode, fonts loaded. No console errors.
+- **What we learned:** one page can't be a monitor, a report and a video set at once. Giving each job its own view made every screen calmer, and putting the results in `meta.json` means the app can't show a number the scripts didn't produce.
+- **Team Leader support:** 

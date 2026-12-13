@@ -4,15 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZombieWatch // Holdover Risk Monitor</title>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
-  /* ZombieWatch "Ember Ops" UI (CLAUDE.md, Dashboard design v2). The map is full-bleed; every panel floats over it. */
+  /* ZombieWatch v3: a small app with a left sidebar and six hash-routed views (CLAUDE.md, "v3: multi-view app").
+     Ember Ops tokens and colors are unchanged. Live Map and Case Study share one Leaflet map; the other views are card pages. */
   :root {
-    --bg: #0B0C0E;
+    --bg: #0B0C0E; --card: #121316;
     --panel: rgba(18,19,22,.86); --panel-solid: #121316;
     --sheen: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0) 60%);
     --line: rgba(255,255,255,.07); --line2: rgba(255,255,255,.12);
@@ -21,129 +24,337 @@
     --send: #FF4D2E; --recheck: #F2B233; --lower: #8A94A3;
     --hatch: repeating-linear-gradient(45deg, rgba(255,255,255,.08) 0 1px, transparent 1px 6px);
     --shadow: 0 8px 24px rgba(0,0,0,.45);
-    --mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
-    --sans: "Inter Tight", Inter, "IBM Plex Sans", system-ui, sans-serif;
-    /* floating layout, in UI pixels (presentation mode scales the whole UI layer by 1.25) */
-    --g: 16px; --gap: 12px; --top-h: 48px; --kpi-h: 96px; --left-w: 380px; --right-w: 440px; --tl-h: 120px; --safe-h: 28px;
-    --row2: calc(var(--g) + var(--top-h) + var(--gap));                    /* top of KPI row, right panel, controls */
-    --row3: calc(var(--row2) + var(--kpi-h) + var(--gap));                 /* top of the left rail */
-    --tl-b: calc(var(--safe-h) + var(--gap));                              /* bottom of the timeline */
-    --above-tl: calc(var(--tl-b) + var(--tl-h) + var(--gap));              /* bottom of panels that sit above the timeline */
+    /* type: Satoshi = display, Geist = UI, IBM Plex Sans = body copy, Geist Mono = IDs, coordinates, timestamps */
+    --display: "Satoshi", system-ui, sans-serif;
+    --ui: "Geist", system-ui, sans-serif;
+    --body: "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "Geist Mono", ui-monospace, monospace;
+    --side-w: 240px; --safe-h: 28px;
+    --g: 16px; --gap: 12px; --gut: 24px; --pad: 20px;
+    --rail-w: 330px; --drawer-w: 440px; --col-w: 400px; --tl-h: 120px;
   }
+  body.side-min, body.pres { --side-w: 72px; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 15px/1.4 var(--sans); overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 15px/1.4 var(--ui); overflow: hidden; }
   .mono, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-  .label { font: 500 11.5px/1.3 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .label { font: 500 11.5px/1.3 var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-  button:focus-visible, input:focus-visible { outline: 1px solid var(--ember); outline-offset: 1px; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 1px solid var(--ember); outline-offset: 1px; }
+  a { color: inherit; }
 
-  /* ---------- map (full-bleed, behind everything) ---------- */
-  #map { position: fixed; inset: 0; z-index: 0; background: var(--bg); }
-  #vignette { position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  /* ---------- sidebar ---------- */
+  #side { position: fixed; left: 0; top: 0; bottom: 0; width: var(--side-w); z-index: 6; display: flex; flex-direction: column;
+          background: linear-gradient(180deg, #111215, #0D0E10); border-right: 1px solid var(--line); transition: width 180ms ease-out; overflow: hidden; }
+  #side .brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 64px; padding: 0 14px 0 20px; flex-shrink: 0; }
+  #side .wm { font: 500 15px var(--display); letter-spacing: .16em; white-space: nowrap; }
+  #side .wm b { color: var(--ember); font-weight: 500; }
+  #side .tagline { font: 11px var(--ui); letter-spacing: .1em; color: var(--faint); padding: 0 20px 14px; white-space: nowrap; text-transform: uppercase; }
+  #sidemin { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); flex-shrink: 0;
+             border: 1px solid var(--line); transition: color 160ms ease-out, transform 180ms ease-out; }
+  #sidemin:hover { color: var(--text); }
+  #nav { display: flex; flex-direction: column; gap: 4px; padding: 6px 12px; }
+  #nav a { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border-radius: 10px; text-decoration: none;
+           font: 500 14px var(--ui); color: var(--muted); white-space: nowrap; transition: color 160ms ease-out, background 160ms ease-out; }
+  #nav a svg { width: 18px; height: 18px; flex-shrink: 0; }
+  #nav a:hover { color: var(--text); background: rgba(255,255,255,.03); }
+  #nav a.on { color: #fff; background: linear-gradient(90deg, rgba(255,106,43,.95), rgba(255,140,64,.85));
+              box-shadow: 0 6px 18px rgba(255,106,43,.28); }
+  #side .grow { flex: 1; }
+  #side .foot { padding: 14px 16px 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+  #fresh { font: 11px/1.5 var(--mono); letter-spacing: .03em; color: var(--muted); }
+  .advisory { font: 600 11.5px/1.35 var(--ui); letter-spacing: .08em; color: var(--text); padding: 8px 10px; text-align: center;
+              border: 1px solid var(--line2); border-radius: 8px; background: rgba(255,255,255,.03); }
+  body.side-min #side .wm span, body.pres #side .wm span, body.side-min #side .tagline, body.pres #side .tagline,
+  body.side-min #nav a span, body.pres #nav a span, body.side-min #fresh, body.pres #fresh { display: none; }
+  body.side-min #side .brand, body.pres #side .brand { padding: 0; justify-content: center; flex-direction: column; height: 88px; gap: 10px; }
+  body.side-min #sidemin, body.pres #sidemin { transform: rotate(180deg); }
+  body.side-min #nav a, body.pres #nav a { justify-content: center; padding: 0; }
+  body.side-min #side .foot, body.pres #side .foot { padding: 12px 10px; align-items: center; }
+  /* collapsed: the advisory stays on screen, set vertically */
+  body.side-min .advisory, body.pres .advisory { writing-mode: vertical-rl; transform: rotate(180deg); padding: 10px 6px; font-size: 10.5px;
+                                                  max-height: calc(100vh - 404px); }   /* wraps to a second column on short screens */
+
+  /* ---------- stage: the shared map (Live Map + Case Study) ---------- */
+  #stage { position: fixed; left: var(--side-w); right: 0; top: 0; bottom: var(--safe-h); z-index: 0; visibility: hidden; transition: left 180ms ease-out; }
+  body[data-view="map"] #stage, body[data-view="lachman"] #stage { visibility: visible; }
+  #map { position: absolute; inset: 0; background: var(--bg); }
+  #vignette { position: absolute; inset: 0; z-index: 400; pointer-events: none;
               background: radial-gradient(ellipse 75% 70% at 50% 48%, rgba(11,12,14,0) 55%, rgba(11,12,14,.55) 100%); }
-  .leaflet-container { font-family: var(--sans); background: var(--bg); }
-  .sat { filter: brightness(.7) saturate(.75) contrast(1.06); }   /* dimmed, but terrain, streets and coast stay readable */
+  .leaflet-container { font-family: var(--ui); background: var(--bg); }
+  .sat { filter: brightness(.7) saturate(.75) contrast(1.06); }
   .leaflet-control-attribution { background: rgba(11,12,14,.78) !important; color: var(--muted) !important; font-size: 11px;
                                  border-radius: 6px; padding: 1px 7px !important; max-width: var(--aw, 600px); }
   .leaflet-control-attribution a { color: var(--muted) !important; }
-  .leaflet-bottom.leaflet-left { left: var(--al, 0px); bottom: var(--ab, 0px); }
+  #map .leaflet-bottom.leaflet-left { left: var(--al, 0px); bottom: var(--ab, 0px); }
   .leaflet-tooltip.zw { background: var(--panel-solid); color: var(--text); border: 1px solid var(--line2); border-radius: 6px;
                         font: 13px var(--mono); box-shadow: var(--shadow); padding: 4px 8px; }
   .leaflet-tooltip.zw::before { display: none; }
-  #coords { position: fixed; left: 0; top: 0; z-index: 5; display: none; white-space: pre; font: 12px var(--mono); letter-spacing: .04em;
+  #coords { position: absolute; left: 0; top: 0; z-index: 900; display: none; white-space: pre; font: 12px var(--mono); letter-spacing: .04em;
             color: var(--text); background: rgba(14,15,18,.9); border: 1px solid var(--line2); border-radius: 6px; padding: 3px 8px;
             pointer-events: none; will-change: transform; }
 
-  /* ---------- floating UI layer ---------- */
-  #ui { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
-  #ui > * { pointer-events: auto; }
+  /* ---------- views ---------- */
+  #views { position: fixed; left: var(--side-w); right: 0; top: 0; bottom: var(--safe-h); z-index: 2; pointer-events: none; transition: left 180ms ease-out; }
+  .view { position: absolute; inset: 0; display: none; }
+  .view.on { display: block; }
+  .view.mapview > * { pointer-events: auto; }
+  .page { pointer-events: auto; overflow-y: auto; background: var(--bg); padding: 28px 32px 32px; scrollbar-width: thin; scrollbar-color: #2A2D33 transparent; }
+  .page.on { display: flex; flex-direction: column; gap: var(--gut); }
   .panel { position: absolute; background: var(--sheen), var(--panel); border: 1px solid var(--line); border-radius: 12px;
            box-shadow: var(--shadow); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .card { position: relative; background: var(--sheen), var(--card); border: 1px solid var(--line); border-radius: 12px; padding: var(--pad);
+          box-shadow: var(--shadow); min-width: 0; }
+  .chd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .chd .t { font: 500 14.5px var(--ui); color: var(--text); }
+  .chd .s { font: 12px var(--ui); color: var(--muted); text-align: right; }
+  .phd { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-shrink: 0; }
+  .eyebrow { font: 500 11.5px var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--ember); }
+  .phd h1 { font: 500 30px/1.15 var(--display); letter-spacing: -.01em; margin: 6px 0 0; }
+  .phd .sub { font: 14.5px/1.55 var(--body); color: var(--muted); margin: 8px 0 0; max-width: 820px; }
+  .copy { font: 14.5px/1.6 var(--body); color: var(--text); }
+  .copy.m { color: var(--muted); }
+  .daypick { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .daypick button { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line2); color: var(--muted); font-size: 11px;
+                    transition: color 160ms ease-out, border-color 160ms ease-out; }
+  .daypick button:hover { color: var(--text); border-color: rgba(255,106,43,.55); }
+  .daychip { font: 500 13px var(--mono); letter-spacing: .04em; color: var(--text); padding: 7px 12px; border-radius: 999px; white-space: nowrap;
+             background: rgba(255,106,43,.12); border: 1px solid rgba(255,106,43,.45); }
 
-  /* top bar */
-  #top { left: var(--g); right: var(--g); top: var(--g); height: var(--top-h); display: flex; align-items: center; gap: 14px;
-         padding: 0 14px 0 16px; white-space: nowrap; overflow: hidden; }
-  #top .sys { flex-shrink: 0; font: 600 15px var(--mono); letter-spacing: .12em; }
-  #top .sys span { color: var(--faint); font-weight: 400; letter-spacing: .06em; }
-  #top .opsday { flex-shrink: 0; font: 500 13px var(--mono); letter-spacing: .04em; color: var(--text); padding: 4px 10px;
-                 border-radius: 999px; background: rgba(255,106,43,.12); border: 1px solid rgba(255,106,43,.45); }
-  #top .grow { flex: 1; }
-  #top .fresh { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 11.5px var(--mono); letter-spacing: .04em; color: var(--muted); }
-  .advisory { flex-shrink: 0; font: 600 12px var(--mono); letter-spacing: .08em; color: var(--text); padding: 5px 10px;
-              border: 1px solid var(--line2); border-radius: 6px; background: rgba(255,255,255,.03); }
-
-  /* KPI tiles */
-  #kpis { position: absolute; left: var(--g); top: var(--row2); height: var(--kpi-h); display: flex; gap: var(--gap);
-          width: calc(4 * 200px + 3 * var(--gap)); max-width: calc(100% - var(--right-w) - 3 * var(--g) - 52px); pointer-events: none; }
-  .kpi { position: relative; pointer-events: auto; flex: 1 1 0; min-width: 0; height: 100%; padding: 11px 13px 10px;
-         display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
-  .kpi .label { font-size: 10.5px; letter-spacing: .07em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .kpi .v { font: 300 40px/1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-  .kpi .cap { font: 10px var(--mono); letter-spacing: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .kpi.ember { background: radial-gradient(120% 120% at 100% 0%, rgba(255,106,43,.28), rgba(255,106,43,0) 60%), var(--sheen), var(--panel);
+  /* KPI tiles (Overview) */
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gut); flex-shrink: 0; }
+  .kpi { height: 112px; padding: 16px var(--pad) 14px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+  .kpi .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi .v { font: 400 40px/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .kpi .cap { font: 11.5px var(--ui); letter-spacing: .04em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
+  .kpi.ember { background: radial-gradient(120% 120% at 100% 0%, rgba(255,106,43,.28), rgba(255,106,43,0) 60%), var(--sheen), var(--card);
                border-color: rgba(255,106,43,.35); }
-  .kpi.ember .v { background: var(--ember-grad); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 400; }
+  .kpi.ember .v { background: var(--ember-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-  /* left rail: ranked list */
-  #left { left: var(--g); top: var(--row3); bottom: var(--above-tl); width: var(--left-w); display: flex; flex-direction: column; overflow: hidden; }
-  .phead { padding: 11px 14px 9px; border-bottom: 1px solid var(--line); }
-  .filters { display: flex; gap: 4px; margin-top: 8px; }
-  .filters button { font: 11px var(--mono); letter-spacing: .06em; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line);
+  /* Overview */
+  .ovgrid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--gut); flex: 1 0 auto; min-height: 330px; }
+  .mapcard { display: flex; flex-direction: column; }
+  #omap { flex: 1; min-height: 240px; border-radius: 9px; overflow: hidden; border: 1px solid var(--line); }
+  #omap .leaflet-control-attribution { font-size: 10px; }
+  .crew { display: flex; flex-direction: column; }
+  #crewlist { display: flex; flex-direction: column; flex: 1; }
+  .crow { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 3px; align-items: center;
+          padding: 12px 6px; border-bottom: 1px solid var(--line); text-align: left; width: 100%; border-radius: 8px; transition: background 160ms ease-out; }
+  .crow:hover { background: rgba(255,255,255,.03); }
+  .crow .rk { grid-row: 1 / 3; font: 400 22px var(--display); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .crow .id { font: 500 14.5px var(--mono); letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crow .m { grid-column: 2; font: 12px var(--mono); color: var(--muted); letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crow .chip { grid-column: 3; grid-row: 1; justify-self: end; }
+  .crow .sc { grid-column: 3; grid-row: 2; justify-self: end; font: 400 15px var(--display); font-variant-numeric: tabular-nums; }
+  .cardfoot { margin-top: auto; padding-top: 12px; display: flex; justify-content: space-between; gap: 12px; font: 12px var(--ui); color: var(--muted); }
+  .cardfoot a { color: var(--ember); text-decoration: none; font-weight: 500; }
+  .ovrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gut); flex-shrink: 0; }
+  .ovrow .card { height: 176px; display: flex; flex-direction: column; }
+  .spark { width: 100%; flex: 1; min-height: 0; display: block; cursor: crosshair; }
+  .sparkx { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--faint); margin-top: 6px; }
+  .sparkcap { font: 12px var(--mono); color: var(--muted); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Scars table */
+  .tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex-shrink: 0; }
+  .filters { display: flex; gap: 6px; }
+  .filters button { font: 500 12px var(--ui); letter-spacing: .06em; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line);
                     color: var(--muted); transition: color 160ms ease-out, border-color 160ms ease-out; }
   .filters button:hover { color: var(--text); }
   .filters button.on { color: var(--text); border-color: rgba(255,106,43,.6); background: rgba(255,106,43,.1); }
-  #search { width: 100%; margin-top: 7px; background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 8px; color: var(--text);
-            font: 12.5px var(--mono); letter-spacing: .04em; padding: 5px 9px; }
+  #search { width: 320px; background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 8px; color: var(--text);
+            font: 13px var(--mono); letter-spacing: .04em; padding: 8px 11px; }
   #search::placeholder { color: var(--faint); }
+  .tcard { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+  .tscroll { overflow-y: auto; flex: 1; scrollbar-width: thin; scrollbar-color: #2A2D33 transparent; }
+  table.st { width: 100%; border-collapse: collapse; }
+  table.st th { position: sticky; top: 0; z-index: 1; background: #15161A; text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line2);
+                font: 500 11px var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  table.st th.r, table.st td.r { text-align: right; }
+  table.st td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  table.st tbody tr[data-id] { cursor: pointer; transition: background 160ms ease-out; }
+  table.st tbody tr[data-id]:hover { background: rgba(255,255,255,.03); }
+  table.st tr.off td { opacity: .55; }
+  .t-rk { font: 400 17px var(--display); color: var(--muted); font-variant-numeric: tabular-nums; width: 64px; }
+  .t-id { font: 500 14px var(--mono); letter-spacing: .04em; white-space: nowrap; }
+  .t-id small { display: block; font: 11.5px var(--mono); color: var(--muted); letter-spacing: .02em; margin-top: 3px; }
+  .t-num { font: 13.5px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .t-num small { color: var(--muted); margin-left: 3px; font-size: 11px; }
+  .t-num.hot { color: var(--text); } .t-num.cool { color: var(--muted); }
+  .ck { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; min-width: 170px; font: 12px var(--mono); color: var(--muted); }
+  .trk { position: relative; height: 9px; }
+  .trk::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 1px; background: repeating-linear-gradient(90deg, var(--line2) 0 3px, transparent 3px 6px); }
+  .trk .done { position: absolute; left: 0; top: 4px; height: 1px; background: var(--muted); }
+  .trk i { position: absolute; top: 0; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 2px var(--panel-solid); }
+  .scc { display: grid; grid-template-columns: 44px 140px; gap: 12px; align-items: center; }
+  .scc b { font: 400 16px var(--display); font-variant-numeric: tabular-nums; text-align: right; }
+  .msbar { position: relative; height: 8px; border-radius: 4px; background: var(--hatch), rgba(255,255,255,.02); }
+  .msbar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--ember-grad); }
+  .msbar .band { position: absolute; top: -3px; bottom: -3px; border: 1px solid rgba(230,232,235,.6); border-radius: 3px; }
+  tr.cutrow td { padding: 8px 14px; font: 600 11px var(--ui); letter-spacing: .1em; color: var(--ember); position: relative; cursor: default; }
+  tr.cutrow td::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--ember-grad); box-shadow: 0 0 8px rgba(255,106,43,.6); }
+  tr.cutrow span { color: var(--muted); font-weight: 400; }
+  .tfoot { padding: 11px 16px; border-top: 1px solid var(--line); font: 12px var(--mono); color: var(--muted); }
+
+  /* Results + Data pages */
+  .rgrid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: var(--gut); }
+  .span2 { grid-column: 1 / -1; }
+  .hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: center; }
+  .hero .bign { font: 400 56px/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hero .bign small { font-size: 22px; color: var(--muted); margin-left: 6px; }
+  .statbig { font: 400 44px/1 var(--display); font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
+  .statbig small { font-size: 18px; color: var(--muted); margin-left: 6px; }
+  .kvl { margin-top: 10px; }
+  .kvl div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--line); font: 13.5px/1.45 var(--body); }
+  .kvl div:last-child { border-bottom: 0; }
+  .kvl span:last-child { font: 13px var(--mono); color: var(--text); text-align: right; white-space: nowrap; }
+  .kvl span:first-child { color: var(--muted); }
+  .bars { width: 100%; display: block; }
+  .blegend { display: flex; gap: 18px; flex-wrap: wrap; font: 12px var(--ui); color: var(--muted); margin-top: 10px; }
+  .blegend i { display: inline-block; width: 14px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .limits { margin: 4px 0 0; padding: 0; list-style: none; }
+  .limits li { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px dashed var(--line); align-items: baseline; }
+  .limits li:last-child { border-bottom: 0; }
+  .limits b { font: 400 22px var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .limits b small { display: block; font: 12px var(--ui); color: var(--muted); margin-top: 3px; }
+  .limits p { margin: 0; font: 13.5px/1.55 var(--body); color: var(--muted); }
+  .limits p strong { color: var(--text); font-weight: 500; }
+  .pipe { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; align-items: stretch; }
+  .pstep { position: relative; border: 1px solid var(--line2); border-radius: 10px; padding: 12px 12px 13px; margin-right: 26px; background: rgba(255,255,255,.02); }
+  .pstep:last-child { margin-right: 0; border-color: rgba(255,106,43,.5); background: rgba(255,106,43,.07); }
+  .pstep::after { content: ""; position: absolute; right: -22px; top: 50%; width: 16px; height: 1px; background: var(--ember); }
+  .pstep::before { content: ""; position: absolute; right: -23px; top: calc(50% - 4px); border: 4px solid transparent; border-left: 6px solid var(--ember); transform: translateX(6px); }
+  .pstep:last-child::after, .pstep:last-child::before { display: none; }
+  .pstep .n { font: 11px var(--mono); color: var(--ember); letter-spacing: .06em; }
+  .pstep .h { font: 500 14px var(--ui); margin-top: 4px; }
+  .pstep .d { font: 12px/1.45 var(--body); color: var(--muted); margin-top: 5px; }
+  .srcs > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+  .srcs > div:last-child { border-bottom: 0; }
+  .srcs .nm { font: 500 13.5px var(--ui); }
+  .srcs .ds { font: 12.5px/1.5 var(--body); color: var(--muted); margin-top: 2px; }
+  .srcs .ct { font: 400 20px var(--display); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .srcs .ct small { display: block; font: 11px var(--ui); color: var(--muted); letter-spacing: .04em; }
+  .safelist { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  .safelist li { position: relative; padding: 9px 0 9px 34px; border-bottom: 1px dashed var(--line); font: 13.5px/1.55 var(--body); color: var(--muted); counter-increment: s; }
+  .safelist li:last-child { border-bottom: 0; }
+  .safelist li::before { content: counter(s, decimal-leading-zero); position: absolute; left: 0; top: 10px; font: 11px var(--mono); color: var(--ember); }
+  .safelist strong { color: var(--text); font-weight: 500; }
+
+  /* ---------- Live Map view ---------- */
+  #rail { left: var(--g); top: var(--g); bottom: calc(var(--tl-h) + 2 * var(--g)); width: var(--rail-w); display: flex; flex-direction: column; overflow: hidden;
+          transition: width 180ms ease-out; }
+  #rail .rhead { padding: 14px 14px 12px; border-bottom: 1px solid var(--line); }
+  #rail .rt { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #rail .rt h2 { font: 500 19px var(--display); margin: 0; white-space: nowrap; }
+  #rail .rsub { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  #rail .rsub .daychip { padding: 4px 10px; font-size: 12px; }
+  .ibtn { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); border: 1px solid var(--line); flex-shrink: 0; }
+  .ibtn:hover { color: var(--text); border-color: var(--line2); }
+  #rail.min { width: 56px; }
+  #rail.min .rhead h2, #rail.min .rsub, #rail.min #list, #rail.min #listfoot { display: none; }
+  #rail.min .rhead { border: 0; padding: 14px 13px; }
+  #rail.min .rt { flex-direction: column; }
+  #rail .vlab { display: none; writing-mode: vertical-rl; transform: rotate(180deg); font: 500 11px var(--ui); letter-spacing: .14em; color: var(--muted); margin: 6px auto 0; }
+  #rail.min .vlab { display: block; }
+  #rail.min #railmin svg { transform: rotate(180deg); }
   #list { overflow-y: auto; flex: 1; scrollbar-width: thin; scrollbar-color: #2A2D33 transparent; }
-  .row { display: block; width: 100%; text-align: left; padding: 7px 14px 6px; border-bottom: 1px solid var(--line);
-         transition: background 160ms ease-out; position: relative; }
+  .row { display: block; width: 100%; text-align: left; padding: 8px 14px 7px; border-bottom: 1px solid var(--line); transition: background 160ms ease-out; position: relative; }
   .row:hover { background: rgba(255,255,255,.03); }
   .row.sel { background: linear-gradient(90deg, rgba(255,106,43,.14), rgba(255,106,43,0) 70%); }
   .row.sel::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--ember-grad); }
   .row.off { opacity: .55; }
   .row .r1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .row .id { font: 500 15px var(--mono); letter-spacing: .04em; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .row .r2 { display: grid; grid-template-columns: 34px auto minmax(40px, 1fr) auto 46px; gap: 7px; align-items: center; margin-top: 5px;
-             font: 11px var(--mono); color: var(--faint); }
+  .row .id { font: 500 14px var(--mono); letter-spacing: .04em; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .r2 { display: grid; grid-template-columns: 30px auto minmax(30px, 1fr) auto 42px; gap: 7px; align-items: center; margin-top: 5px; font: 11px var(--mono); color: var(--faint); }
   .row .rk { color: var(--muted); font-size: 12px; }
-  .row .trk { position: relative; height: 9px; }
-  .row .trk::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 1px;
-                      background: repeating-linear-gradient(90deg, var(--line2) 0 3px, transparent 3px 6px); }
-  .row .trk .done { position: absolute; left: 0; top: 4px; height: 1px; background: var(--muted); }
-  .row .trk i { position: absolute; top: 0; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: currentColor;
-                box-shadow: 0 0 0 2px var(--panel-solid); }
-  .row .sc { font: 400 17px var(--sans); font-variant-numeric: tabular-nums; text-align: right; color: var(--text); }
-  .row .r3 { margin-top: 4px; font: 11px var(--mono); letter-spacing: .03em; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .sc { font: 400 16px var(--display); font-variant-numeric: tabular-nums; text-align: right; color: var(--text); }
+  .row .r3 { margin-top: 4px; font: 11px var(--mono); letter-spacing: .02em; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .row .r3 .rf { color: var(--text); }
-  .cut { position: relative; font: 600 10.5px var(--mono); letter-spacing: .1em; color: var(--ember); padding: 7px 14px 6px;
-         border-bottom: 1px solid var(--line); }
+  .cut { position: relative; font: 600 10.5px var(--ui); letter-spacing: .1em; color: var(--ember); padding: 7px 14px 6px; border-bottom: 1px solid var(--line); }
   .cut::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--ember-grad); box-shadow: 0 0 8px rgba(255,106,43,.6); }
   .cut span { color: var(--muted); font-weight: 400; }
-  #listfoot { padding: 6px 14px; border-top: 1px solid var(--line); font: 11px var(--mono); letter-spacing: .03em; color: var(--muted); }
+  #listfoot { padding: 7px 14px; border-top: 1px solid var(--line); font: 11px var(--mono); letter-spacing: .02em; color: var(--muted); }
+  .empty { padding: 18px 16px; color: var(--muted); font: 14px/1.5 var(--body); }
 
-  /* status chips */
-  .chip { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font: 600 10.5px var(--mono); letter-spacing: .08em;
-          padding: 3px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
-  .chip i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
-  .s-send { color: var(--send); } .s-recheck { color: var(--recheck); } .s-lower { color: var(--lower); } .s-none { color: var(--faint); }
-  .chip.s-send { background: rgba(255,77,46,.12); box-shadow: 0 0 12px rgba(255,77,46,.35); }
-  .chip.s-recheck { background: rgba(242,178,51,.1); }
-  .chip.s-lower { background: rgba(138,148,163,.08); }
-
-  /* right panel: scar detail */
-  #right { right: var(--g); top: var(--row2); bottom: var(--above-tl); width: var(--right-w); display: flex; flex-direction: column; overflow: hidden; }
+  /* right drawer: closed by default, slides in when a scar is picked */
+  #drawer { right: var(--g); top: var(--g); bottom: calc(var(--tl-h) + 2 * var(--g)); width: var(--drawer-w); display: flex; flex-direction: column; overflow: hidden;
+            transform: translateX(calc(100% + 2 * var(--g))); visibility: hidden; transition: transform 180ms ease-out, visibility 0s linear 180ms; }
+  body.drawer-open #drawer { transform: none; visibility: visible; transition: transform 180ms ease-out, visibility 0s; }
+  #dclose { position: absolute; right: 12px; top: 12px; z-index: 2; }
   #detail { overflow-y: auto; flex: 1; padding-bottom: 12px; scrollbar-width: thin; scrollbar-color: #2A2D33 transparent; }
+
+  /* floating square map controls + layers menu */
+  #ctrls { position: absolute; top: var(--g); right: var(--g); display: flex; flex-direction: column; gap: 6px; pointer-events: none; transition: right 180ms ease-out; }
+  body.drawer-open[data-view="map"] #ctrls { right: calc(2 * var(--g) + var(--drawer-w)); }
+  #v-lachman #ctrls { right: calc(2 * var(--g) + var(--col-w)); top: calc(var(--g) + 92px); }
+  #ctrls button { pointer-events: auto; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--text);
+                  background: var(--sheen), var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow);
+                  font: 600 11px var(--ui); letter-spacing: .04em; transition: border-color 160ms ease-out, color 160ms ease-out; }
+  #ctrls button:hover { border-color: rgba(255,106,43,.55); }
+  #ctrls button.on { color: var(--ember); border-color: rgba(255,106,43,.55); }
+  #ctrls .sep { height: 4px; }
+  #layersmenu { position: absolute; top: 0; right: 48px; padding: 10px 12px; display: none; min-width: 220px; pointer-events: auto; }
+  #layersmenu.open { display: block; }
+  #layersmenu label { display: flex; align-items: center; gap: 8px; font: 12px var(--ui); letter-spacing: .04em; padding: 4px 0; cursor: pointer; }
+  #layersmenu input { accent-color: var(--ember); }
+
+  #legend { right: var(--g); bottom: calc(var(--tl-h) + 2 * var(--g)); padding: 10px 14px 11px; font: 11.5px var(--ui); letter-spacing: .04em; transition: right 180ms ease-out; }
+  body.drawer-open #legend { right: calc(2 * var(--g) + var(--drawer-w)); }
+  #legend div.it { display: flex; align-items: center; gap: 9px; margin: 4px 0; white-space: nowrap; text-transform: uppercase; }
+  #legend .sw { width: 16px; height: 10px; border: 2px solid; border-radius: 3px; flex-shrink: 0; }
+  .detsw { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin: 0 3px;
+           background: radial-gradient(circle, #FFE9C4 0 28%, rgba(255,233,196,.3) 48%, transparent 72%); }
+
+  /* bottom timeline (Live Map) / large day stepper (Case Study) */
+  #bottom { left: var(--g); right: var(--g); bottom: var(--g); height: var(--tl-h); display: grid; grid-template-columns: 220px minmax(0, 1fr); overflow: hidden; }
+  #tlctl { padding: 12px 14px; border-right: 1px solid var(--line); display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 0; }
+  #tlctl .tll { font: 500 11px var(--ui); letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+  #tlctl .steps { display: flex; align-items: center; gap: 4px; }
+  #tlctl .steps button { border: 1px solid var(--line); border-radius: 7px; padding: 5px 9px; font: 500 11px var(--ui); white-space: nowrap; }
+  #tlctl .steps button:hover { border-color: var(--line2); }
+  #tlday { font: 500 12.5px var(--mono); letter-spacing: .04em; white-space: nowrap; margin-left: 6px; color: var(--text); }
+  #tlmain { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 8px 18px 4px 16px; }
+  #tlhead { font: 11.5px var(--ui); letter-spacing: .03em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 17px; text-transform: uppercase; }
+  #tl { position: relative; flex: 1; min-height: 0; }
+  #tl svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; cursor: pointer; }
+  #tlsvg:focus { outline: none; }
+  #tlsvg:focus-visible { outline: 1px solid var(--ember); }
+
+  /* ---------- Case Study view ---------- */
+  #v-lachman { --tl-h: 176px; }
+  #v-lachman #bottom { grid-template-columns: 250px minmax(0, 1fr); }
+  #v-lachman #tlctl { gap: 14px; padding: 16px 18px; }
+  #v-lachman #tlctl .steps button { padding: 9px 14px; font-size: 13px; border-radius: 9px; }
+  #v-lachman #tlday { font-size: 16px; }
+  #casebar { left: var(--g); top: var(--g); padding: 14px 18px 15px; max-width: calc(100% - var(--col-w) - 3 * var(--g) - 56px); }
+  #casebar .tag { display: inline-block; font: 600 11px var(--ui); letter-spacing: .1em; color: var(--ember); border: 1px solid rgba(255,106,43,.45);
+                  background: rgba(255,106,43,.08); border-radius: 6px; padding: 3px 8px; }
+  #casebar h1 { font: 500 26px/1.15 var(--display); margin: 9px 0 0; }
+  #casebar .meta { font: 12px var(--mono); color: var(--muted); letter-spacing: .03em; margin-top: 6px; }
+  #casecol { right: var(--g); top: var(--g); bottom: calc(var(--tl-h) + 2 * var(--g)); width: var(--col-w); overflow-y: auto; padding: 4px 0;
+             scrollbar-width: thin; scrollbar-color: #2A2D33 transparent; }
+  .csec { padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  .csec:last-child { border-bottom: 0; }
+  .csec h3 { margin: 0 0 10px; font: 500 12px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .csec .copy { font-size: 14px; }
+  .csec .tl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 var(--mono); }
+  .csec .tl span:nth-child(odd) { color: var(--muted); }
+  .csec .said { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .csec .bigs { font: 400 52px/1 var(--display); font-variant-numeric: tabular-nums; }
+  .csec .bigs small { font-size: 18px; color: var(--muted); margin-left: 6px; }
+
+  /* detail drawer content (unchanged from v2) */
   .sec { padding: 10px 16px; border-bottom: 1px solid var(--line); }
   .hrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .dhead .id { font: 600 20px var(--mono); letter-spacing: .04em; margin-top: 5px; }
-  .tag { font: 600 10px var(--mono); letter-spacing: .08em; color: var(--muted); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 7px; }
+  .hrow.l { justify-content: flex-start; gap: 7px; }
+  .dhead { padding-right: 52px; }
+  .dhead .id { font: 600 20px var(--mono); letter-spacing: .04em; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .dhead .hrow { flex-wrap: wrap; justify-content: flex-start; gap: 4px 12px; }
+  .tag { font: 600 10px var(--ui); letter-spacing: .08em; color: var(--muted); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 7px; }
   .kv4 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin-top: 8px; }
   .kv4 .label { font-size: 10.5px; }
   .kv4 .v { font: 12.5px var(--mono); letter-spacing: .03em; margin-top: 2px; white-space: nowrap; }
   .score { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 6px; }
-  .big { font: 300 64px/0.95 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-  .big small { font-size: 29px; color: var(--muted); font-weight: 300; margin-left: 4px; }
+  .big { font: 400 64px/0.95 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .big small { font-size: 29px; color: var(--muted); margin-left: 4px; }
   .bandtxt { font: 11.5px/1.5 var(--mono); letter-spacing: .03em; color: var(--muted); text-align: right; }
   .bandtxt b { color: var(--text); font-weight: 500; }
   .sbar { position: relative; height: 12px; border-radius: 6px; background: var(--hatch), rgba(255,255,255,.02); margin-top: 10px; }
@@ -158,7 +369,7 @@
   .wx { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
   .wt { position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 7px; min-height: 76px;
         background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0)); overflow: hidden; }
-  .wt .v { font: 300 28px/1.1 var(--sans); font-variant-numeric: tabular-nums; margin-top: 3px; }
+  .wt .v { font: 400 28px/1.1 var(--display); font-variant-numeric: tabular-nums; margin-top: 3px; }
   .wt .v small { font-size: 13.5px; color: var(--muted); margin-left: 3px; }
   .wt .c { font: 10.5px var(--mono); letter-spacing: .03em; color: var(--muted); margin-top: 3px; }
   .wt.hot { border-color: rgba(255,106,43,.4); }
@@ -167,7 +378,7 @@
   .wt .dial { position: absolute; right: 10px; top: 9px; width: 58px; height: 58px; }
   .why ul { margin: 3px 0 0; padding: 0; }
   .why li { list-style: none; display: grid; grid-template-columns: 16px 1fr 78px; gap: 5px 8px; padding: 6px 0; border-bottom: 1px dashed var(--line);
-            font-size: 14px; align-items: center; }
+            font: 14px var(--body); align-items: center; }
   .why li:last-child { border-bottom: 0; }
   .why .arr { font: 11px var(--mono); color: var(--muted); }
   .why .p { font: 10.5px var(--mono); color: var(--muted); text-align: right; }
@@ -183,73 +394,41 @@
   .scale.ax { font-size: 12px; color: var(--text); }
   .tip { font: 11.5px var(--mono); color: var(--muted); min-height: 15px; margin-top: 5px; }
   .outcome { font: 12.5px/1.5 var(--mono); margin-top: 6px; }
-  .src { font: 12px/1.5 var(--mono); color: var(--muted); margin: 6px 0 0; padding-left: 16px; }
-  .perm { margin: 12px 16px 0; padding: 9px 10px; border: 1px solid var(--line2); border-radius: 8px; font: 600 12px var(--mono);
+  .src { font: 12px/1.5 var(--body); color: var(--muted); margin: 6px 0 0; padding-left: 16px; }
+  .perm { margin: 12px 16px 0; padding: 9px 10px; border: 1px solid var(--line2); border-radius: 8px; font: 600 12px var(--ui);
           letter-spacing: .06em; text-align: center; white-space: nowrap; background: rgba(255,255,255,.02); }
-  .note { font-size: 13px; color: var(--muted); margin-top: 7px; line-height: 1.45; }
-  .empty { padding: 18px 16px; color: var(--muted); font-size: 14px; }
-  .empty .headline { color: var(--text); font-size: 14.5px; line-height: 1.5; margin: 10px 0; }
-  .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 8px; }
-  .kv .v { font: 13px var(--mono); margin-top: 2px; color: var(--text); }
+  .note { font: 13px/1.45 var(--body); color: var(--muted); margin-top: 7px; }
+  .satrow { display: grid; grid-template-columns: 1fr auto; gap: 6px; font: 12.5px/1.45 var(--mono); padding: 4px 0; border-bottom: 1px dashed var(--line); }
 
-  /* floating square map controls (top right of the map area) */
-  #ctrls { position: absolute; top: var(--row2); right: calc(var(--g) + var(--right-w) + var(--gap)); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
-  #ctrls button { pointer-events: auto; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--text);
-                  background: var(--sheen), var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow);
-                  font: 600 11px var(--mono); letter-spacing: .04em; transition: border-color 160ms ease-out, color 160ms ease-out; }
-  #ctrls button:hover { border-color: rgba(255,106,43,.55); }
-  #ctrls button.on { color: var(--ember); border-color: rgba(255,106,43,.55); }
-  #ctrls .sep { height: 4px; }
-  #layersmenu { top: var(--row2); right: calc(var(--g) + var(--right-w) + var(--gap) + 48px); padding: 10px 12px; display: none; min-width: 220px; }
-  #layersmenu.open { display: block; }
-  #layersmenu label { display: flex; align-items: center; gap: 8px; font: 12px var(--mono); letter-spacing: .04em; padding: 4px 0; cursor: pointer; }
-  #layersmenu input { accent-color: var(--ember); }
+  /* status chips */
+  .chip { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font: 600 10.5px var(--ui); letter-spacing: .08em;
+          padding: 3px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+  .chip i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+  .s-send { color: var(--send); } .s-recheck { color: var(--recheck); } .s-lower { color: var(--lower); } .s-none { color: var(--faint); }
+  .chip.s-send { background: rgba(255,77,46,.12); box-shadow: 0 0 12px rgba(255,77,46,.35); }
+  .chip.s-recheck { background: rgba(242,178,51,.1); }
+  .chip.s-lower { background: rgba(138,148,163,.08); }
 
-  /* floating legend card (bottom right of the map area, above the timeline) */
-  #legend { right: calc(var(--g) + var(--right-w) + var(--gap)); bottom: var(--above-tl); padding: 10px 14px 11px; font: 11.5px var(--mono); letter-spacing: .04em; }
-  #legend div.it { display: flex; align-items: center; gap: 9px; margin: 4px 0; white-space: nowrap; }
-  #legend .sw { width: 16px; height: 10px; border: 2px solid; border-radius: 3px; flex-shrink: 0; }
-  .detsw { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin: 0 3px;
-           background: radial-gradient(circle, #FFE9C4 0 28%, rgba(255,233,196,.3) 48%, transparent 72%); }
-
-  /* bottom timeline */
-  #bottom { left: var(--g); right: var(--g); bottom: var(--tl-b); height: var(--tl-h); display: grid; grid-template-columns: 300px minmax(0, 1fr); overflow: hidden; }
-  #tlctl { padding: 12px 14px; border-right: 1px solid var(--line); display: flex; flex-direction: column; justify-content: center; gap: 9px; min-height: 0; }
-  #tlctl .modes { display: flex; gap: 4px; }
-  #tlctl .modes button { flex: 1; font: 11px var(--mono); letter-spacing: .06em; padding: 6px 7px; border-radius: 7px; border: 1px solid var(--line);
-                         color: var(--muted); white-space: nowrap; transition: color 160ms ease-out, border-color 160ms ease-out; }
-  #tlctl .modes button.on { color: var(--text); border-color: rgba(255,106,43,.6); background: rgba(255,106,43,.1); }
-  #tlctl .steps { display: flex; align-items: center; gap: 4px; }
-  #tlctl .steps button { border: 1px solid var(--line); border-radius: 7px; padding: 4px 9px; font: 11px var(--mono); white-space: nowrap; }
-  #tlctl .steps button:hover { border-color: var(--line2); }
-  #tlday { font: 500 12.5px var(--mono); letter-spacing: .04em; white-space: nowrap; margin-left: 6px; color: var(--text); }
-  #tlmain { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 8px 18px 4px 16px; }
-  #tlhead { font: 11.5px var(--mono); letter-spacing: .03em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 17px; }
-  #tl { position: relative; flex: 1; min-height: 0; }
-  #tl svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; cursor: pointer; }
-  #tlsvg:focus { outline: none; }
-  #tlsvg:focus-visible { outline: 1px solid var(--ember); }
-
-  /* info button + popover: secondary explanations stay one hover/focus away */
-  .hrow.l { justify-content: flex-start; gap: 7px; }
+  /* info button + popover */
   .info { display: inline-grid; place-items: center; width: 18px; height: 18px; margin: -3px 0; border-radius: 50%; color: var(--muted);
           flex-shrink: 0; transition: color 160ms ease-out; }
   .info:hover, .info:focus-visible, .info.open { color: var(--ember); outline: none; }
   .info svg { width: 14px; height: 14px; display: block; }
   #ipop { position: fixed; z-index: 1200; max-width: 340px; padding: 10px 12px 11px; border-radius: 10px; pointer-events: none;
           background: rgba(18,19,22,.97); border: 1px solid var(--line2); box-shadow: var(--shadow);
-          font: 11.5px/1.55 var(--mono); letter-spacing: .02em; color: var(--muted); opacity: 0; transition: opacity 160ms ease-out; }
+          font: 12.5px/1.55 var(--body); color: var(--muted); opacity: 0; transition: opacity 160ms ease-out; }
   #ipop.show { opacity: 1; }
   #ipop::before { content: ""; position: absolute; left: -1px; top: -1px; width: 12px; height: 12px; border-left: 2px solid var(--ember);
                   border-top: 2px solid var(--ember); border-top-left-radius: 10px; }
   #ipop b { color: var(--text); font-weight: 500; }
-  #ipop[data-k="prose"] { font: 13px/1.5 var(--sans); letter-spacing: 0; }
+  #ipop[data-k="prose"] { font-size: 13px; }
   body.pres #ipop { font-size: 14px; max-width: 420px; } body.pres #ipop[data-k="prose"] { font-size: 15.5px; }
 
-  /* safety strip: a thin solid bar under the timeline; outside the scaled UI layer so every line always fits */
-  #safety { position: fixed; left: 0; right: 0; bottom: 0; height: var(--safe-h); z-index: 3; display: flex; align-items: center; gap: 16px;
-            padding: 0 16px; background: var(--bg); border-top: 1px solid var(--line); font: 12px var(--mono); color: var(--muted);
-            white-space: nowrap; overflow: hidden; }
+  /* safety strip: docked under the main content on every view; wraps to two lines when narrow, never clipped */
+  #safety { position: fixed; left: var(--side-w); right: 0; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; align-content: center;
+            gap: 2px 16px; padding: 6px 16px; min-height: 28px; background: var(--bg); border-top: 1px solid var(--line);
+            font: 12px var(--mono); color: var(--muted); transition: left 180ms ease-out; }
+  #safety span { white-space: nowrap; }
   #safety b { color: var(--text); font-weight: 600; }
 
   /* map marks */
@@ -269,7 +448,6 @@
                        0 100%, 0 70%, 1px 70%, 1px calc(100% - 1px), 30% calc(100% - 1px), 30% 100%, 0 100%); }
   .maplabel { font: 11.5px var(--mono); letter-spacing: .04em; color: var(--text); white-space: nowrap; transform: translate(-50%, -50%);
               background: rgba(11,12,14,.7); border-radius: 4px; padding: 1px 6px; }
-  /* callout card on the map: ember L-corner, alert icon, two lines, leader line to the scar */
   .callout { position: relative; width: 0; height: 0; pointer-events: none; }
   .callout svg.ld { position: absolute; left: 0; top: 0; overflow: visible; }
   .callout .cpos { position: absolute; }
@@ -283,64 +461,163 @@
   .cbox .l2 span, .cbox .l3 { color: var(--muted); }
   .cbox .l3 { grid-column: 2; font-size: 10.5px; color: var(--faint); }
   .cbox .l3.a { color: var(--muted); }
-  .satrow { display: grid; grid-template-columns: 1fr auto; gap: 6px; font: 12.5px/1.45 var(--mono); padding: 4px 0; border-bottom: 1px dashed var(--line); }
 
-  /* presentation mode (press P): the floating UI at 125%, search and filters hidden; the map and the safety strip are not scaled */
-  body.pres #ui { zoom: 1.25; }
+  /* presentation mode (press P): sidebar collapsed, the view's content at 125%, search and filters hidden; map and safety strip not scaled */
+  body.pres .view { zoom: 1.25; }
   body.pres .filters, body.pres #search { display: none; }
   body.pres #ctrls button[data-c="pres"] { color: var(--ember); border-color: rgba(255,106,43,.55); }
 
   /* laptops */
-  @media (max-width: 1600px) { #safety { font-size: 11px; gap: 12px; padding: 0 12px; } }
-  @media (max-width: 1500px) { :root { --left-w: 350px; --right-w: 410px; } .kpi .v { font-size: 34px; } }
-  @media (max-height: 940px) { :root { --kpi-h: 88px; --tl-h: 112px; } .kpi .v { font-size: 34px; } .big { font-size: 56px; } }
-  /* below laptop width the safety strip wraps to two lines instead of clipping */
-  @media (max-width: 1420px) { :root { --safe-h: 44px; } #safety { flex-wrap: wrap; align-content: center; row-gap: 2px; } }
+  @media (max-width: 1600px) { body.drawer-open #legend { display: none; } #safety { font-size: 11px; gap: 2px 12px; padding: 5px 12px; } :root { --rail-w: 310px; --drawer-w: 410px; --col-w: 360px; } }
+  @media (max-height: 940px) { .page { padding: 22px 28px 26px; } :root { --gut: 20px; } .kpi { height: 100px; } .kpi .v { font-size: 34px; }
+    .phd h1 { font-size: 26px; } .ovrow .card { height: 138px; } .crow { padding: 6px 6px; } .crow .rk { font-size: 19px; }
+    .ovgrid { min-height: 300px; } .chd { margin-bottom: 10px; } .cardfoot { padding-top: 8px; } .big { font-size: 56px; } .hero .bign { font-size: 46px; } .statbig { font-size: 38px; } }
 </style>
 </head>
-<body>
-<div id="map" aria-label="Map of burn scars"></div>
-<div id="vignette"></div>
-<div id="coords">LAT —  LON —</div>
+<body data-view="overview">
 
-<div id="ui">
-  <header id="top" class="panel">
-    <div class="sys">ZOMBIEWATCH <span>// HOLDOVER RISK MONITOR</span></div>
-    <div class="opsday" id="opsday">—</div>
-    <div class="grow"></div>
-    <div class="fresh" id="fresh"></div>
+<nav id="side" aria-label="ZombieWatch">
+  <div class="brand">
+    <div class="wm">Z<span>OMBIEWATCH</span></div>
+    <button id="sidemin" aria-label="Collapse sidebar" title="Collapse sidebar">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8.5 3 4.5 7l4 4M12 3 8 7l4 4" opacity=".55"/><path d="M8.5 3 4.5 7l4 4"/></svg></button>
+  </div>
+  <div class="tagline">Holdover risk monitor</div>
+  <div id="nav">
+    <a href="#overview" data-v="overview" title="Overview"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="5.5" height="5.5" rx="1.5"/><rect x="10.5" y="2" width="5.5" height="5.5" rx="1.5"/><rect x="2" y="10.5" width="5.5" height="5.5" rx="1.5"/><rect x="10.5" y="10.5" width="5.5" height="5.5" rx="1.5"/></svg><span>Overview</span></a>
+    <a href="#map" data-v="map" title="Live Map"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M1.8 4.2 6.3 2.5l5.4 2 4.5-1.7v11l-4.5 1.7-5.4-2-4.5 1.7v-11Z"/><path d="M6.3 2.5v11M11.7 4.5v11"/></svg><span>Live Map</span></a>
+    <a href="#scars" data-v="scars" title="Scars"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M6.5 4.5h9M6.5 9h9M6.5 13.5h9"/><circle cx="3" cy="4.5" r=".9" fill="currentColor"/><circle cx="3" cy="9" r=".9" fill="currentColor"/><circle cx="3" cy="13.5" r=".9" fill="currentColor"/></svg><span>Scars</span></a>
+    <a href="#lachman" data-v="lachman" title="Case Study: Lachman"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3.2 6.2A6.5 6.5 0 1 1 2.5 9"/><path d="M2.6 2.8v3.6h3.6"/><path d="M9 5.5V9l2.4 1.6"/></svg><span>Case Study: Lachman</span></a>
+    <a href="#results" data-v="results" title="Model &amp; Results"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 15.5h13"/><path d="M4.5 12.5v-4M9 12.5v-8M13.5 12.5v-6"/></svg><span>Model &amp; Results</span></a>
+    <a href="#data" data-v="data" title="Data &amp; Safety"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M9 1.8 15 4v4.6c0 3.6-2.5 6.5-6 7.6-3.5-1.1-6-4-6-7.6V4l6-2.2Z"/><path d="m6.3 9 1.9 1.9 3.6-3.8" stroke-linecap="round"/></svg><span>Data &amp; Safety</span></a>
+  </div>
+  <div class="grow"></div>
+  <div class="foot">
+    <div id="fresh"></div>
     <div class="advisory">ADVISORY ONLY — DECISIONS BY FIRE AGENCY</div>
-  </header>
+  </div>
+</nav>
 
-  <section id="kpis" aria-label="Today's counts">
-    <div class="kpi panel"><div class="label">Scars monitored</div><div class="v" id="nScars">—</div><div class="cap" id="capScars">—</div></div>
-    <div class="kpi panel ember"><div class="label">Send crew today</div><div class="v" id="nSend">—</div><div class="cap" id="capSend">—</div></div>
-    <div class="kpi panel"><div class="label">Recheck</div><div class="v" id="nRecheck">—</div><div class="cap" id="capRecheck">—</div></div>
-    <div class="kpi panel"><div class="label">VIIRS detections · 24H</div><div class="v" id="nDet">—</div><div class="cap" id="capDet">—</div></div>
+<div id="stage">
+  <div id="map" aria-label="Map of burn scars"></div>
+  <div id="vignette"></div>
+  <div id="coords">LAT —  LON —</div>
+</div>
+
+<main id="views">
+  <!-- 1. Overview -->
+  <section class="view page" id="v-overview" aria-label="Overview">
+    <header class="phd">
+      <div><div class="eyebrow">Daily holdover watch · California</div>
+        <h1>Which contained scars need a second look today</h1>
+        <p class="sub" id="ovsub"></p></div>
+      <div class="daypick"><button data-dstep="-1" aria-label="Previous day">◀</button><span class="daychip">—</span><button data-dstep="1" aria-label="Next day">▶</button></div>
+    </header>
+    <section class="kpis" aria-label="Today's counts">
+      <div class="kpi card"><div class="label">Scars monitored</div><div class="v" id="nScars">—</div><div class="cap" id="capScars">—</div></div>
+      <div class="kpi card ember"><div class="label">Send crew today</div><div class="v" id="nSend">—</div><div class="cap" id="capSend">—</div></div>
+      <div class="kpi card"><div class="label">Recheck</div><div class="v" id="nRecheck">—</div><div class="cap" id="capRecheck">—</div></div>
+      <div class="kpi card"><div class="label">VIIRS detections · 24H</div><div class="v" id="nDet">—</div><div class="cap" id="capDet">—</div></div>
+    </section>
+    <div class="ovgrid">
+      <div class="card mapcard"><div class="chd"><span class="t">Statewide · scars on today's list</span><span class="s" id="omapcap"></span></div><div id="omap"></div></div>
+      <div class="card crew"><div class="chd"><span class="t">Today's crew list</span><span class="s" id="crewcap"></span></div>
+        <div id="crewlist"></div>
+        <div class="cardfoot"><span id="crewnote"></span><a href="#scars">Full ranked table →</a></div></div>
+    </div>
+    <div class="ovrow">
+      <div class="card"><div class="chd"><span class="t">Send-crew scars per day</span><span class="s" id="sparkcap0"></span></div>
+        <svg class="spark" id="spark" preserveAspectRatio="none" aria-label="Send-crew scars per day"></svg>
+        <div class="sparkcap" id="sparkcap"></div></div>
+      <div class="card"><div class="chd"><span class="t">Satellite detections, last 7 days</span><span class="s">S-NPP · LISTED SCARS +375 M</span></div>
+        <svg class="spark" id="det7" preserveAspectRatio="none" aria-label="Satellite detections in listed scars, last 7 days"></svg>
+        <div class="sparkcap" id="det7cap"></div></div>
+    </div>
   </section>
 
-  <aside id="left" class="panel" aria-label="Daily ranked list">
-    <div class="phead">
-      <div class="hrow l"><div class="label" id="listtitle">Daily list · ranked by risk score</div>
-        <button class="info" data-tip="rulebox" aria-label="How the daily rule works"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 7.2v4.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg></button></div>
+  <!-- 2. Live Map -->
+  <section class="view mapview" id="v-map" aria-label="Live map">
+    <aside id="rail" class="panel fl" data-edge="left" aria-label="Daily ranked list">
+      <div class="rhead">
+        <div class="rt"><h2>Live map</h2>
+          <button class="info" data-tip="rulebox" aria-label="How the daily rule works"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 7.2v4.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg></button>
+          <span style="flex:1"></span>
+          <button class="ibtn" id="railmin" aria-label="Collapse list" title="Collapse list"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7.5 2 3.5 6l4 4"/></svg></button></div>
+        <div class="vlab">Daily list</div>
+        <div class="rsub"><span class="daychip">—</span><span class="label">Ranked by score</span></div>
+      </div>
       <div id="rulebox" hidden></div>
+      <div id="list" role="list"></div>
+      <div id="listfoot"></div>
+    </aside>
+    <aside id="drawer" class="panel fl" data-edge="right" aria-label="Selected scar detail">
+      <button class="ibtn" id="dclose" aria-label="Close detail" title="Close (Esc)"><svg width="11" height="11" viewBox="0 0 11 11" stroke="currentColor" stroke-width="1.5"><path d="m1.5 1.5 8 8m0-8-8 8"/></svg></button>
+      <div id="detail"></div>
+    </aside>
+    <div id="legend" class="panel fl" aria-label="Map legend">
+      <div class="label" style="margin-bottom:5px">Legend</div>
+      <div class="it"><span class="sw" style="border-color:var(--send);background:rgba(255,77,46,.18);box-shadow:0 0 8px rgba(255,106,43,.55)"></span>SEND CREW</div>
+      <div class="it"><span class="sw" style="border-color:var(--recheck);background:rgba(242,178,51,.12)"></span>RECHECK</div>
+      <div class="it"><span class="sw" style="border-color:var(--lower);background:rgba(138,148,163,.12)"></span>LOWER RISK — STILL VERIFY</div>
+      <div class="it"><span class="sw" style="border-color:var(--text);border-radius:50%;width:12px;height:12px;margin:0 2px"></span>SCHEMATIC OUTLINE (LACHMAN)</div>
+      <div class="it"><span class="sw" style="border-color:var(--text);border-style:dashed;border-width:1px"></span>FINAL PERIMETER · 2025 FIRES</div>
+      <div class="it"><span class="detsw"></span><span id="detlegend">VIIRS DETECTION · S-NPP · LAST 7 D</span></div>
+    </div>
+    <!-- #ctrls and #bottom are moved here or into Case Study by the router -->
+  </section>
+
+  <!-- 3. Scars -->
+  <section class="view page" id="v-scars" aria-label="Scars table">
+    <header class="phd">
+      <div><div class="eyebrow">Daily list</div><h1>Scars, ranked for the day</h1>
+        <p class="sub" id="scsub"></p></div>
+      <div class="daypick"><button data-dstep="-1" aria-label="Previous day">◀</button><span class="daychip">—</span><button data-dstep="1" aria-label="Next day">▶</button></div>
+    </header>
+    <div class="tools">
       <div class="filters" role="group" aria-label="Filter by status">
         <button class="on" data-f="ALL">ALL</button>
         <button data-f="SEND CREW">SEND CREW</button>
         <button data-f="RECHECK">RECHECK</button>
-        <button data-f="LOWER RISK">LOWER</button>
+        <button data-f="LOWER RISK">LOWER RISK</button>
       </div>
       <input id="search" placeholder="SEARCH ANY SCAR · NAME / ID" aria-label="Search scars" autocomplete="off">
     </div>
-    <div id="list" role="list"></div>
-    <div id="listfoot"></div>
-  </aside>
+    <div class="card tcard">
+      <div class="tscroll"><table class="st" aria-label="Ranked scars">
+        <thead><tr><th>Rank</th><th>Scar</th><th>C+day</th><th>Score · band</th><th>Status</th><th class="r">Gust 72 h</th><th class="r">Min RH 72 h</th><th class="r">VIIRS</th></tr></thead>
+        <tbody id="tbody"></tbody></table></div>
+      <div class="tfoot" id="tfoot"></div>
+    </div>
+  </section>
 
-  <aside id="right" class="panel" aria-label="Selected scar detail">
-    <div id="detail"></div>
-  </aside>
+  <!-- 4. Case Study: Lachman -->
+  <section class="view mapview" id="v-lachman" aria-label="Case study: Lachman">
+    <div id="casebar" class="panel fl" data-edge="top">
+      <span class="tag">CASE STUDY · NEVER TRAINED OR TESTED ON</span>
+      <h1>Lachman Fire → Palisades Fire</h1>
+      <div class="meta" id="casemeta"></div>
+    </div>
+    <aside id="casecol" class="panel fl" data-edge="right" aria-label="Case study summary"></aside>
+  </section>
 
-  <div id="ctrls" role="toolbar" aria-label="Map controls">
+  <!-- 5. Model & Results -->
+  <section class="view page" id="v-results" aria-label="Model and results">
+    <header class="phd"><div><div class="eyebrow">Model &amp; results</div><h1>How well it would have worked</h1>
+      <p class="sub" id="ressub"></p></div></header>
+    <div class="rgrid" id="rgrid"></div>
+  </section>
+
+  <!-- 6. Data & Safety -->
+  <section class="view page" id="v-data" aria-label="Data and safety">
+    <header class="phd"><div><div class="eyebrow">Data &amp; safety</div><h1>What it uses, and what it must never be used for</h1>
+      <p class="sub">Public data only, processed by numbered scripts that anyone can re-run. Every number in this app comes from those scripts.</p></div></header>
+    <div class="rgrid" id="dgrid"></div>
+  </section>
+</main>
+
+<!-- shared map controls and timeline: mounted into Live Map or Case Study -->
+<div id="parking" hidden>
+  <div id="ctrls" class="fl" role="toolbar" aria-label="Map controls">
     <button data-c="in" aria-label="Zoom in" title="Zoom in">
       <svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.5"/></svg></button>
     <button data-c="out" aria-label="Zoom out" title="Zoom out">
@@ -350,29 +627,15 @@
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M8 2 1.5 5.5 8 9l6.5-3.5L8 2Z"/><path d="m1.5 8.5 6.5 3.5 6.5-3.5"/><path d="m1.5 11 6.5 3.5 6.5-3.5" opacity=".55"/></svg></button>
     <button data-c="basemap" id="bmbtn" aria-label="Switch basemap" title="Basemap: satellite / dark">SAT</button>
     <button data-c="pres" aria-label="Presentation mode (P)" title="Presentation mode (P)">P</button>
+    <div id="layersmenu" class="panel" role="group" aria-label="Map layers">
+      <div class="label" style="margin-bottom:4px">Layers</div>
+      <label><input type="checkbox" data-l="det" checked> VIIRS DETECTIONS</label>
+      <label><input type="checkbox" data-l="grid" checked> LAT / LON GRID</label>
+    </div>
   </div>
-  <div id="layersmenu" class="panel" role="group" aria-label="Map layers">
-    <div class="label" style="margin-bottom:4px">Layers</div>
-    <label><input type="checkbox" data-l="det" checked> VIIRS DETECTIONS</label>
-    <label><input type="checkbox" data-l="grid" checked> LAT / LON GRID</label>
-  </div>
-
-  <div id="legend" class="panel" aria-label="Map legend">
-    <div class="label" style="margin-bottom:5px">Legend</div>
-    <div class="it"><span class="sw" style="border-color:var(--send);background:rgba(255,77,46,.18);box-shadow:0 0 8px rgba(255,106,43,.55)"></span>SEND CREW</div>
-    <div class="it"><span class="sw" style="border-color:var(--recheck);background:rgba(242,178,51,.12)"></span>RECHECK</div>
-    <div class="it"><span class="sw" style="border-color:var(--lower);background:rgba(138,148,163,.12)"></span>LOWER RISK — STILL VERIFY</div>
-    <div class="it"><span class="sw" style="border-color:var(--text);border-radius:50%;width:12px;height:12px;margin:0 2px"></span>SCHEMATIC OUTLINE (LACHMAN)</div>
-    <div class="it"><span class="sw" style="border-color:var(--text);border-style:dashed;border-width:1px"></span>FINAL PERIMETER · 2025 FIRES</div>
-    <div class="it"><span class="detsw"></span><span id="detlegend">VIIRS DETECTION · S-NPP · LAST 7 D</span></div>
-  </div>
-
-  <footer id="bottom" class="panel">
+  <footer id="bottom" class="panel fl" data-edge="bottom">
     <div id="tlctl">
-      <div class="modes" role="group" aria-label="Timeline mode">
-        <button data-m="ops">DAILY 2023–25</button>
-        <button data-m="replay">LACHMAN REPLAY</button>
-      </div>
+      <div class="tll" id="tll">Daily 2023–25</div>
       <div class="steps">
         <button id="prev" aria-label="Previous day">◀</button>
         <button id="play" aria-label="Play">▶ PLAY</button>
@@ -413,21 +676,25 @@ const day = (iso) => Math.round(new Date(iso.slice(0, 10) + "T00:00:00Z").getTim
 const iso = (d) => new Date(d * 864e5).toISOString().slice(0, 10);
 const dname = (d) => { const s = iso(d); return `${MON[+s.slice(5, 7) - 1]} ${s.slice(8)} ${s.slice(0, 4)}`; };
 const fmt = (n, d = 0) => Number(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (x, d = 0) => (x * 100).toFixed(d) + "%";
 const localPos = (t) => day(t) + (+t.slice(11, 13) * 60 + +t.slice(14, 16)) / 1440;   // ISO with offset -> local day + fraction
 const utcHM = (t) => new Date(t).toISOString().slice(11, 16);
 const EMBER = "#FF6A2B", TXT = "#E6E8EB", MUTED = "#8B929C", FAINT = "#5B626C", HAIR = "rgba(255,255,255,.08)";
+const MONO = "Geist Mono";
 
 let scars = [], lach = null, replay = null, meta = null, rule = null;
 const layers = new Map();
-let mode = "replay", opsDay = 0, replayIdx = 5, filter = "ALL", query = "", selected = null, playTimer = null;
+let mode = "ops", opsDay = 0, replayIdx = 5, filter = "ALL", query = "", selected = null, playTimer = null;
 let P0 = 0, P1 = 0, opsCounts = null, replayRank = new Map();
 let det = null, detByFire = new Map(), replayDet = [], lachDet = [];
+let view = "overview";
 const REPLAY_ZOOM = 13;                      // replay opens at this zoom ...
 const REPLAY_POS = { x: .3, y: .4 };         // ... with the Lachman scar here in the open map area: left of and above its middle,
                                              //     so Palisades homes and the coast are in frame
 const CA_BOUNDS = [[32.5, -124.5], [42.0, -114.1]];
 const DET_COLOR = "#FFE9C4", DET_DAYS = 7;   // warm white: heat, kept apart from the three status colors
 const LACH_ZONE_M = 102 + 375;               // schematic 8-acre circle (radius ~102 m) + one 375 m VIIRS pixel
+const isMapView = () => view === "map" || view === "lachman";
 
 // ---------- map ----------
 const map = L.map("map", { zoomControl: false, preferCanvas: true, attributionControl: true, minZoom: 5 })
@@ -447,11 +714,21 @@ function setBasemap(k) {
   $("#bmbtn").textContent = k === "sat" ? "SAT" : "DARK";
 }
 
-// The open map area between the floating panels, in map (= window) pixels.
+// The open map area between the current view's floating panels, in map-container pixels.
+// Panels mark the side they sit on with data-edge; a closed drawer is off-stage and does not count.
 function viewRect() {
-  const l = $("#left").getBoundingClientRect(), r = $("#right").getBoundingClientRect();
-  const t = $("#kpis").getBoundingClientRect(), b = $("#bottom").getBoundingClientRect();
-  return { x0: l.right, x1: r.left, y0: t.bottom, y1: b.top };
+  const st = $("#stage").getBoundingClientRect();
+  let x0 = 0, x1 = st.width, y0 = 0, y1 = st.height;
+  for (const el of document.querySelectorAll(".view.on [data-edge]")) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height || r.left >= st.right - 1) continue;
+    const e = el.dataset.edge;
+    if (e === "left") x0 = Math.max(x0, r.right - st.left);
+    if (e === "right") x1 = Math.min(x1, r.left - st.left);
+    if (e === "top") y0 = Math.max(y0, r.bottom - st.top);
+    if (e === "bottom") y1 = Math.min(y1, r.top - st.top);
+  }
+  return { x0, x1, y0, y1 };
 }
 function viewPadding(extra = 24) {
   const v = viewRect(), s = map.getSize();
@@ -465,10 +742,11 @@ function replayCenter(z = REPLAY_ZOOM) {
 }
 // Keep the map attribution inside the open map area, just above the timeline.
 function syncLayout() {
-  const v = viewRect(), root = document.documentElement.style;
+  const v = viewRect(), root = document.documentElement.style, st = $("#stage").getBoundingClientRect();
+  const lg = view === "map" ? ($("#legend").getBoundingClientRect().width || 0) + 12 : 0;
   root.setProperty("--al", `${Math.round(v.x0 + 8)}px`);
-  root.setProperty("--ab", `${Math.round(window.innerHeight - v.y1 + 8)}px`);
-  root.setProperty("--aw", `${Math.max(200, Math.round(v.x1 - v.x0 - 16 - ($("#legend").getBoundingClientRect().width || 0)))}px`);
+  root.setProperty("--ab", `${Math.round(st.height - v.y1 + 8)}px`);
+  root.setProperty("--aw", `${Math.max(200, Math.round(v.x1 - v.x0 - 16 - lg))}px`);
 }
 
 const grid = L.layerGroup().addTo(map);
@@ -487,7 +765,6 @@ function showCoords() {
   const { lat, lng } = map.containerPointToLatLng(cursorPt);
   coords.textContent = `LAT ${lat.toFixed(4)}°${lat >= 0 ? "N" : "S"}  LON ${Math.abs(lng).toFixed(4)}°${lng < 0 ? "W" : "E"}`;
   coords.style.display = "block";
-  // just below-right of the cursor; flip near the right or bottom edge; never outside the map
   const { x, y } = cursorPt, sz = map.getSize(), w = coords.offsetWidth, h = coords.offsetHeight;
   let px = x + 16 + w > sz.x ? x - 16 - w : x + 16, py = y + 18 + h > sz.y ? y - 12 - h : y + 18;
   px = Math.max(4, Math.min(sz.x - w - 4, px)); py = Math.max(4, Math.min(sz.y - h - 4, py));
@@ -553,6 +830,15 @@ function setKPI(id, v) {
     if (q < 1) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+  setTimeout(() => { if (el.dataset.tok === tok) el.textContent = fmt(v); }, dur + 150);   // final value even if frames are throttled
+}
+// VIIRS detections on day D (Pacific) in the listed scars (+375 m), or in the replay area during the replay.
+function detCount(D, list) {
+  if (!det) return 0;
+  if (mode === "replay") return replayDet.filter(x => x.properties.d === D).length;
+  const seen = new Set();
+  for (const [f] of list) for (const x of detByFire.get(f.properties.fire_id) || []) if (x.properties.d === D) seen.add(x);
+  return seen.size;
 }
 
 function render() {
@@ -560,23 +846,16 @@ function render() {
   const D = curDay(), list = onList(D);
   const n = { "SEND CREW": 0, "RECHECK": 0, "LOWER RISK": 0 };
   for (const [, e] of list) if (e.status) n[e.status]++;
-  $("#opsday").textContent = `${dname(D)} PT`;
-  // KPI tiles: today's list, and VIIRS detections on day D (Pacific) in the listed scars (+375 m), or in the replay area
-  let nDet = 0;
-  if (det) {
-    if (mode === "replay") nDet = replayDet.filter(x => x.properties.d === D).length;
-    else { const seen = new Set();
-      for (const [f] of list) for (const x of detByFire.get(f.properties.fire_id) || []) if (x.properties.d === D) seen.add(x);
-      nDet = seen.size; }
-  }
-  setKPI("#nScars", list.length); setKPI("#nSend", n["SEND CREW"]); setKPI("#nRecheck", n["RECHECK"]); setKPI("#nDet", nDet);
+  document.querySelectorAll(".daychip").forEach(x => { x.textContent = `${dname(D)} PT`; });
+  // KPI tiles (Overview): today's list, and VIIRS detections on day D
+  setKPI("#nScars", list.length); setKPI("#nSend", n["SEND CREW"]); setKPI("#nRecheck", n["RECHECK"]); setKPI("#nDet", detCount(D, list));
   kpiCounted = true;
   $("#capScars").textContent = `${n["LOWER RISK"]} LOWER RISK — STILL VERIFY`;
   $("#capSend").textContent = `TOP ${rule.top_n} AND RED FLAG`;
   $("#capRecheck").textContent = `TOP ${rule.top_n}, NO RED FLAG`;
   $("#capDet").textContent = mode === "replay" ? "S-NPP · REPLAY AREA" : "S-NPP · LISTED SCARS +375 M";
 
-  const shown = list.filter(([, e]) => filter === "ALL" || e.status === filter);
+  const shown = list;   // the map always shows the whole list; status filters live on the Scars table
   scarLayer.clearLayers();
   const shownSet = new Set();
   for (const [f, e] of shown) {
@@ -591,11 +870,14 @@ function render() {
   renderHalos(shown);
   renderPulses(shown);
   renderDetections(D, shown);
-  renderList(list, shown);
   renderReplayLayer();
-  renderCallout();
-  renderTimeline();
-  if (selected) renderDetail(); else renderEmpty();
+  document.body.classList.toggle("drawer-open", view === "map" && !!selected && mode === "ops");
+  if (selected && mode === "ops") renderDetail(); else $("#detail").innerHTML = "";
+  if (view === "map") renderList(list);
+  if (view === "overview") renderOverview(list, D, n);
+  if (view === "scars") renderTable(list, D);
+  if (view === "lachman") renderCase(D);
+  if (isMapView()) { renderCallout(); renderTimeline(); } else calloutLayer.clearLayers();
 }
 
 // Soft ember glow under every SEND CREW scar (a wide, faint outline drawn below the scar).
@@ -629,7 +911,7 @@ function renderPulses(shown = lastShown) {
   }
 }
 map.on("moveend", () => renderPulses());
-map.on("zoomend", () => { if (lach) { if (mode === "replay") renderReplayLayer(); renderCallout(); } });   // sizes follow the zoom
+map.on("zoomend", () => { if (lach && isMapView()) { if (mode === "replay") renderReplayLayer(); renderCallout(); } });   // sizes follow the zoom
 // A scar's width on screen at the current zoom, in pixels.
 function scarPx(f) {
   const bb = layers.get(f.properties.inc_id).getBounds();
@@ -678,49 +960,164 @@ function renderDetections(D, shown) {
   $("#detlegend").textContent = `VIIRS DETECTION · S-NPP · ${seen.size} IN LAST ${DET_DAYS} D`;
 }
 
-// ---------- the ranked list rail ----------
+// ---------- Live Map: the slim ranked list rail ----------
+function chipText(e) { return e ? (e.status ? e.status : "BURNING") : "NOT ON LIST"; }
 function rowHTML(f, e) {
   const p = f.properties, s = S(e && e.status);
   const rk = e ? "#" + String(e.rank).padStart(2, "0") : "—";
-  const chip = e ? (e.status ? (e.status === "LOWER RISK" ? "LOWER RISK" : e.status) : "BURNING") : "NOT ON LIST";
-  const k = e ? e.k : null, pct = k == null ? 0 : Math.min(100, k / 30 * 100);
+  const k = e ? e.k : null, pctk = k == null ? 0 : Math.min(100, k / 30 * 100);
   const cont = p.contained_pt ? `${p.contained_pt.slice(5, 10)} ${p.contained_pt.slice(11, 16)} PT` : p.cont_date;
   const r3 = `${fmt(p.acres)} AC · CONTAINED ${esc(cont)}${e ? `${e.rf ? ' · <span class="rf">RED FLAG</span>' : ""} · G${fmt(e.gust)} RH${fmt(e.rh)}%` : " · NOT ON TODAY'S LIST"}`;
   return `<button class="row${selected === f ? " sel" : ""}${e ? "" : " off"}" role="listitem" data-id="${esc(p.inc_id)}">
-    <div class="r1"><span class="id">${esc(p.inc_id)}</span><span class="chip ${s.cls}"><i></i>${chip}</span></div>
+    <div class="r1"><span class="id">${esc(p.inc_id)}</span><span class="chip ${s.cls}"><i></i>${chipText(e)}</span></div>
     <div class="r2"><span class="rk">${rk}</span><span>C+0</span>
-      <span class="trk ${s.cls}">${k == null ? "" : `<span class="done" style="width:${pct}%"></span><i style="left:${pct}%"></i>`}</span>
+      <span class="trk ${s.cls}">${k == null ? "" : `<span class="done" style="width:${pctk}%"></span><i style="left:${pctk}%"></i>`}</span>
       <span>${k == null ? "C+30" : "C+" + k + "/30"}</span><span class="sc">${p.score.toFixed(1)}</span></div>
     <div class="r3">${r3}</div></button>`;
 }
-
-function renderList(list, shown) {
+const cutHTML = (N) => `TOP ${N} · CREW CAPACITY <span>· BELOW: LOWER RISK — STILL VERIFY</span>`;
+function renderList(list) {
   const D = curDay(), N = rule.top_n;
+  let html = "", cut = false;
+  for (const [f, e] of list) {
+    if (!cut && e.rank > N) { html += `<div class="cut">${cutHTML(N)}</div>`; cut = true; }
+    html += rowHTML(f, e);
+  }
+  if (!list.length) html = `<div class="empty">No scars on the list on ${dname(D)}: no fire in our data was contained in the 30 days before.</div>`;
+  $("#list").innerHTML = html;
+  $("#listfoot").textContent = `${list.length} ON LIST ${iso(D)} · TOP ${N} RANKED`;
+  const sel = selected && document.querySelector(`.row[data-id="${CSS.escape(selected.properties.inc_id)}"]`);
+  if (sel) sel.scrollIntoView({ block: "nearest" });
+}
+
+// ---------- Scars: the full ranked table (filters and search live here) ----------
+function trHTML(f, e, D) {
+  const p = f.properties, s = S(e && e.status);
+  const k = e ? e.k : null, pk = k == null ? 0 : Math.min(100, k / 30 * 100);
+  const bl = Math.max(0, p.band_lo), bh = Math.min(100, p.band_hi);
+  return `<tr data-id="${esc(p.inc_id)}"${e ? "" : ' class="off"'}>
+    <td class="t-rk">${e ? "#" + String(e.rank).padStart(2, "0") : "—"}</td>
+    <td class="t-id">${esc(p.inc_id)}<small>${fmt(p.acres)} AC · CONTAINED ${esc(p.cont_date)}</small></td>
+    <td><div class="ck ${s.cls}"><span class="trk">${k == null ? "" : `<span class="done" style="width:${pk}%"></span><i style="left:${pk}%"></i>`}</span>
+      <span>${k == null ? "—" : "C+" + k + "/30"}</span></div></td>
+    <td><div class="scc"><b>${p.score.toFixed(1)}</b><span class="msbar" title="Score ${p.score.toFixed(1)} · band ${p.band_lo.toFixed(1)}–${p.band_hi.toFixed(1)}">
+      <span class="fill" style="width:${Math.max(.8, p.score)}%"></span><span class="band" style="left:${bl}%;width:${Math.max(.8, bh - bl)}%"></span></span></div></td>
+    <td><span class="chip ${s.cls}"><i></i>${chipText(e)}</span></td>
+    <td class="r t-num ${e && e.gust > rule.red_flag_gust_mph_over ? "hot" : "cool"}">${e ? fmt(e.gust, 1) + "<small>MPH</small>" : "—"}</td>
+    <td class="r t-num ${e && e.rh < rule.red_flag_rh_pct_under ? "hot" : "cool"}">${e ? fmt(e.rh) + "<small>%</small>" : "—"}</td>
+    <td class="r t-num">${e ? fmt(postContSeen(f, e, D)) : "—"}</td></tr>`;
+}
+function renderTable(list, D) {
+  const N = rule.top_n;
   let html = "", foot;
   if (query) {
     const hits = allScars().filter(f => f.properties.name.toLowerCase().includes(query) || f.properties.inc_id.toLowerCase().includes(query));
     const rows = hits.map(f => [f, entry(f, D)]).sort((a, b) => (a[1] ? a[1].rank : 1e6) - (b[1] ? b[1].rank : 1e6)
       || b[0].properties.d0 - a[0].properties.d0).slice(0, 200);
-    html = rows.map(([f, e]) => rowHTML(f, e)).join("");
-    foot = `${hits.length} MATCH${hits.length === 1 ? "" : "ES"} · SELECT ONE OFF THE LIST TO JUMP TO ITS CONTAINMENT DAY`;
+    html = rows.map(([f, e]) => trHTML(f, e, D)).join("");
+    foot = `${hits.length} MATCH${hits.length === 1 ? "" : "ES"} · A SCAR OFF TODAY'S LIST OPENS ON ITS CONTAINMENT DAY`;
   } else {
+    const shown = list.filter(([, e]) => filter === "ALL" || e.status === filter);
     let cut = false;
     for (const [f, e] of shown) {
-      if (!cut && e.rank > N && filter === "ALL") {
-        html += `<div class="cut">TOP ${N} · CREW CAPACITY <span>· BELOW: LOWER RISK — STILL VERIFY</span></div>`; cut = true;
-      }
-      html += rowHTML(f, e);
+      if (!cut && e.rank > N && filter === "ALL") { html += `<tr class="cutrow"><td colspan="8">${cutHTML(N)}</td></tr>`; cut = true; }
+      html += trHTML(f, e, D);
     }
-    if (!list.length) html = `<div class="empty">No scars on the list on ${dname(D)}: no fire in our data was contained in the 30 days before.</div>`;
-    foot = `${shown.length} SHOWN · ${list.length} ON LIST ${iso(D)} · TOP ${N} RANKED`;
+    if (!list.length) html = `<tr><td colspan="8" class="empty">No scars on the list on ${dname(D)}: no fire in our data was contained in the 30 days before.</td></tr>`;
+    foot = `${shown.length} SHOWN · ${list.length} ON LIST ${iso(D)} · TOP ${N} RANKED · CLICK A ROW TO OPEN IT ON THE LIVE MAP`;
   }
-  $("#list").innerHTML = html;
-  $("#listfoot").textContent = foot;
-  const sel = selected && document.querySelector(`.row[data-id="${CSS.escape(selected.properties.inc_id)}"]`);
-  if (sel) sel.scrollIntoView({ block: "nearest" });
+  $("#tbody").innerHTML = html;
+  $("#tfoot").textContent = foot;
+  $("#scsub").textContent = `Every scar from its containment day through C+30, ranked statewide by risk score. The top ${N} are the assumed daily recheck capacity; `
+    + `red-flag weather in the next ${rule.forecast_hours} h (gust > ${rule.red_flag_gust_mph_over} mph or humidity < ${rule.red_flag_rh_pct_under}%) turns a recheck into Send crew.`;
 }
 
-// ---------- detail panel ----------
+// ---------- Overview ----------
+let omap = null, omapLayer = null;
+function ensureOmap() {
+  if (!omap) {
+    omap = L.map("omap", { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false,
+                           boxZoom: false, keyboard: false, touchZoom: false, zoomSnap: .25, preferCanvas: true });
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 16, attribution: "Tiles &copy; Esri — Esri, HERE, Garmin, &copy; OpenStreetMap contributors" }).addTo(omap);
+    omapLayer = L.layerGroup().addTo(omap);
+  }
+  omap.invalidateSize({ pan: false });
+  omap.fitBounds(CA_BOUNDS, { padding: [10, 10], animate: false });
+}
+function renderOmap(list) {
+  if (!omap) return;
+  omapLayer.clearLayers();
+  const order = { "LOWER RISK": 0, "RECHECK": 1, "SEND CREW": 2 };
+  for (const [f, e] of [...list].sort((a, b) => order[a[1].status] - order[b[1].status])) {
+    const s = S(e.status), send = e.status === "SEND CREW", low = e.status === "LOWER RISK";
+    const ll = f.properties.center;
+    L.circleMarker(ll, { radius: send ? 16 : low ? 7 : 12, stroke: false, fillColor: s.color, fillOpacity: send ? .2 : low ? .1 : .16, interactive: false }).addTo(omapLayer);
+    L.circleMarker(ll, { radius: send ? 5.5 : low ? 3 : 4.5, color: "#0B0C0E", weight: 1, fillColor: s.color, fillOpacity: low ? .75 : 1 })
+      .bindTooltip(`${f.properties.inc_id} · #${e.rank} · ${e.status}`, { className: "zw", direction: "top" })
+      .on("click", () => openInMap(f)).addTo(omapLayer);
+  }
+}
+function renderOverview(list, D, n) {
+  const N = rule.top_n;
+  $("#ovsub").textContent = list.length
+    ? `${list.length} burn scars are on the daily list: every scar from its containment day through C+30. The top ${N} statewide get a recheck; `
+      + `red-flag weather in the next ${rule.forecast_hours} h turns a recheck into Send crew. Advisory only — a fire official decides.`
+    : `No scars are on the daily list on ${dname(D)}.`;
+  $("#omapcap").textContent = `${n["SEND CREW"]} SEND CREW · ${n["RECHECK"]} RECHECK · ${n["LOWER RISK"]} LOWER RISK`;
+  // today's crew list: the top N only
+  const top = list.filter(([, e]) => e.rank <= N);
+  $("#crewcap").textContent = `TOP ${N} OF ${list.length}`;
+  $("#crewlist").innerHTML = top.length ? top.map(([f, e]) => {
+    const p = f.properties, s = S(e.status);
+    return `<button class="crow" data-id="${esc(p.inc_id)}"><span class="rk">${String(e.rank).padStart(2, "0")}</span>
+      <span class="id">${esc(p.inc_id)}</span><span class="chip ${s.cls}"><i></i>${e.status}</span>
+      <span class="m">C+${e.k} · ${fmt(p.acres)} AC · G${fmt(e.gust)} MPH · RH ${fmt(e.rh)}%</span><span class="sc">${p.score.toFixed(1)}</span></button>`;
+  }).join("") : `<div class="empty">No scars on the list today.</div>`;
+  $("#crewnote").textContent = `TOP ${N} = ASSUMED DAILY RECHECK CAPACITY`;
+  renderOmap(list);
+  renderSpark(D);
+  renderDet7(D);
+}
+// Send-crew scars per day over the whole period, with today marked. Hover reads a day; click goes there.
+function renderSpark(D) {
+  const svg = $("#spark"), W = 600, H = 100, N = rule.top_n, nd = P1 - P0 + 1;
+  const x = d => (d - P0) / (nd - 1) * W, y = v => H - 3 - v / N * (H - 10);
+  let pts = "", s = "";
+  for (let d = P0; d <= P1; d++) pts += `${d === P0 ? "M" : "L"}${x(d).toFixed(1)},${y((opsCounts.get(d) || { S: 0 }).S).toFixed(1)}`;
+  const pd = meta.daily_result.per_day;
+  s += `<line x1="0" x2="${W}" y1="${y(pd.mean)}" y2="${y(pd.mean)}" stroke="${FAINT}" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`;
+  s += `<path d="${pts}L${W},${H}L0,${H}Z" fill="rgba(255,77,46,.14)"/>`;
+  s += `<path d="${pts}" fill="none" stroke="#FF4D2E" stroke-width="1.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
+  s += `<line x1="${x(D)}" x2="${x(D)}" y1="0" y2="${H}" stroke="${EMBER}" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  s += `<line class="xh" x1="-10" x2="-10" y1="0" y2="${H}" stroke="${TXT}" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+  const c = opsCounts.get(D) || { S: 0 };
+  const base = `${iso(D)} · ${c.S} SEND CREW · AVG ${fmt(pd.mean, 2)}/DAY (DASHED) · MAX ${pd.max} · ${fmt(pd.days_with_any)} OF ${fmt(pd.days)} DAYS WITH ANY`;
+  $("#sparkcap").textContent = base; $("#sparkcap").dataset.base = base;
+  $("#sparkcap0").textContent = `${iso(P0).slice(0, 4)}–${iso(P1).slice(0, 4)}`;
+}
+// S-NPP detections inside the listed scars (+375 m), each of the last 7 days.
+function renderDet7(D) {
+  const svg = $("#det7"), W = 600, H = 100, days = [];
+  for (let d = D - 6; d <= D; d++) days.push([d, d < P0 ? 0 : detCount(d, onList(d))]);
+  const mx = Math.max(1, ...days.map(x => x[1])), bw = W / 7;
+  let s = "";
+  days.forEach(([d, v], i) => {
+    const h = v / mx * (H - 34), xx = i * bw + bw * .22, w = bw * .56, today = d === D;
+    s += `<rect x="${xx}" y="${H - 16 - h}" width="${w}" height="${Math.max(h, 1)}" rx="3" fill="${today ? EMBER : "#8A94A3"}" opacity="${today ? 1 : .55}"/>`;
+    s += `<text x="${xx + w / 2}" y="${H - 20 - h}" text-anchor="middle" font-family="${MONO}" font-size="12" fill="${today ? TXT : MUTED}">${v}</text>`;
+    s += `<text x="${xx + w / 2}" y="${H - 2}" text-anchor="middle" font-family="${MONO}" font-size="11" fill="${today ? EMBER : FAINT}">${iso(d).slice(5)}</text>`;
+  });
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  svg.innerHTML = s;
+  const tot = days.reduce((a, x) => a + x[1], 0);
+  $("#det7cap").textContent = `${tot} DETECTION${tot === 1 ? "" : "S"} IN 7 DAYS · NONE SEEN ≠ NO HEAT (375 M PIXELS)`;
+}
+
+// ---------- detail drawer ----------
 function dailyChart(series, curK, fireK, detK = []) {
   // series: [{status, gust, rh, rf}] per list day. Status strip on top (red / amber per day),
   // then max gust and min humidity for the next 72 h, each with its red-flag line dashed.
@@ -755,28 +1152,6 @@ function dailyChart(series, curK, fireK, detK = []) {
     <div class="scale ax"><span>C+0</span><span>C+${mid}</span><span>C+${n - 1}</span></div></div></div>`;
 }
 
-function hourlyChart(hr, startDay, events) {
-  const w = 360, h = 96, n = hr.gust.length;
-  const x = i => (i / (n - 1)) * (w - 2) + 1;
-  const gMax = Math.max(60, ...hr.gust);
-  const yg = v => 44 - (v / gMax) * 40, yr = v => 92 - (v / 100) * 40;
-  let s = "";
-  for (let d = 0; d <= n / 24; d++) s += `<line x1="${x(d * 24)}" x2="${x(d * 24)}" y1="0" y2="${h}" stroke="${HAIR}" vector-effect="non-scaling-stroke"/>`;
-  s += `<line x1="0" x2="${w}" y1="${yg(rule.red_flag_gust_mph_over)}" y2="${yg(rule.red_flag_gust_mph_over)}" stroke="${FAINT}" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
-  s += `<line x1="0" x2="${w}" y1="${yr(rule.red_flag_rh_pct_under)}" y2="${yr(rule.red_flag_rh_pct_under)}" stroke="${FAINT}" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
-  const path = (arr, f) => arr.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${f(v).toFixed(1)}`).join("");
-  s += `<path d="${path(hr.gust, yg)}" fill="none" stroke="${TXT}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
-  s += `<path d="${path(hr.rh, yr)}" fill="none" stroke="${MUTED}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
-  for (const ev of events) {
-    if (!ev.time) continue;
-    const i = (localPos(ev.time) - startDay) * 24;
-    if (i < 0 || i > n - 1) continue;
-    s += `<line x1="${x(i)}" x2="${x(i)}" y1="0" y2="${h}" stroke="${EMBER}" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>`;
-  }
-  s += `<line class="xh" x1="-10" x2="-10" y1="0" y2="${h}" stroke="${TXT}" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
-  return `<svg class="chart h hourly" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" data-n="${n}">${s}</svg>`;
-}
-
 function seriesFor(f) {
   const p = f.properties;
   if (p.case_study) return p.days.map(d => ({ day: day(d.day), status: d.status, gust: d.gust72_mph, rh: d.rh72_pct, rf: d.red_flag, rank: d.rank, n: d.n_active }));
@@ -788,14 +1163,23 @@ function seriesFor(f) {
   return out;
 }
 
+// Frame a scar in the open map area (after the drawer has slid in, so the padding is right).
+function frame(f) {
+  if (f.properties.case_study) map.flyTo(replayCenter(), REPLAY_ZOOM, { duration: 0.6 });
+  else map.fitBounds(layers.get(f.properties.inc_id).getBounds(), { maxZoom: 11, ...viewPadding(60) });
+}
 function select(f, pan = false) {
+  const wasOpen = document.body.classList.contains("drawer-open");
   selected = f;
-  if (f && pan) {
-    const lyr = layers.get(f.properties.inc_id);
-    if (f.properties.case_study) map.flyTo(replayCenter(), REPLAY_ZOOM, { duration: 0.6 });
-    else map.fitBounds(lyr.getBounds(), { maxZoom: 11, ...viewPadding(60) });
-  }
   render();
+  if (f && pan) setTimeout(() => frame(f), wasOpen ? 0 : 200);
+}
+// From Overview or Scars: open a scar on the Live Map (on its containment day if it is not on today's list).
+let pendingFrame = null;
+function openInMap(f) {
+  if (!entry(f)) opsDay = Math.max(P0, Math.min(P1, f.properties.d0));
+  selected = f; pendingFrame = f;
+  if (location.hash === "#map") showView("map"); else location.hash = "#map";
 }
 
 // Wind direction at the hour of the peak gust in the next 72 h. Only the Lachman case has hourly direction;
@@ -822,7 +1206,7 @@ function dialSVG(dir) {
       <line x1="31" y1="8" x2="31" y2="40" stroke="${EMBER}" stroke-width="2" stroke-linecap="round"/>
       <path d="M31 46 l-5 -8 h10 Z" fill="${EMBER}"/><circle cx="31" cy="8" r="2.5" fill="${EMBER}"/></g>`;
   return `<svg class="dial" viewBox="0 0 62 62" aria-hidden="true"><circle cx="31" cy="31" r="29" fill="none" stroke="${HAIR}"/>${t}
-    <text x="31" y="5.5" text-anchor="middle" font-family="JetBrains Mono" font-size="6.5" fill="${MUTED}">N</text>${arrow}</svg>`;
+    <text x="31" y="5.5" text-anchor="middle" font-family="${MONO}" font-size="6.5" fill="${MUTED}">N</text>${arrow}</svg>`;
 }
 
 function renderDetail() {
@@ -832,11 +1216,9 @@ function renderDetail() {
   const reasons = p.reasons.map(r => `<li><span class="arr">${r.push >= 0 ? "▲" : "▼"}</span>
       <span>${esc(r.text)}</span><span class="p">${r.push >= 0 ? "RAISES" : "LOWERS"} ${Math.abs(r.push).toFixed(2)}</span>
       <span class="wbar"><b style="width:${(Math.abs(r.push) / maxPush * 100).toFixed(1)}%;background:${r.push >= 0 ? "var(--ember-grad)" : "var(--lower)"}"></b></span></li>`).join("");
-  const outcome = p.case_study
-    ? `<span class="s-send">PALISADES FIRE</span> STARTED ${esc(p.outcome.new_fire_alarm)} (C+${p.outcome.days_after_cont} D) AT THIS SCAR, PER LAFD AND FEDERAL INVESTIGATORS`
-    : p.outcome.reignited
-      ? `<span class="s-send">NEW FIRE ${esc(p.outcome.new_fire)}</span> STARTED ${esc(p.outcome.new_fire_alarm)} (C+${p.outcome.days_after_cont} D), ORIGIN WITHIN 2 KM OF THIS SCAR`
-      : `NO NEW FIRE WITH ITS ORIGIN WITHIN 2 KM IN C+1…C+30 (FRAP RECORDS ≥10 AC ONLY)`;
+  const outcome = p.outcome.reignited
+    ? `<span class="s-send">NEW FIRE ${esc(p.outcome.new_fire)}</span> STARTED ${esc(p.outcome.new_fire_alarm)} (C+${p.outcome.days_after_cont} D), ORIGIN WITHIN 2 KM OF THIS SCAR`
+    : `NO NEW FIRE WITH ITS ORIGIN WITHIN 2 KM IN C+1…C+30 (FRAP RECORDS ≥10 AC ONLY)`;
   let logic;
   if (!e) {
     logic = `<div class="note">Not on the list on ${dname(D)}. A scar is listed from its containment day through C+30.</div>`;
@@ -852,10 +1234,7 @@ function renderDetail() {
   }
   // 2x2 weather tiles: next-72 h gust and humidity (the daily rule's inputs), wind direction, VIIRS in the scar
   const pk = peakWind(f, e, D);
-  const viirsN = p.case_study ? lachHoldoverSeen(D) : postContSeen(f, e, D);
-  const viirsCap = p.case_study
-    ? `CONTAINMENT → IGNITION${D >= day(replay.ignition_utc.slice(0, 10)) ? ` · ${lachAfterIgnitionSeen(D)} AFTER` : ""}`
-    : `S-NPP · C+1…${e ? "C+" + e.k : "C+30"} · SCAR +375 M`;
+  const viirsN = postContSeen(f, e, D);
   const wx = `<div class="wx">
       <div class="wt${e && e.gust > rule.red_flag_gust_mph_over ? " hot" : ""}"><div class="label">Max gust · next 72 h</div>
         <div class="v">${e ? fmt(e.gust, 1) : "—"}<small>mph</small></div><div class="c">RED FLAG ABOVE ${rule.red_flag_gust_mph_over} MPH</div></div>
@@ -865,55 +1244,29 @@ function renderDetail() {
         <div class="v">${pk ? COMPASS[Math.round(pk.dir / 22.5) % 16] : "—"}${pk ? `<small>${fmt(pk.dir)}°</small>` : ""}</div>
         <div class="c">${pk ? `AT PEAK GUST · ${pk.when}` : "NO HOURLY DIRECTION FOR THIS SCAR"}</div>${dialSVG(pk ? pk.dir : null)}</div>
       <div class="wt"><div class="label">VIIRS in scar</div>
-        <div class="v">${fmt(viirsN)}<small>det</small></div><div class="c">${viirsCap}</div></div>
+        <div class="v">${fmt(viirsN)}<small>det</small></div><div class="c">S-NPP · C+1…${e ? "C+" + e.k : "C+30"} · SCAR +375 M</div></div>
     </div>`;
   const series = seriesFor(f);
   const curK = series.findIndex(x => x.day === D);
   const fireK = p.outcome && p.outcome.reignited ? p.outcome.days_after_cont : null;
-  const lachHourly = p.case_study ? `
-    <div class="sec">
-      <div class="label">Hourly weather at the scar · Jan 1–8 2025 (Open-Meteo)</div>
-      ${hourlyChart(p.hourly, day(p.hourly.start), replay.events)}
-      <div class="scale">${replay.days.map(d => `<span>${d.slice(8)}</span>`).join("")}</div>
-      <div class="tip" id="htip">GUST (LIGHT) · RH (GRAY) · DASHED: RED-FLAG LINES · EMBER: EVENTS</div>
-    </div>` : "";
-  let sat;
-  if (p.case_study) {
-    const sb = p.satellite_detail && p.satellite_detail["S-NPP (primary)"], nb = p.satellite_detail && p.satellite_detail["NOAA-20/21 (sensitivity)"];
-    const seenNow = lachHoldoverSeen(D);
-    const cont = replay.events.find(x => x.key === "contained").time, ign = replay.events.find(x => x.key === "palisades").time;
-    const gapD = ign ? ((localPos(ign) - localPos(cont))).toFixed(1) : "—";
-    sat = `<div class="logic">
-      <div><span class="n">·</span><span>WHILE BURNING · ${esc(p.discovered_pt.slice(11))}–${esc(cont.slice(11, 16))} PT</span><span>${sb ? sb.while_burning.inside_scar_375m : "—"} DET</span></div>
-      <div><span class="n">·</span><span>CONTAINED → PALISADES IGNITION (${gapD} D)</span><span>${sb ? sb.holdover_contained_to_palisades.inside_scar_375m : "—"} DET</span></div>
-      <div><span class="n">·</span><span>OF THOSE, SEEN BY END OF ${dname(D).slice(0, 6)}</span><span>${seenNow} DET</span></div>
-      <div><span class="n">·</span><span>NOAA-20/21 (SENSITIVITY) · HOLDOVER</span><span>${nb ? nb.holdover_contained_to_palisades.inside_scar_375m : "—"} DET</span></div></div>
-      <div class="note">${esc(p.satellite)} Light ticks above the replay timeline mark each S-NPP detection in the scar.</div>`;
-  } else {
-    const xs = (detByFire.get(p.fire_id) || []).map(x => ({ q: x.properties, k: x.properties.k[x.properties.fires.indexOf(p.fire_id)] }));
-    const post = xs.filter(x => x.k >= 1 && x.k <= (e ? e.k : 30) && x.q.d <= D);
-    const last = post.length ? post[post.length - 1].q : null;
-    const c0 = xs.filter(x => x.k === 0).length;
-    sat = `<div class="logic">
+  const xs = (detByFire.get(p.fire_id) || []).map(x => ({ q: x.properties, k: x.properties.k[x.properties.fires.indexOf(p.fire_id)] }));
+  const post = xs.filter(x => x.k >= 1 && x.k <= (e ? e.k : 30) && x.q.d <= D);
+  const last = post.length ? post[post.length - 1].q : null;
+  const c0 = xs.filter(x => x.k === 0).length;
+  const sat = `<div class="logic">
       <div><span class="n">·</span><span>ON CONTAINMENT DAY (C+0)</span><span>${c0} DET</span></div>
       <div><span class="n">·</span><span>AFTER CONTAINMENT · C+1…${e ? "C+" + e.k + " (TODAY)" : "C+30"}</span><span>${post.length} DET</span></div>
       <div><span class="n">·</span><span>MAX FRP SO FAR</span><span>${post.length ? fmt(Math.max(...post.map(x => x.q.frp)), 1) + " MW" : "—"}</span></div>
       <div><span class="n">·</span><span>LAST DETECTION</span><span>${last ? `${last.t.slice(5, 10).replace("-", "/")} ${last.t.slice(11, 16)} UTC · ${last.pt} PT` : "NONE"}</span></div></div>
-      <div class="note">${post.length ? "Heat inside the scar (+375 m) after containment. Shown for awareness; the daily score does not use it (see evaluation)." : "None seen. 375 m pixels miss small and underground smolders, so no detection is not proof of no heat."}</div>`;
-  }
-  const sources = p.case_study
-    ? [["NIFC WFIGS record 2025-CALFD-000042", "origin point, discovery and containment times"],
-       ["Outline", p.outline_note], ["Open-Meteo historical weather (ERA5)", "hourly, Jan 1–10 2025"],
-       ["NASA FIRMS VIIRS 375 m", p.satellite]]
-    : meta.sources.map(x => [x.name, x.freshness]);
+      <div class="note">${post.length ? "Heat inside the scar (+375 m) after containment. Shown for awareness; the daily score does not use it (see Model & Results)." : "None seen. 375 m pixels miss small and underground smolders, so no detection is not proof of no heat."}</div>`;
   const bl = Math.max(0, p.band_lo), bh = Math.min(100, p.band_hi);
   $("#detail").innerHTML = `
     <div class="sec dhead">
-      <div class="hrow"><div class="label">Selected scar</div>${p.case_study ? '<span class="tag">CASE STUDY · NEVER TRAINED OR TESTED ON</span>' : ""}</div>
+      <div class="label">Selected scar</div>
       <div class="hrow"><div class="id">${esc(p.inc_id)}</div><span class="chip ${s.cls}"><i></i>${e && e.status ? s.label : e ? "BURNING" : NONE.label}</span></div>
       <div class="kv4">
-        <div><div class="label">Contained</div><div class="v">${esc(p.contained_pt || p.cont_date)}${p.contained_pt ? " PT" : ""}</div></div>
-        <div><div class="label">Size</div><div class="v">${fmt(p.acres)} AC${p.case_study ? " (REPORTED)" : ""}</div></div>
+        <div><div class="label">Contained</div><div class="v">${esc(p.cont_date)}</div></div>
+        <div><div class="label">Size</div><div class="v">${fmt(p.acres)} AC</div></div>
         <div><div class="label">Burned</div><div class="v">${p.burn_days} D</div></div>
         <div><div class="label">Nearest scar</div><div class="v">${p.recent_scar_km >= 50 ? "&gt; 50 KM" : p.recent_scar_km.toFixed(1) + " KM"}</div></div>
       </div>
@@ -938,18 +1291,17 @@ function renderDetail() {
     <div class="sec why"><div class="label">Why this score — top 3 drivers</div><ul>${reasons}</ul></div>
     <div class="sec">
       <div class="label">Daily status and next-72 h weather · C+0 … C+${series.length - 1}</div>
-      ${dailyChart(series, curK, fireK, p.case_study ? [] : (detByFire.get(p.fire_id) || []).map(x => x.properties.k[x.properties.fires.indexOf(p.fire_id)]))}
-      <div class="tip" id="dtip">STRIP: STATUS · LIGHT: MAX GUST · GRAY: MIN RH · DASHED: ${rule.red_flag_gust_mph_over} MPH / ${rule.red_flag_rh_pct_under}%${fireK != null ? " · DOTTED: NEW FIRE" : ""}${!p.case_study && detByFire.has(p.fire_id) ? " · TICKS: VIIRS" : ""}</div>
+      ${dailyChart(series, curK, fireK, (detByFire.get(p.fire_id) || []).map(x => x.properties.k[x.properties.fires.indexOf(p.fire_id)]))}
+      <div class="tip" id="dtip">STRIP: STATUS · LIGHT: MAX GUST · GRAY: MIN RH · DASHED: ${rule.red_flag_gust_mph_over} MPH / ${rule.red_flag_rh_pct_under}%${fireK != null ? " · DOTTED: NEW FIRE" : ""}${detByFire.has(p.fire_id) ? " · TICKS: VIIRS" : ""}</div>
     </div>
-    ${lachHourly}
     <div class="sec"><div class="label">Satellite · NASA FIRMS VIIRS 375 m · S-NPP · scar + 375 m</div>${sat}</div>
     <div class="sec">
-      <div class="label">${p.case_study ? "What happened" : "Evaluation · what actually happened (hindsight)"}</div>
+      <div class="label">Evaluation · what actually happened (hindsight)</div>
       <div class="outcome">${outcome}</div>
     </div>
     <div class="sec">
       <div class="label">Data sources</div>
-      <ul class="src">${sources.map(([a, b]) => `<li>${esc(a)} — ${esc(b)}</li>`).join("")}</ul>
+      <ul class="src">${meta.sources.map(x => `<li>${esc(x.name)} — ${esc(x.freshness)}</li>`).join("")}</ul>
     </div>
     <div class="perm">ADVISORY ONLY — DECISIONS BY FIRE AGENCY</div>`;
 
@@ -968,42 +1320,41 @@ function renderDetail() {
     const r = dsvg.getBoundingClientRect(), i = Math.floor((ev.clientX - r.left) / r.width * series.length);
     gotoDay(series[Math.max(0, Math.min(series.length - 1, i))].day);
   });
-  const hsvg = document.querySelector("#detail .chart.hourly");
-  if (hsvg) {
-    const htip = $("#htip"), h0 = htip.textContent, hr = p.hourly, n = hr.gust.length;
-    hsvg.addEventListener("mousemove", ev => {
-      const r = hsvg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round((ev.clientX - r.left) / r.width * (n - 1))));
-      const xh = hsvg.querySelector(".xh"), xx = (i / (n - 1)) * 358 + 1;
-      xh.setAttribute("x1", xx); xh.setAttribute("x2", xx);
-      const d = day(hr.start) + Math.floor(i / 24), hh = String(i % 24).padStart(2, "0");
-      htip.textContent = `${dname(d).slice(0, 6)} ${hh}:00 PT · GUST ${fmt(hr.gust[i], 1)} MPH FROM ${fmt(hr.dir[i])}° · RH ${fmt(hr.rh[i])}%`;
-    });
-    hsvg.addEventListener("mouseleave", () => { const xh = hsvg.querySelector(".xh"); xh.setAttribute("x1", -10); xh.setAttribute("x2", -10); htip.textContent = h0; });
-  }
 }
 
-function renderEmpty() {
-  const r = meta.daily_result, sc = r.send_crew, N = rule.top_n, c = meta.containment_result;
-  const pct = (x) => (x * 100).toFixed(0) + "%";
-  $("#detail").innerHTML = `
-    <div class="empty">
-      <div class="label">No scar selected</div>
-      <p>Select a scar on the map or in the list to see why it has its status today, its score and its weather.</p>
-      <div class="label" style="margin-top:16px">Daily rule · tested on 2023–2025 scars</div>
-      <div class="kv" style="margin-top:8px">
-        <div><div class="label">Crew sent before new fire</div><div class="v">${sc.caught} / ${sc.positives}</div></div>
-        <div><div class="label">Recall · 95% CI</div><div class="v">${pct(sc.recall)} · ${pct(sc.recall_95ci[0])}–${pct(sc.recall_95ci[1])}</div></div>
-        <div><div class="label">Send-crew scars / day</div><div class="v">${fmt(r.per_day.mean, 2)} AVG · ${r.per_day.max} MAX</div></div>
-        <div><div class="label">Scars ever sent a crew</div><div class="v">${sc.fires_flagged} OF ${sc.fires}</div></div>
-        <div><div class="label">Random ranking</div><div class="v">${fmt(r.random_ranking.expected_caught, 1)} EXPECTED</div></div>
-        <div><div class="label">Red flag alone</div><div class="v">${r.red_flag_alone.caught} / ${r.red_flag_alone.positives} · ${r.red_flag_alone.fires_flagged} SCARS</div></div>
-      </div>
-      <p class="headline">${esc(meta.daily_headline)}</p>
-      <div class="label" style="margin-top:14px">Score alone · scored at containment</div>
-      <p class="headline" style="font-size:14px">${esc(meta.headline)}</p>
-      <p class="note">Source: results/metrics.json. Top ${N} is an assumed statewide daily recheck capacity, fixed before testing; results for N = 3 and 10 are in the same file.</p>
-    </div>
-    <div class="perm">ADVISORY ONLY — DECISIONS BY FIRE AGENCY</div>`;
+// ---------- Case Study: the right-hand column ----------
+function renderCase(D) {
+  const p = lach.properties, e = entry(lach, D), s = S(e && e.status);
+  const ev = (k) => replay.events.find(x => x.key === k);
+  const cont = ev("contained"), pal = ev("palisades"), sa = ev("santa_ana");
+  const when = (t) => `${MON[+t.slice(5, 7) - 1]} ${t.slice(8, 10)} · ${t.slice(11, 16)} PT`;
+  const gapD = cont && pal && pal.time ? (localPos(pal.time) - localPos(cont.time)).toFixed(1) : "—";
+  const first = p.days.find(x => x.status === "SEND CREW");
+  const sb = p.satellite_detail && p.satellite_detail["S-NPP (primary)"], nb = p.satellite_detail && p.satellite_detail["NOAA-20/21 (sensitivity)"];
+  const hold = sb ? sb.holdover_contained_to_palisades.inside_scar_375m : lachHoldoverSeen(day(replay.days[replay.days.length - 1]));
+  const ignDay = pal && pal.time ? day(pal.time) : Infinity;
+  $("#casemeta").textContent = `${p.inc_id} · SCHEMATIC ${fmt(p.acres)} AC OUTLINE · ${replay.days[0].slice(5)} → ${replay.days[replay.days.length - 1].slice(5)} ${replay.days[0].slice(0, 4)} · NOW ${dname(D)}`;
+  const said = e && e.status
+    ? `<div class="said"><span class="chip ${s.cls}"><i></i>${e.status}</span><span class="mono" style="font-size:13px">RANK #${e.rank} OF ${e.n} · C+${e.k}</span></div>
+       <p class="copy" style="margin:10px 0 0">Next ${rule.forecast_hours} h: gusts to <b>${fmt(e.gust, 1)} mph</b>, humidity down to <b>${fmt(e.rh)}%</b> — ${e.rf ? "red-flag weather" : "no red flag"}.
+         ${e.rank <= rule.top_n ? `In the statewide top ${rule.top_n}` : `Outside the top ${rule.top_n}`}, so the daily rule says <b>${e.status === "LOWER RISK" ? "lower risk — still verify" : e.status.toLowerCase()}</b>.</p>`
+    : `<p class="copy" style="margin:0">${esc(e && e.note ? e.note : "The Palisades Fire is burning; the scar is inside its perimeter.")}</p>`;
+  $("#casecol").innerHTML = `
+    <div class="csec"><h3>What happened</h3>
+      <div class="tl">
+        <span>CONTAINED</span><span>${cont ? when(cont.time) : "—"}</span>
+        <span>PALISADES</span><span>${pal && pal.time ? when(pal.time) + " · START" : "—"}</span>
+        ${sa && sa.time ? `<span>SANTA ANA</span><span>${when(sa.time)} · ONSET</span>` : ""}
+        <span>GAP</span><span>${gapD} DAYS AFTER CONTAINMENT</span></div>
+      <p class="copy m" style="margin:10px 0 0">The Palisades Fire started ${esc(p.outcome.new_fire_alarm)} at this scar (C+${p.outcome.days_after_cont} d), per LAFD and federal investigators.</p></div>
+    <div class="csec"><h3>What ZombieWatch said · ${dname(D).slice(0, 6)}</h3>${said}
+      <p class="copy m" style="margin:10px 0 0">Score ${p.score.toFixed(1)}/100 at containment (band ${p.band_lo.toFixed(1)}–${p.band_hi.toFixed(1)}).
+        ${first ? `First Send crew: ${dname(day(first.day)).slice(0, 6)} (C+${first.day_index}), ${day(first.day) < ignDay ? `${Math.round(ignDay - day(first.day))} day${Math.round(ignDay - day(first.day)) === 1 ? "" : "s"} before the ignition day` : "not before the ignition day"}.` : "Never reached Send crew."}</p></div>
+    <div class="csec"><h3>What satellites saw</h3>
+      <div class="bigs">${hold}<small>detections</small></div>
+      <p class="copy m" style="margin:8px 0 0">S-NPP VIIRS heat inside the schematic outline + 375 m between containment and the Palisades ignition${sb ? ` (${sb.while_burning.inside_scar_375m} while it burned on Jan 1)` : ""}.
+        ${D >= ignDay ? `After the ignition: ${lachAfterIgnitionSeen(D)} by the end of ${dname(D).slice(0, 6)}.` : ""} ${nb ? `NOAA-20/21 check: ${nb.holdover_contained_to_palisades.inside_scar_375m}.` : ""}
+        375 m pixels miss small and underground smolders, so no detection is not proof of no heat.</p></div>`;
 }
 
 // ---------- replay layer (Lachman + January 2025 perimeters) ----------
@@ -1056,7 +1407,11 @@ document.addEventListener("focusout", e => { if (ipopFor && e.target === ipopFor
 document.addEventListener("click", e => { const b = e.target instanceof Element && e.target.closest(".info");
   if (b) { e.stopPropagation(); b === ipopFor && b.classList.contains("open") && document.activeElement !== b ? hideTip() : showTip(b); }
   else if (ipopFor) hideTip(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && ipopFor) hideTip(); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (ipopFor) hideTip();
+  else if (view === "map" && selected) select(null);   // Esc closes the detail drawer
+});
 
 // ---------- callout card on the map: the replay scar, or the selected scar ----------
 const ALERT_SVG = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 15 14H1L8 1.8Z" fill="none" stroke="${EMBER}" stroke-width="1.4" stroke-linejoin="round"/>
@@ -1087,14 +1442,15 @@ function renderCallout() {
   placeCallout(f);
 }
 // Put the callout card in the corner around the scar (up-right, up-left, down-right, down-left) that keeps it
-// inside the open map area: the least card area hidden by a floating panel or cut off by the window edge.
+// inside the open map area: the least card area hidden by a floating panel or cut off by the map edge.
 function placeCallout(f) {
   const el = document.querySelector("#map .callout"); if (!el) return;
   const cpos = el.querySelector(".cpos"), ln = el.querySelector("line"), dot = el.querySelector("circle"), off = +el.dataset.off;
   const box = cpos.firstElementChild.getBoundingClientRect(), w = box.width, h = box.height;
-  const W = window.innerWidth, H = window.innerHeight;
-  const obst = ["#top", "#kpis", "#left", "#right", "#ctrls", "#legend", "#bottom", "#safety", "#layersmenu.open"]
-    .map(q => document.querySelector(q)).filter(Boolean).map(n => n.getBoundingClientRect()).filter(r => r.width && r.height);
+  const st = $("#stage").getBoundingClientRect(), W = st.width, H = st.height;
+  const obst = [...document.querySelectorAll(".view.on .fl, #layersmenu.open")].map(n => n.getBoundingClientRect())
+    .filter(r => r.width && r.height && r.left < st.right - 1)
+    .map(r => ({ left: r.left - st.left, right: r.right - st.left, top: r.top - st.top, bottom: r.bottom - st.top }));
   const pt = map.latLngToContainerPoint(f.properties.center);
   const ov = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
   const cost = ([sx, sy]) => {
@@ -1110,17 +1466,19 @@ function placeCallout(f) {
   ln.setAttribute("x1", sx * a); ln.setAttribute("y1", sy * a); ln.setAttribute("x2", sx * off); ln.setAttribute("y2", sy * off);
   dot.setAttribute("cx", sx * a); dot.setAttribute("cy", sy * a);
 }
-map.on("moveend", () => { const f = mode === "replay" ? (selected || lach) : selected; if (f && lach) placeCallout(f); });
+map.on("moveend", () => { const f = mode === "replay" ? (selected || lach) : selected; if (f && lach && isMapView()) placeCallout(f); });
 
-// ---------- timeline ----------
+// ---------- timeline (Live Map) / day stepper (Case Study) ----------
 function range() { return mode === "replay" ? [day(replay.days[0]), day(replay.days[replay.days.length - 1])] : [P0, P1]; }
 
 function renderTimeline() {
   $("#tlhead").style.display = mode === "replay" ? "none" : "";   // replay: the pins use that row
+  $("#tll").textContent = mode === "replay" ? "Jan 1 → Jan 8 2025" : `Daily ${iso(P0).slice(0, 4)}–${iso(P1).slice(2, 4)}`;
+  const K = view === "lachman" ? 1.3 : 1;   // the Case Study stepper is drawn larger
   const svg = $("#tlsvg"), W = svg.clientWidth || 800, H = svg.clientHeight || 80, D = curDay();
-  const [a, b] = range(), nd = b - a + 1, x = d => (d - a) / nd * W, base = H - 17;
+  const [a, b] = range(), nd = b - a + 1, x = d => (d - a) / nd * W, base = H - 17 * K;
   const txt = (xx, yy, t, fill = MUTED, anchor = "start", size = 11, weight = 400) =>
-    `<text x="${xx}" y="${yy}" fill="${fill}" font-family="JetBrains Mono" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}">${t}</text>`;
+    `<text x="${xx}" y="${yy}" fill="${fill}" font-family="${MONO}" font-size="${size * K}" font-weight="${weight}" text-anchor="${anchor}">${t}</text>`;
   let s = `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="${HAIR}"/>`;
   if (mode === "ops") {
     // density waveform: scars at SEND CREW (red) and RECHECK (amber) each day, of the top N
@@ -1154,36 +1512,38 @@ function renderTimeline() {
     for (let d = a; d <= b; d++) {
       const now = d === D, cx = x(d + .5);
       s += `<line x1="${x(d)}" x2="${x(d)}" y1="${base - 3}" y2="${base + 3}" stroke="${FAINT}"/>`
-         + txt(cx, base + 13, now ? `NOW · ${dname(d).slice(0, 6)}` : dname(d).slice(0, 6), now ? EMBER : MUTED, "middle", 11, now ? 600 : 400);
+         + txt(cx, base + 13 * K, dname(d).slice(0, 6), now ? EMBER : MUTED, "middle", 11, now ? 600 : 400)
+         + (now ? txt(cx, 12 * K, "NOW", EMBER, "middle", 10, 600) : "");   // NOW tag at the top of the selected day's cell
       const e = entry(lach, d);
-      s += `<rect x="${x(d) + 3}" y="${base - 7}" width="${cw - 6}" height="5" rx="2" fill="${S(e && e.status).color}" opacity="${e && e.status ? .95 : .3}"/>`;
+      s += `<rect x="${x(d) + 3}" y="${base - 7 * K}" width="${cw - 6}" height="${5 * K}" rx="2" fill="${S(e && e.status).color}" opacity="${e && e.status ? .95 : .3}"/>`;
       // density ticks: scars at SEND CREW / RECHECK on that morning's list (Lachman included), one tick each
       const st = onList(d).map(([, q]) => q.status).filter(q => q === "SEND CREW" || q === "RECHECK").sort();
       st.forEach((q, i) => {
-        const xx = cx + (i - (st.length - 1) / 2) * 5;
-        s += `<rect x="${xx - 1}" y="${base - 21}" width="2" height="10" rx="1" fill="${q === "SEND CREW" ? "#FF4D2E" : "#F2B233"}" opacity=".9"/>`;
+        const xx = cx + (i - (st.length - 1) / 2) * 5 * K;
+        s += `<rect x="${xx - 1}" y="${base - 21 * K}" width="${2 * K}" height="${10 * K}" rx="1" fill="${q === "SEND CREW" ? "#FF4D2E" : "#F2B233"}" opacity=".9"/>`;
       });
     }
     // VIIRS detections inside the Lachman zone (schematic outline + 375 m), at their exact time
     for (const f of lachDet) {
       const xp = x(localPos(f.properties.local_iso));
-      s += `<line x1="${xp}" x2="${xp}" y1="${base - 31}" y2="${base - 24}" stroke="${DET_COLOR}" stroke-width="1.5"><title>VIIRS S-NPP detection in the Lachman scar +375 m · ${f.properties.day} ${f.properties.pt} PT</title></line>`;
+      s += `<line x1="${xp}" x2="${xp}" y1="${base - 31 * K}" y2="${base - 24 * K}" stroke="${DET_COLOR}" stroke-width="1.5"><title>VIIRS S-NPP detection in the Lachman scar +375 m · ${f.properties.day} ${f.properties.pt} PT</title></line>`;
     }
-    // event flags as ember pins on two levels: each label takes the lower level unless it would overlap a label
-    // already there, then the upper one. A leader line runs from the label down to the exact time on the axis.
+    // event flags as ember pins on up to three levels: each label takes the lowest level where it does not overlap a
+    // label already there. A leader line runs from the label down to the exact time on the axis.
     const evs = replay.events.filter(e => e.time).map(e => ({ ...e, xp: x(localPos(e.time)) })).sort((p, q) => p.xp - q.xp);
-    const lv = [base - 40, base - 61], boxes = [[], []], CH = 6.3;
+    const lv = [base - 40 * K, base - 61 * K, base - 82 * K], boxes = [[], [], []], CH = 6.3 * K;
     evs.forEach(ev => {
       const t = `${ev.label} · ${ev.time.slice(5, 10).replace("-", "/")} ${ev.time.slice(11, 16)} PT · ${utcHM(ev.time)} UTC`;
       const w = t.length * CH + 8, right = ev.xp > W * .6, x0 = right ? ev.xp - 10 - w : ev.xp + 10, x1 = x0 + w;
-      const L = boxes[0].some(([a0, a1]) => x0 < a1 + 8 && x1 > a0 - 8) ? 1 : 0;
+      const free = boxes.findIndex(b => !b.some(([a0, a1]) => x0 < a1 + 8 && x1 > a0 - 8));
+      const L = free < 0 || lv[free] - 11 * K < 0 ? Math.min(1, boxes.length - 1) : free;
       boxes[L].push([x0, x1]);
-      const yy = lv[L], hx = right ? ev.xp - 6 : ev.xp + 6, lx = L ? (right ? ev.xp + 3 : ev.xp - 3) : ev.xp;
+      const yy = lv[L], hx = right ? ev.xp - 6 : ev.xp + 6, lx = L ? (right ? ev.xp + 3 * L : ev.xp - 3 * L) : ev.xp;
       // leader: axis dot at the exact time -> up -> short elbow into the label (upper-level leaders step aside by 3 px)
       s += `<circle cx="${ev.xp}" cy="${base}" r="2.6" fill="${EMBER}"/>`
-         + `<polyline points="${ev.xp},${base} ${lx},${base - 10} ${lx},${yy - 3} ${hx},${yy - 3}" fill="none" stroke="${EMBER}" stroke-width="1" opacity=".85"/>`
-         + `<circle cx="${hx}" cy="${yy - 3}" r="3" fill="${EMBER}"/>`
-         + `<rect x="${x0}" y="${yy - 11}" width="${w}" height="15" rx="4" fill="rgba(11,12,14,.9)" stroke="rgba(255,106,43,.35)"/>`
+         + `<polyline points="${ev.xp},${base} ${lx},${base - 10 * K} ${lx},${yy - 3 * K} ${hx},${yy - 3 * K}" fill="none" stroke="${EMBER}" stroke-width="1" opacity=".85"/>`
+         + `<circle cx="${hx}" cy="${yy - 3 * K}" r="3" fill="${EMBER}"/>`
+         + `<rect x="${x0}" y="${yy - 11 * K}" width="${w}" height="${15 * K}" rx="4" fill="rgba(11,12,14,.9)" stroke="rgba(255,106,43,.35)"/>`
          + txt(right ? x1 - 4 : x0 + 4, yy, esc(t), TXT, right ? "end" : "start", 10.5);
     });
   }
@@ -1208,7 +1568,6 @@ function setMode(m, fly = true) {
   stopPlay();
   const D = curDay();
   mode = m;
-  document.querySelectorAll("#tlctl .modes button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
   if (m === "replay") {
     const i = replay.days.indexOf(iso(D)); replayIdx = i >= 0 ? i : 5;
     selected = lach;
@@ -1222,6 +1581,40 @@ function setMode(m, fly = true) {
 }
 function stopPlay() { clearInterval(playTimer); playTimer = null; $("#play").textContent = "▶ PLAY"; }
 
+// ---------- views: the URL hash picks one ----------
+const VIEWS = ["overview", "map", "scars", "lachman", "results", "data"];
+const hashView = () => { const h = location.hash.slice(1); return VIEWS.includes(h) ? h : "overview"; };
+function showView(v) {
+  stopPlay(); hideTip();
+  view = v;
+  document.body.dataset.view = v;
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  document.querySelectorAll("#nav a").forEach(a => {
+    const on = a.dataset.v === v; a.classList.toggle("on", on);
+    if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  if (isMapView()) { const host = $("#v-" + v); host.appendChild($("#ctrls")); host.appendChild($("#bottom")); }
+  else { $("#parking").appendChild($("#ctrls")); $("#parking").appendChild($("#bottom")); }
+  if (!meta) return;   // the data load calls showView again
+  if (v === "lachman") {
+    if (mode !== "replay") setMode("replay", false);
+    map.invalidateSize({ pan: false }); syncLayout();
+    map.setView(replayCenter(), REPLAY_ZOOM, { animate: false });
+    render();
+  } else {
+    if (mode === "replay") { const keep = opsDay; setMode("ops", false); opsDay = keep; }
+    if (v === "overview") ensureOmap();
+    render();   // opens the drawer first, so the framing below sees it
+    if (v === "map") {
+      map.invalidateSize({ pan: false }); syncLayout();
+      const f = pendingFrame || null; pendingFrame = null;
+      if (f) setTimeout(() => { frame(f); syncLayout(); }, 200);
+      else map.fitBounds(CA_BOUNDS, { ...viewPadding(12), animate: false });
+    }
+  }
+}
+window.addEventListener("hashchange", () => showView(hashView()));
+
 // ---------- wiring ----------
 document.querySelectorAll(".filters button").forEach(b => b.addEventListener("click", () => {
   filter = b.dataset.f;
@@ -1232,10 +1625,43 @@ $("#search").addEventListener("input", e => { query = e.target.value.trim().toLo
 $("#list").addEventListener("click", e => {
   const row = e.target.closest(".row"); if (!row) return;
   const f = allScars().find(s => s.properties.inc_id === row.dataset.id);
-  if (!entry(f)) { if (mode === "replay" && !f.properties.case_study) setMode("ops", false); opsDay = f.properties.d0; }
   select(f, true);
 });
-document.querySelectorAll("#tlctl .modes button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.m)));
+$("#tbody").addEventListener("click", e => {
+  const row = e.target.closest("tr[data-id]"); if (!row) return;
+  openInMap(allScars().find(s => s.properties.inc_id === row.dataset.id));
+});
+$("#crewlist").addEventListener("click", e => {
+  const row = e.target.closest(".crow"); if (!row) return;
+  openInMap(scars.find(s => s.properties.inc_id === row.dataset.id));
+});
+document.addEventListener("click", e => {
+  const b = e.target instanceof Element && e.target.closest("[data-dstep]"); if (!b || !meta) return;
+  step(+b.dataset.dstep);
+});
+$("#spark").addEventListener("mousemove", ev => {
+  const r = ev.currentTarget.getBoundingClientRect(), nd = P1 - P0 + 1;
+  const d = P0 + Math.max(0, Math.min(nd - 1, Math.round((ev.clientX - r.left) / r.width * (nd - 1))));
+  const xh = ev.currentTarget.querySelector(".xh"), xx = (d - P0) / (nd - 1) * 600;
+  xh.setAttribute("x1", xx); xh.setAttribute("x2", xx);
+  $("#sparkcap").textContent = `${iso(d)} · ${(opsCounts.get(d) || { S: 0 }).S} SEND CREW · CLICK TO OPEN THAT DAY`;
+});
+$("#spark").addEventListener("mouseleave", ev => {
+  const xh = ev.currentTarget.querySelector(".xh"); if (xh) { xh.setAttribute("x1", -10); xh.setAttribute("x2", -10); }
+  $("#sparkcap").textContent = $("#sparkcap").dataset.base || "";
+});
+$("#spark").addEventListener("click", ev => {
+  const r = ev.currentTarget.getBoundingClientRect(), nd = P1 - P0 + 1;
+  gotoDay(P0 + Math.max(0, Math.min(nd - 1, Math.round((ev.clientX - r.left) / r.width * (nd - 1)))));
+});
+$("#dclose").addEventListener("click", () => select(null));
+$("#railmin").addEventListener("click", () => {
+  const min = $("#rail").classList.toggle("min");
+  $("#railmin").setAttribute("aria-label", min ? "Expand list" : "Collapse list");
+  setTimeout(() => { syncLayout(); if (selected) placeCallout(selected); }, 200);
+});
+$("#drawer").addEventListener("transitionend", e => { if (e.target.id === "drawer") { syncLayout(); const f = selected; if (f && isMapView()) placeCallout(f); } });
+$("#sidemin").addEventListener("click", () => { document.body.classList.toggle("side-min"); afterResize(220); });
 $("#tlsvg").addEventListener("click", e => {
   const r = e.currentTarget.getBoundingClientRect(), [a, b] = range();
   gotoDay(a + Math.floor((e.clientX - r.left) / r.width * (b - a + 1)));
@@ -1253,7 +1679,20 @@ $("#play").addEventListener("click", () => {
   $("#play").textContent = "❚❚ PAUSE";
   playTimer = setInterval(() => { if (curDay() >= range()[1]) stopPlay(); else step(1); }, mode === "replay" ? 1200 : 250);
 });
-window.addEventListener("resize", () => { syncLayout(); renderTimeline(); if (lach) renderCallout(); });
+// After the sidebar or the window changes size: resize both maps, then redraw what depends on pixel sizes.
+function afterResize(wait = 0) {
+  setTimeout(() => {
+    map.invalidateSize({ pan: false });
+    if (omap && view === "overview") { omap.invalidateSize({ pan: false }); omap.fitBounds(CA_BOUNDS, { padding: [10, 10], animate: false }); }
+    syncLayout();
+    if (meta && isMapView()) { renderTimeline(); renderCallout(); }
+  }, wait);
+}
+window.addEventListener("resize", () => afterResize(0));
+new ResizeObserver(() => {   // the safety strip wraps to two lines on narrow screens; the stage ends where it starts
+  document.documentElement.style.setProperty("--safe-h", `${$("#safety").offsetHeight}px`);
+  afterResize(0);
+}).observe($("#safety"));
 
 // floating map controls
 const lmenu = $("#layersmenu");
@@ -1270,7 +1709,7 @@ lmenu.querySelectorAll("input").forEach(i => i.addEventListener("change", () => 
   if (i.checked) lyr.addTo(map); else map.removeLayer(lyr);
 }));
 
-// Presentation mode (press P): the floating UI at 125%, search and filters hidden. The map itself is not scaled.
+// Presentation mode (press P): sidebar collapsed, the view at 125%, search and filters hidden. The map itself is not scaled.
 function togglePres() {
   const on = document.body.classList.toggle("pres");
   if (on) {   // hidden controls must not keep filtering the list
@@ -1284,15 +1723,123 @@ function togglePres() {
     map.setView(replayCenter(z), z, { animate: false });   // setView also cancels a fly-in still running
   }
   render();
+  afterResize(220);   // the sidebar's width transition
 }
 document.addEventListener("keydown", e => {
   if (e.key.toLowerCase() !== "p" || e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof Element && e.target.closest("input, textarea"))) return;
   togglePres(); e.preventDefault();
 });
 
+// ---------- Model & Results, Data & Safety: built once from meta.json (exported by src/09 from results/) ----------
+function caughtBars(R) {
+  const rows = [["ZombieWatch · logistic regression", R.test.logistic_regression, true], ["XGBoost (comparison)", R.test.xgboost, false],
+                ["Wind only (gust rule)", R.test.wind_only_rule, false], ["“Contained = safe”", R.test.contained_safe, false]];
+  const P = R.test.logistic_regression.positives, W = 640, L0 = 236, L1 = 556, rh = 46, top = 26, H = top + rows.length * rh + 22;
+  const x = v => L0 + v / P * (L1 - L0);
+  let s = "";
+  rows.forEach(([name, m, ours], i) => {
+    const y = top + i * rh;
+    s += `<text x="0" y="${y + 17}" font-family="Geist" font-size="13.5" font-weight="${ours ? 600 : 400}" fill="${ours ? TXT : MUTED}">${esc(name)}</text>`;
+    s += `<rect x="${L0}" y="${y + 4}" width="${L1 - L0}" height="18" rx="4" fill="url(#hatch)"/>`;
+    if (m.caught) s += `<rect x="${L0}" y="${y + 4}" width="${x(m.caught) - L0}" height="18" rx="4" fill="${ours ? "url(#emb)" : "#8A94A3"}"/>`;
+    s += `<text x="${L1 + 12}" y="${y + 18}" font-family="${MONO}" font-size="14" fill="${TXT}">${m.caught} / ${m.positives}</text>`;
+    s += `<text x="${L0}" y="${y + 38}" font-family="${MONO}" font-size="11" fill="${FAINT}">FLAGS ${fmt(m.flagged)} OF ${fmt(R.counts.test.fires)} SCARS${m.median_lead_days != null && m.caught ? ` · MEDIAN ${fmt(m.median_lead_days)} D AHEAD` : ""}</text>`;
+  });
+  const xr = x(R.random_expected_caught);
+  rows.forEach((r, i) => { s += `<line x1="${xr}" x2="${xr}" y1="${top + i * rh}" y2="${top + i * rh + 26}" stroke="${TXT}" stroke-dasharray="3 3" opacity=".75"/>`; });   // only across the bars, not the captions
+  s += `<text x="${xr}" y="${top - 10}" text-anchor="middle" font-family="${MONO}" font-size="11" fill="${MUTED}">RANDOM ≈ ${fmt(R.random_expected_caught, 1)}</text>`;
+  for (const v of [0, P / 2, P]) s += `<text x="${x(v)}" y="${H - 2}" text-anchor="middle" font-family="${MONO}" font-size="10.5" fill="${FAINT}">${v}</text>`;
+  return `<svg class="bars" viewBox="0 0 ${W + 70} ${H}" role="img" aria-label="Reignitions caught out of ${P}, by method">
+    <defs><linearGradient id="emb" x1="0" x2="1"><stop offset="0" stop-color="#FF6A2B"/><stop offset="1" stop-color="#FFA24D"/></linearGradient>
+      <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(255,255,255,.02)"/><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,255,255,.1)" stroke-width="1"/></pattern></defs>${s}</svg>`;
+}
+function renderResults() {
+  const R = meta.results, lr = R.test.logistic_regression, c = R.counts, y = R.years, dr = meta.daily_result, sc = dr.send_crew;
+  const fv = R.firms_v2, raw = fv.raw, lk = fv.leakage_checked, v = R.validation_lr, rf = dr.red_flag_alone, km = meta.data_counts.origin_distance_m / 1000;
+  const yr = (a) => a.length > 1 ? `${a[0]}–${a[a.length - 1]}` : `${a[0]}`;
+  const ci = (m) => m.recall_95ci ? `${pct(m.recall_95ci[0])}–${pct(m.recall_95ci[1])}` : "—";
+  $("#ressub").textContent = `Trained on ${yr(y.train)} (${fmt(c.train.fires)} fires), cutoffs set on ${yr(y.val)}, then tested once on ${fmt(c.test.fires)} fires contained in ${yr(y.test)} that the model never saw. `
+    + `${c.test.positives} of them reignited: a new fire started within ${km} km of the scar 1–30 days after containment. Every number here is copied from results/ by src/09.`;
+  const first = meta.headline.split(/\.\s+(?=[A-Z])/)[0].replace(/\.?$/, ".");
+  $("#rgrid").innerHTML = `
+    <div class="card span2 hero">
+      <div class="bign">${lr.caught} of ${lr.positives}<small>caught</small></div>
+      <p class="copy" style="margin:0;font-size:16px">${esc(first)}</p></div>
+    <div class="card">
+      <div class="chd"><span class="t">Caught vs missed · ${lr.positives} test reignitions · scored at containment</span><span class="s">TEST ${yr(y.test)}</span></div>
+      ${caughtBars(R)}
+      <div class="blegend"><span><i style="background:var(--ember-grad)"></i>Caught</span><span><i style="background:var(--hatch),rgba(255,255,255,.02);border:1px solid var(--line2)"></i>Missed</span>
+        <span><i style="border-top:1px dashed var(--text);height:0;width:16px;border-radius:0"></i>Random flagging, same number of scars (p = ${R.p_value_vs_random})</span></div></div>
+    <div class="card">
+      <div class="chd"><span class="t">Daily rule · top ${rule.top_n} × red flag</span><span class="s">TEST ${yr(y.test)}</span></div>
+      <div class="statbig">${sc.caught} / ${sc.positives}<small>crew sent before the new fire</small></div>
+      <div class="kvl">
+        <div><span>Recall · 95% interval</span><span>${pct(sc.recall)} · ${ci(sc)}</span></div>
+        <div><span>Send-crew scars per day, statewide</span><span>${fmt(dr.per_day.mean, 2)} avg · ${dr.per_day.max} max</span></div>
+        <div><span>Random ranking, same rule (${dr.random_ranking.runs} shuffles)</span><span>${fmt(dr.random_ranking.expected_caught, 1)} expected</span></div>
+        <div><span>Top ${rule.top_n} alone</span><span>${dr.top_n_alone.caught} / ${dr.top_n_alone.positives} · ${fmt(dr.top_n_alone.fires_flagged)} scars</span></div>
+        <div><span>Median lead time</span><span>${fmt(sc.median_lead_days)} days</span></div>
+      </div></div>
+    <div class="card">
+      <div class="chd"><span class="t">Adding satellite heat (model v2) · leakage-checked</span><span class="s">EVALUATION ONLY</span></div>
+      <div class="statbig">${lk.caught} / ${lk.positives}<small>caught, counting only heat seen before each new fire</small></div>
+      <div class="kvl">
+        <div><span>v2 as first scored</span><span>${raw.caught} / ${raw.positives}</span></div>
+        <div><span>Catches lost when the new fire's own heat is removed</span><span>${raw.caught - lk.caught}</span></div>
+        <div><span>Precision after the check</span><span>${pct(lk.precision, 1)}</span></div>
+        <div><span>Test reignitions with heat in the scar before the new fire</span><span>${fv.with_detection_before_new_fire} of ${lk.positives}</span></div>
+      </div>
+      <p class="copy m" style="margin:12px 0 0;font-size:13px">${esc(fv.used_by.charAt(0).toUpperCase() + fv.used_by.slice(1))}.</p></div>
+    <div class="card">
+      <div class="chd"><span class="t">Honest limits</span><span class="s">READ BEFORE TRUSTING A FLAG</span></div>
+      <ul class="limits">
+        <li><b>${pct(lr.precision, 1)}<small>precision</small></b><p><strong>Most flags are false alarms.</strong> About 1 in ${Math.round(1 / lr.precision)} flagged scars reignited (${fmt(lr.false_alarms_per_100_fires, 1)} false alarms per 100 fires). It ranks where to look first; it does not predict.</p></li>
+        <li><b>${v.caught} / ${v.positives}<small>in ${yr(y.val)}</small></b><p><strong>Validation was weaker than test.</strong> On the ${yr(y.val)} validation year it caught ${v.caught} of ${v.positives}, so the test result may be partly luck.</p></li>
+        <li><b>${fmt(rf.fires_flagged)} / ${fmt(rf.fires)}<small>red flag</small></b><p><strong>The red-flag check is loose.</strong> ${fmt(rf.fires_flagged)} of ${fmt(rf.fires)} test scars meet gust &gt; ${rule.red_flag_gust_mph_over} mph or humidity &lt; ${rule.red_flag_rh_pct_under}% at some point in their 30 days, so it filters little.</p></li>
+        <li><b>${lr.positives}<small>reignitions</small></b><p><strong>Small numbers, wide intervals.</strong> With ${lr.positives} test reignitions, recall ${pct(lr.recall)} has a 95% interval of ${ci(lr)}.</p></li>
+      </ul></div>`;
+}
+function renderData() {
+  const d = meta.data_counts, N = rule.top_n, km = d.origin_distance_m / 1000;
+  const steps = [
+    ["01", "Download", "CAL FIRE perimeters, NIFC origins, NASA FIRMS heat, Open-Meteo weather"],
+    ["02–03", "Clean + join", `Fire perimeters ${d.frap_years[0]}–${d.frap_years[1]}; satellite heat inside each scar + 375 m`],
+    ["04", "Label", `A new fire starting within ${km} km of a scar, C+1 … C+30`],
+    ["05–06", "Weather + features", "Size, burn days, season, place, nearby scars, gusts and humidity"],
+    ["07", "Model + daily rule", `Logistic regression on a time split; top ${N} × red flag each day`],
+    ["08", "Case study", "Lachman → Palisades replay, never trained or tested on"],
+    ["09", "This app", "Map layers, the ranked list and the results you see here"],
+  ];
+  const src = (name, desc, n, unit) => `<div><div><div class="nm">${name}</div><div class="ds">${desc}</div></div><div class="ct">${n}<small>${unit}</small></div></div>`;
+  const fresh = (k) => (meta.sources.find(s => s.name.startsWith(k)) || {}).freshness || "";
+  $("#dgrid").innerHTML = `
+    <div class="card span2"><div class="chd"><span class="t">Pipeline · numbered scripts in src/, re-run with make</span><span class="s">ALL PUBLIC DATA</span></div>
+      <div class="pipe">${steps.map(([n, h, t]) => `<div class="pstep"><div class="n">${n}</div><div class="h">${h}</div><div class="d">${esc(t)}</div></div>`).join("")}</div></div>
+    <div class="card"><div class="chd"><span class="t">Data sources</span><span class="s">COUNTS FROM results/ SUMMARIES</span></div>
+      <div class="srcs">
+        ${src("CAL FIRE FRAP fire perimeters", `${fmt(d.frap_records)} records; kept fires ${d.frap_years[0]}–${d.frap_years[1]} with a containment date · ${esc(fresh("CAL FIRE"))}`, fmt(d.frap_fires_kept), "FIRES")}
+        ${src("NIFC WFIGS incident locations", `California incidents, used for where each new fire started · downloaded ${esc(fresh("NIFC"))}`, fmt(d.wfigs_ca_incidents), "INCIDENTS")}
+        ${src("NASA FIRMS VIIRS 375 m · S-NPP", `Heat detections in the California box, ${d.firms_first_day} → ${d.firms_last_day}; ${fmt(d.firms_fires_with_post_containment)} fires had heat after containment`, fmt(d.firms_snpp_kept), "DETECTIONS")}
+        ${src("Open-Meteo historical weather (ERA5)", `Hourly gusts and humidity at each fire · ${esc(fresh("Open-Meteo"))}`, fmt(d.weather_fires), "FIRES")}
+        ${src("Reignition labels (built in step 04)", `${d.reignitions.train} train · ${d.reignitions.val} validation · ${d.reignitions.test} test, out of ${fmt(d.fires_labeled)} labeled fires`, fmt(d.reignitions.total), "REIGNITIONS")}
+      </div></div>
+    <div class="card"><div class="chd"><span class="t">Safety rules</span><span class="s">BUILT INTO EVERY SCREEN</span></div>
+      <ol class="safelist">
+        <li><strong>Advisory only.</strong> A human fire official makes every decision. Every screen says so.</li>
+        <li><strong>No personal data.</strong> Only public satellite, weather and fire-perimeter data.</li>
+        <li><strong>Uncertainty is shown, never hidden.</strong> No scar is ever called safe: the lowest status is “Lower risk — still verify,” and every score carries its uncertainty band.</li>
+        <li><strong>Not for evacuation decisions.</strong> Follow official alerts: Watch Duty, LAFD, CAL FIRE.</li>
+        <li><strong>Respect for the people affected.</strong> The Palisades Fire took lives and homes. We describe it factually, with no graphic images.</li>
+        <li><strong>Satellites have limits.</strong> VIIRS pixels are 375 m, so small and deep (underground) smolders are missed. No detection is not proof of no heat.</li>
+      </ol></div>
+    <div class="card span2"><div class="chd"><span class="t">How we used SI tools</span><span class="s">FULL LOG: AI_DISCLOSURE.md</span></div>
+      <p class="copy" style="margin:0">We used Claude (Anthropic) to research data sources and draft writing, and Claude Code to help write and check the code, including this app.
+        Every use is logged with its date and purpose. Every number on these screens comes from a script in our repository that anyone can re-run; the team made every design decision.</p></div>`;
+}
+
 // ---------- load ----------
 const scarById = new Map();
-syncLayout();
+showView(hashView());
 Promise.all(["data/scars.geojson", "data/meta.json", "data/lachman_replay.geojson", "data/detections.geojson"].map(u => fetch(u).then(r => {
   if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); })))
   .then(([geo, m, lr, dt]) => {
@@ -1338,14 +1885,19 @@ Promise.all(["data/scars.geojson", "data/meta.json", "data/lachman_replay.geojso
     $("#rulebox").innerHTML = `<b>SEND CREW</b> = TOP ${rule.top_n} TODAY <b>AND</b> RED FLAG IN NEXT ${rule.forecast_hours} H
       (GUST &gt; ${rule.red_flag_gust_mph_over} MPH OR RH &lt; ${rule.red_flag_rh_pct_under}%) · <b>RECHECK</b> = TOP ${rule.top_n} ONLY · LISTED C+0…C+30`;
     const g = new Date(meta.generated_utc);
-    const pt = g.toLocaleString("en-US", { timeZone: "America/Los_Angeles", hour: "2-digit", minute: "2-digit", hour12: false });
-    $("#fresh").innerHTML = `FIRMS S-NPP THRU ${esc(det.archive_last_day)} · BUILT ${g.toISOString().slice(5, 16).replace("T", " ")} UTC · ${pt} PT`;
-    opsDay = P1;
-    setMode("replay");
+    const pt = g.toLocaleString("sv-SE", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+    $("#fresh").innerHTML = `FIRMS S-NPP THRU ${esc(det.archive_last_day)}<br>BUILT ${esc(pt)} PT`;
+    // open on the last containment day in the export: after it no new scars join the list (fires contained after the
+    // labeling cutoff are not exported), so later days show incomplete lists
+    opsDay = Math.min(P1, Math.max(...scars.map(f => f.properties.d0)));
+    mode = "ops";
+    renderResults();
+    renderData();
+    showView(hashView());
   })
   .catch(err => {
-    $("#detail").innerHTML = `<div class="empty"><div class="label">Data not loaded</div>
-      <p>Run <span class="mono">make model lachman dashboard</span>, then <span class="mono">make serve</span> and open http://localhost:8000. (${esc(err.message)})</p></div>`;
+    console.error(err);
+    $("#ovsub").innerHTML = `Data not loaded. Run <span class="mono">make model lachman dashboard</span>, then <span class="mono">make serve</span> and open http://localhost:8000. (${esc(err.message)})`;
   });
 </script>
 </body>

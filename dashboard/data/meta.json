@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-12T23:07:59+00:00",
+  "generated_utc": "2026-12-12T23:57:59+00:00",
   "mode": "DAILY LIST \u00b7 TOP 5 \u00d7 RED FLAG \u00b7 2023\u201325 EVAL",
   "period": [
     "2023-01-01",
@@ -122,5 +122,186 @@
       "name": "NASA FIRMS VIIRS 375 m (S-NPP)",
       "freshness": "archive through 2025-12-30"
     }
-  ]
+  ],
+  "results": {
+    "years": {
+      "train": [
+        2014,
+        2021
+      ],
+      "val": [
+        2022
+      ],
+      "test": [
+        2023,
+        2024,
+        2025
+      ]
+    },
+    "counts": {
+      "test": {
+        "fires": 955,
+        "positives": 20
+      },
+      "train": {
+        "fires": 2233,
+        "positives": 26
+      },
+      "val": {
+        "fires": 227,
+        "positives": 8
+      }
+    },
+    "test": {
+      "logistic_regression": {
+        "caught": 9,
+        "positives": 20,
+        "flagged": 208,
+        "recall": 0.45,
+        "recall_95ci": [
+          0.258,
+          0.658
+        ],
+        "precision": 0.043,
+        "precision_95ci": [
+          0.023,
+          0.08
+        ],
+        "false_alarms_per_100_fires": 20.8,
+        "median_lead_days": 17.0
+      },
+      "xgboost": {
+        "caught": 6,
+        "positives": 20,
+        "flagged": 149,
+        "recall": 0.3,
+        "recall_95ci": [
+          0.145,
+          0.519
+        ],
+        "precision": 0.04,
+        "precision_95ci": [
+          0.019,
+          0.085
+        ],
+        "false_alarms_per_100_fires": 15.0,
+        "median_lead_days": 16.5
+      },
+      "wind_only_rule": {
+        "caught": 1,
+        "positives": 20,
+        "flagged": 101,
+        "recall": 0.05,
+        "recall_95ci": [
+          0.009,
+          0.236
+        ],
+        "precision": 0.01,
+        "precision_95ci": [
+          0.002,
+          0.054
+        ],
+        "false_alarms_per_100_fires": 10.5,
+        "median_lead_days": 3.0
+      },
+      "contained_safe": {
+        "caught": 0,
+        "positives": 20,
+        "flagged": 0,
+        "recall": 0.0,
+        "recall_95ci": [
+          0,
+          0.161
+        ],
+        "precision": null,
+        "precision_95ci": [
+          null,
+          null
+        ],
+        "false_alarms_per_100_fires": 0.0,
+        "median_lead_days": null
+      }
+    },
+    "random_expected_caught": 4.36,
+    "p_value_vs_random": 0.0174,
+    "validation_lr": {
+      "caught": 2,
+      "positives": 8,
+      "flagged": 23,
+      "recall": 0.25,
+      "recall_95ci": [
+        0.071,
+        0.591
+      ],
+      "precision": 0.087,
+      "precision_95ci": [
+        0.024,
+        0.268
+      ],
+      "false_alarms_per_100_fires": 9.3,
+      "median_lead_days": 28.0
+    },
+    "firms_v2": {
+      "raw": {
+        "caught": 12,
+        "positives": 20,
+        "flagged": 232,
+        "recall": 0.6,
+        "recall_95ci": [
+          0.387,
+          0.781
+        ],
+        "precision": 0.052,
+        "precision_95ci": [
+          0.03,
+          0.088
+        ],
+        "false_alarms_per_100_fires": 23.0,
+        "median_lead_days": 16.5
+      },
+      "leakage_checked": {
+        "caught": 10,
+        "positives": 20,
+        "flagged": 230,
+        "recall": 0.5,
+        "recall_95ci": [
+          0.299,
+          0.701
+        ],
+        "precision": 0.043,
+        "precision_95ci": [
+          0.024,
+          0.078
+        ],
+        "false_alarms_per_100_fires": 23.0,
+        "median_lead_days": 17.0
+      },
+      "reignitions_with_any_detection_c1_c30": 3,
+      "with_detection_before_new_fire": 1,
+      "used_by": "evaluation only; the daily rule, dashboard and Lachman replay keep the v1 score, because v2's features need 30 days of future data"
+    }
+  },
+  "data_counts": {
+    "frap_records": 23334,
+    "frap_fires_kept": 3891,
+    "frap_years": [
+      2012,
+      2025
+    ],
+    "wfigs_ca_incidents": 112210,
+    "firms_snpp_in_ca_box": 1080478,
+    "firms_snpp_kept": 935159,
+    "firms_first_day": "2012-01-20",
+    "firms_last_day": "2025-12-30",
+    "firms_fires_with_post_containment": 173,
+    "weather_fires": 3415,
+    "fires_labeled": 3879,
+    "reignitions": {
+      "total": 54,
+      "train": 26,
+      "val": 8,
+      "test": 20
+    },
+    "origin_distance_m": 2000
+  }
 }

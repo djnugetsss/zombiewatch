@@ -25,13 +25,18 @@ What it does, in plain English:
                   Palisades / Eaton box, for the replay
       Each point has its UTC time, Pacific time, FRP (MW) and confidence.
     - dashboard/data/meta.json: the rule, test results and headlines from
-      results/metrics.json, data sources and freshness.
+      results/metrics.json, data sources and freshness, plus everything the
+      Model & Results view shows ("results": baselines, validation, the
+      FIRMS v2 leakage check) and the Data & Safety view's record counts
+      ("data_counts", from the perimeter, detection and label summaries).
+      The page shows these numbers; it never types its own.
   The Lachman replay layer is written by step 8, not here.
 
 Input:  data/processed/fires.geojson, data/processed/features.csv,
         data/processed/detections_by_fire.parquet, detections_ca_snpp.parquet,
         results/predictions.csv, results/model_lr.json, results/metrics.json,
-        results/daily_status.csv
+        results/daily_status.csv, results/perimeter_summary.json,
+        results/labels_summary.json, results/detections_summary.json
 Output: dashboard/data/scars.geojson, detections.geojson, meta.json
 Prints: how many scars were exported, scar-days per status, and file sizes.
 Owner: Product lead.
@@ -78,6 +83,53 @@ def detection_points(d, layer):
         feats.append({"type": "Feature", "properties": p,
                       "geometry": {"type": "Point", "coordinates": [round(float(r.lon), 5), round(float(r.lat), 5)]}})
     return feats
+
+
+RESULT_KEYS = ["caught", "positives", "flagged", "recall", "recall_95ci", "precision", "precision_95ci",
+               "false_alarms_per_100_fires", "median_lead_days"]
+
+
+def pick(d):
+    return {k: d.get(k) for k in RESULT_KEYS}
+
+
+def results_block(metrics):
+    """The numbers the dashboard's Model & Results view shows (test = 2023-2025 unless named)."""
+    fv = metrics["firms_v2"]
+    lk = fv["leakage_check_test"]
+    return {
+        "years": metrics["years"], "counts": metrics["counts"],
+        "test": {k: pick(metrics["test"][k]) for k in ["logistic_regression", "xgboost", "wind_only_rule", "contained_safe"]},
+        "random_expected_caught": metrics["expected_caught_by_chance_lr_flag_rate"],
+        "p_value_vs_random": metrics["p_value_vs_random_flagging"],
+        "validation_lr": pick(metrics["validation"]["logistic_regression"]),
+        "firms_v2": {"raw": pick(fv["test"]["logistic_regression"]),
+                     "leakage_checked": pick(lk["lr_with_detections_before_new_fire_only"]),
+                     "reignitions_with_any_detection_c1_c30": lk["reignitions_with_any_detection_c1_c30"],
+                     "with_detection_before_new_fire": lk["of_those_with_any_detection_before_new_fire"],
+                     "used_by": fv["used_by"]},
+    }
+
+
+def data_counts(snpp, wfigs_note, feat):
+    """Record counts per data source, from the summaries the earlier steps wrote."""
+    per = json.loads((cfg.RESULTS / "perimeter_summary.json").read_text())
+    lab = json.loads((cfg.RESULTS / "labels_summary.json").read_text())
+    dist = f"{lab['definition']['origin_distance_m_primary']}m"
+    years = sorted(int(y) for y in per["fires_per_year"])
+    return {
+        "frap_records": per["filters"][0]["remaining"], "frap_fires_kept": per["fires_kept"],
+        "frap_years": [years[0], years[-1]],
+        "wfigs_ca_incidents": wfigs_note["rows"],
+        "firms_snpp_in_ca_box": snpp["in_ca_box"], "firms_snpp_kept": snpp["kept"],
+        "firms_first_day": snpp["first_day"], "firms_last_day": snpp["last_day"],
+        "firms_fires_with_post_containment": snpp["fires_with_post_containment"],
+        "weather_fires": int(feat["max_gust_mph"].notna().sum()),
+        "fires_labeled": lab["fires_labeled"],
+        "reignitions": {"total": lab["positives"][dist],
+                        **{k.split()[0]: v[dist] for k, v in lab["positives_by_split"].items()}},
+        "origin_distance_m": lab["definition"]["origin_distance_m_primary"],
+    }
 
 
 def main():
@@ -178,6 +230,10 @@ def main():
             {"name": "Open-Meteo historical weather (ERA5)", "freshness": "hourly, stands in for the 72 h forecast"},
             {"name": "NASA FIRMS VIIRS 375 m (S-NPP)", "freshness": f"archive through {snpp['last_day']}"},
         ],
+        # Model & Results view: copied from results/metrics.json, never typed into the page
+        "results": results_block(metrics),
+        # Data & Safety view: how much of each source the pipeline used
+        "data_counts": data_counts(snpp, wfigs_note, feat),
     }
     OUT_META.write_text(json.dumps(meta, indent=2))
 
