@@ -60,6 +60,8 @@
   #nav a.on { color: #fff; background: linear-gradient(90deg, rgba(255,106,43,.95), rgba(255,140,64,.85));
               box-shadow: 0 6px 18px rgba(255,106,43,.28); }
   #side .grow { flex: 1; }
+  .sheet { display: contents; }               /* phones: the menu sheet; wider screens: no box, so the sidebar is unchanged */
+  #menubtn, .mapslot, .t-mob { display: none; }   /* phone-only pieces (see the max-width: 768px block) */
   #side .foot { padding: 14px 16px 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
   #fresh { font: 11px/1.5 var(--mono); letter-spacing: .03em; color: var(--muted); }
   .advisory { font: 600 11.5px/1.35 var(--ui); letter-spacing: .08em; color: var(--text); padding: 8px 10px; text-align: center;
@@ -492,6 +494,128 @@
   @media (max-height: 940px) { .page { padding: 22px 28px 26px; } :root { --gut: 20px; } .kpi { height: 100px; } .kpi .v { font-size: 34px; }
     .phd h1 { font-size: 26px; } .ovrow .card { height: 138px; } .crow { padding: 6px 6px; } .crow .rk { font-size: 19px; }
     .ovgrid { min-height: 300px; } .chd { margin-bottom: 10px; } .cardfoot { padding-top: 8px; } .big { font-size: 56px; } .hero .bign { font-size: 46px; } .statbig { font-size: 38px; } }
+
+  /* ---------- phones (≤ 768 px): top bar + menu sheet, one column, maps 55vh tall with their lists below ---------- */
+  @media (max-width: 768px) {
+    :root, body.side-min, body.pres { --side-w: 0px; --top-h: 52px; --gut: 14px; --pad: 16px; }
+    html, body { font-size: 14px; }
+    /* top bar: the wordmark and a menu button; the six views, data freshness and "Advisory only" open as a sheet */
+    #side { right: 0; bottom: auto; width: auto; height: var(--top-h); flex-direction: row; overflow: visible; transition: none;
+            border-right: 0; border-bottom: 1px solid var(--line); }
+    #side .brand, body.side-min #side .brand, body.pres #side .brand { flex: 1; flex-direction: row; height: var(--top-h); padding: 0 10px 0 16px; justify-content: space-between; }
+    body.side-min #side .wm span, body.pres #side .wm span { display: inline; }
+    #side .tagline, #sidemin { display: none; }
+    #menubtn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line2);
+               font: 500 11.5px var(--ui); letter-spacing: .1em; color: var(--text); }
+    body.menu-open #menubtn { border-color: rgba(255,106,43,.6); color: var(--ember); }
+    .sheet { display: none; position: fixed; left: 0; right: 0; top: var(--top-h); max-height: calc(100% - var(--top-h) - var(--safe-h)); overflow-y: auto;
+             flex-direction: column; background: linear-gradient(180deg, #121316, #0D0E10); border-bottom: 1px solid var(--line2); box-shadow: 0 18px 40px rgba(0,0,0,.6); }
+    body.menu-open .sheet { display: flex; }
+    body.menu-open::after { content: ""; position: fixed; left: 0; right: 0; top: var(--top-h); bottom: 0; z-index: 5; background: rgba(5,6,8,.6); }
+    .sheet .grow { display: none; }
+    #nav, body.side-min #nav, body.pres #nav { padding: 10px 12px; }
+    #nav a, body.side-min #nav a, body.pres #nav a { height: 48px; padding: 0 14px; justify-content: flex-start; }
+    body.side-min #nav a span, body.pres #nav a span, body.side-min #fresh, body.pres #fresh { display: inline; }
+    #side .foot, body.side-min #side .foot, body.pres #side .foot { padding: 12px 16px 16px; align-items: stretch; }
+    body.side-min .advisory, body.pres .advisory { writing-mode: horizontal-tb; transform: none; max-height: none; padding: 8px 10px; font-size: 11.5px; }
+    /* the safety strip stays docked at the bottom on every view, wrapping as one paragraph */
+    #safety { display: block; z-index: 7; padding: 6px 12px 7px; font-size: 10.5px; line-height: 1.4; }
+    #safety span { white-space: normal; }
+    #safety span + span::before { content: " · "; color: var(--faint); }
+
+    /* views: each one scrolls as a single column below the top bar */
+    #views { top: var(--top-h); pointer-events: auto; transition: none; }
+    #stage { transition: none; }
+    .page { padding: 16px 14px 28px; }
+    .phd { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .phd h1 { font-size: 23px; }
+    .phd .sub { font-size: 14px; }
+    /* Overview: KPI tiles 2 x 2, then every card full width */
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi { height: auto; min-height: 104px; gap: 6px; padding: 12px 14px; }
+    .kpi .v { font-size: 32px; }
+    .kpi .label, .kpi .cap { white-space: normal; }
+    .kpi .cap { font-size: 10.5px; line-height: 1.35; }
+    .ovgrid, .ovrow, .rgrid { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .omapwrap { flex: none; height: 55vh; }
+    .ovrow .card { height: 210px; }   /* the card title wraps to two lines; the chart keeps ~90 px */
+    .sparkcap { white-space: normal; }
+    .chd { flex-wrap: wrap; }
+    .chd .s { text-align: left; }
+    /* Scars: filters and search full width; the table becomes stacked rows (name + level tag, then Day N · gust · RH + score) */
+    .filters { flex-wrap: wrap; }
+    #search { width: 100%; }
+    .tcard { flex: none; overflow: visible; }
+    .tscroll { overflow: visible; }
+    table.st, table.st tbody { display: block; }
+    table.st thead { display: none; }
+    table.st tbody tr[data-id] { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; grid-template-areas: "rk id sc" "rk lvl lvl" "rk mob mob";
+                                 column-gap: 10px; row-gap: 5px; align-items: center; padding: 11px 14px 11px 12px; border-bottom: 1px solid var(--line); }
+    table.st tbody td { display: none; padding: 0; border: 0; }
+    table.st tbody td.t-rk { display: block; grid-area: rk; width: auto; font-size: 15px; }
+    table.st tbody td.t-id { display: block; grid-area: id; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; }
+    table.st tbody td.t-id small { display: none; }
+    table.st tbody td.t-lvl { display: block; grid-area: lvl; }
+    table.st tbody td.t-sc { display: block; grid-area: sc; justify-self: end; }
+    table.st tbody td.t-sc .scc { display: block; }
+    table.st tbody td.t-sc .msbar { display: none; }
+    table.st tbody td.t-sc b { font-size: 16px; }
+    table.st tbody td.t-mob { display: block; grid-area: mob; min-width: 0; font: 12px var(--mono); letter-spacing: .02em; color: var(--muted);
+                              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    table.st tbody tr.send { background: rgba(255,77,46,.04); box-shadow: inset 2px 0 0 var(--ember); }
+    table.st tbody tr.send td, table.st tbody tr.send:hover td { background: none; }
+    table.st tbody tr.send td:first-child { box-shadow: none; }
+    table.st tbody tr.cutrow, table.st tbody tr.cutrow td, table.st tbody td.empty { display: block; }
+    table.st tbody tr.cutrow td { padding: 8px 14px; }
+    /* Results, Data & Safety */
+    .hero { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .limits li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .limits b small { display: inline; margin: 0 0 0 8px; }
+    .barswrap { overflow-x: auto; scrollbar-width: thin; scrollbar-color: #2A2D33 transparent; }
+    .barswrap .bars { width: 600px; max-width: none; }   /* readable text; the chart scrolls sideways */
+    .crow .m, .row .r3 { white-space: normal; }
+    .cbox { font-size: 11px; padding: 7px 10px 7px 8px; gap: 1px 7px; white-space: normal; width: max-content; max-width: min(240px, calc(100vw - 170px)); }
+    .cbox .l1 { font-size: 12.5px; }
+    .cbox .l1, .cbox .l3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cbox .l3 { font-size: 10px; }
+    .pipe { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    .pstep, .pstep:last-child { margin-right: 0; }
+    .pstep::after { right: auto; left: 50%; top: auto; bottom: -18px; width: 1px; height: 12px; }
+    .pstep::before { right: auto; left: calc(50% - 4px); top: auto; bottom: -24px; border: 4px solid transparent; border-top: 6px solid var(--ember); transform: none; }
+
+    /* Live Map + Case Study: map 55vh tall at the top (the map is moved into .mapslot); panels stack below it, not over it */
+    #views .view.mapview { overflow-y: auto; overflow-anchor: none; padding: 12px; scrollbar-width: thin; scrollbar-color: #2A2D33 transparent; }
+    #views .view.mapview.on { display: flex; flex-direction: column; gap: 12px; }
+    #views .mapslot { display: block; position: relative; flex: none; height: 55vh; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); order: 1; }
+    #views .mapslot #stage { position: absolute; inset: 0; }
+    #views .mapslot #ctrls { top: 10px; right: 10px; }
+    #ctrls button[data-c="pres"] { display: none; }   /* presentation mode is for the laptop and the video */
+    #views .mapview .fl.panel { position: relative; inset: auto; width: auto; max-width: none; height: auto; transform: none; flex: none; }
+    #views #rail { order: 4; }
+    #views #rail.min { width: auto; }
+    #railmin { display: none; }
+    #views #list { overflow: visible; flex: none; }
+    #views #drawer { order: 3; display: none; visibility: visible; transition: none; }
+    body.drawer-open #views #drawer { display: flex; }
+    #views #detail { overflow: visible; flex: none; }
+    #views #legend, body.drawer-open #views #legend { display: block; order: 5; }
+    #views #legend div.it { white-space: normal; }
+    #views #casebar { order: 0; }
+    #views #casebar h1 { font-size: 22px; }
+    #views #casecol { order: 3; overflow: visible; }
+    /* timeline / day stepper: controls on one row, the strip below scrolls sideways when it is wider than the screen */
+    #views #bottom { order: 2; display: flex; flex-direction: column; overflow: hidden; }
+    #views #tlctl { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px;
+                    border-right: 0; border-bottom: 1px solid var(--line); }
+    #views #tlmain { height: 104px; overflow-x: auto; overflow-y: hidden; padding: 8px 14px 4px; scrollbar-width: thin; scrollbar-color: #2A2D33 transparent; }
+    #views #tl { min-width: 640px; }
+    #views #tlhead { position: sticky; left: 0; }   /* the caption stays put while the strip scrolls */
+    #map .leaflet-control-attribution { font-size: 10px; }
+    #views #v-lachman #tlmain { height: 150px; }
+    #views #v-lachman #tl { min-width: 740px; }   /* wide enough that the three event labels fit on two levels */
+    #views #v-lachman #tlctl .steps button { padding: 8px 12px; }
+    #ipop { max-width: calc(100vw - 16px); }
+  }
 </style>
 </head>
 <body data-view="overview">
@@ -501,8 +625,11 @@
     <div class="wm">Z<span>OMBIEWATCH</span></div>
     <button id="sidemin" aria-label="Collapse sidebar" title="Collapse sidebar">
       <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8.5 3 4.5 7l4 4M12 3 8 7l4 4" opacity=".55"/><path d="M8.5 3 4.5 7l4 4"/></svg></button>
+    <button id="menubtn" aria-label="Open menu" aria-expanded="false" aria-controls="sheet">
+      <svg width="16" height="12" viewBox="0 0 16 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 1h14M1 6h14M1 11h14"/></svg><span>MENU</span></button>
   </div>
   <div class="tagline">Holdover risk monitor</div>
+  <div class="sheet" id="sheet">
   <div id="nav">
     <a href="#overview" data-v="overview" title="Overview"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="5.5" height="5.5" rx="1.5"/><rect x="10.5" y="2" width="5.5" height="5.5" rx="1.5"/><rect x="2" y="10.5" width="5.5" height="5.5" rx="1.5"/><rect x="10.5" y="10.5" width="5.5" height="5.5" rx="1.5"/></svg><span>Overview</span></a>
     <a href="#map" data-v="map" title="Live Map"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M1.8 4.2 6.3 2.5l5.4 2 4.5-1.7v11l-4.5 1.7-5.4-2-4.5 1.7v-11Z"/><path d="M6.3 2.5v11M11.7 4.5v11"/></svg><span>Live Map</span></a>
@@ -515,6 +642,7 @@
   <div class="foot">
     <div id="fresh"></div>
     <div class="advisory">ADVISORY ONLY — DECISIONS BY FIRE AGENCY</div>
+  </div>
   </div>
 </nav>
 
@@ -557,6 +685,7 @@
 
   <!-- 2. Live Map -->
   <section class="view mapview" id="v-map" aria-label="Live map">
+    <div class="mapslot"></div>
     <aside id="rail" class="panel fl" data-edge="left" aria-label="Daily ranked list">
       <div class="rhead">
         <div class="rt"><h2>Live map</h2>
@@ -619,6 +748,7 @@
       <h1>Lachman Fire → Palisades Fire</h1>
       <div class="meta" id="casemeta"></div>
     </div>
+    <div class="mapslot"></div>
     <aside id="casecol" class="panel fl" data-edge="right" aria-label="Case study summary"></aside>
   </section>
 
@@ -717,6 +847,8 @@ const CA_BOUNDS = [[32.5, -124.5], [42.0, -114.1]];
 const DET_COLOR = "#FFE9C4", DET_DAYS = 7;   // warm white: heat, kept apart from the three status colors
 const LACH_ZONE_M = 102 + 375;               // schematic 8-acre circle (radius ~102 m) + one 375 m VIIRS pixel
 const isMapView = () => view === "map" || view === "lachman";
+const PHONE = matchMedia("(max-width: 768px)");   // phones: one column, the map in a 55vh slot with its panels below it
+const isPhone = () => PHONE.matches;
 
 // ---------- map ----------
 const map = L.map("map", { zoomControl: false, preferCanvas: true, attributionControl: true, minZoom: 5 })
@@ -741,6 +873,7 @@ function setBasemap(k) {
 function viewRect() {
   const st = $("#stage").getBoundingClientRect();
   let x0 = 0, x1 = st.width, y0 = 0, y1 = st.height;
+  if (isPhone()) return { x0, x1, y0, y1 };   // phones: the panels sit below the map, so all of it is open
   for (const el of document.querySelectorAll(".view.on [data-edge]")) {
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || r.left >= st.right - 1) continue;
@@ -759,13 +892,14 @@ function viewPadding(extra = 24) {
 // Map center that puts the Lachman scar at REPLAY_POS of the open map area at zoom z.
 function replayCenter(z = REPLAY_ZOOM) {
   const s = map.getSize(), v = viewRect(), p = map.project(lach.properties.center, z);
-  const target = L.point(v.x0 + (v.x1 - v.x0) * REPLAY_POS.x, v.y0 + (v.y1 - v.y0) * REPLAY_POS.y);
+  const px = isPhone() ? .18 : REPLAY_POS.x;   // phones: further left, so the callout card fits to its right
+  const target = L.point(v.x0 + (v.x1 - v.x0) * px, v.y0 + (v.y1 - v.y0) * REPLAY_POS.y);
   return map.unproject(p.add(L.point(s.x / 2, s.y / 2).subtract(target)), z);
 }
 // Keep the map attribution inside the open map area, just above the timeline.
 function syncLayout() {
   const v = viewRect(), root = document.documentElement.style, st = $("#stage").getBoundingClientRect();
-  const lg = view === "map" ? ($("#legend").getBoundingClientRect().width || 0) + 12 : 0;
+  const lg = view === "map" && !isPhone() ? ($("#legend").getBoundingClientRect().width || 0) + 12 : 0;   // phones: the legend is below the map
   root.setProperty("--al", `${Math.round(v.x0 + 8)}px`);
   root.setProperty("--ab", `${Math.round(st.height - v.y1 + 8)}px`);
   root.setProperty("--aw", `${Math.max(200, Math.round(v.x1 - v.x0 - 16 - lg))}px`);
@@ -1081,7 +1215,7 @@ function renderList(list) {
   $("#list").innerHTML = html;
   $("#listfoot").textContent = `${list.length} ON LIST ${iso(D)} · TOP ${N} RANKED`;
   const sel = selected && document.querySelector(`.row[data-id="${CSS.escape(selected.properties.inc_id)}"]`);
-  if (sel) sel.scrollIntoView({ block: "nearest" });
+  if (sel && !isPhone()) sel.scrollIntoView({ block: "nearest" });   // phones: the list is part of the page; keep the map in view
 }
 
 // ---------- Scars: the full ranked table (filters and search live here) ----------
@@ -1094,12 +1228,13 @@ function trHTML(f, e, D) {
     <td class="t-id"><span${idAttr(p)}>${nameHTML(p)}</span><small>${fmt(p.acres)} AC · CONTAINED ${esc(p.cont_date)}</small></td>
     <td><div class="ck ${s.cls}"><span class="trk">${k == null ? "" : `<span class="done" style="width:${pk}%"></span><i style="left:${pk}%"></i>`}</span>
       <span>${k == null ? "—" : "Day " + k + "/30"}</span></div></td>
-    <td><div class="scc"><b>${p.score.toFixed(1)}</b><span class="msbar" title="Score ${p.score.toFixed(1)} · band ${p.band_lo.toFixed(1)}–${p.band_hi.toFixed(1)}">
+    <td class="t-sc"><div class="scc"><b>${p.score.toFixed(1)}</b><span class="msbar" title="Score ${p.score.toFixed(1)} · band ${p.band_lo.toFixed(1)}–${p.band_hi.toFixed(1)}">
       <span class="fill" style="width:${Math.max(.8, p.score)}%"></span><span class="band" style="left:${bl}%;width:${Math.max(.8, bh - bl)}%"></span></span></div></td>
-    <td>${levelTag(e && e.status, chipText(e))}</td>
+    <td class="t-lvl">${levelTag(e && e.status, chipText(e))}</td>
     <td class="r t-num ${e && e.gust > rule.red_flag_gust_mph_over ? "hot" : "cool"}">${e ? fmt(e.gust, 1) + "<small>MPH</small>" : "—"}</td>
     <td class="r t-num ${e && e.rh < rule.red_flag_rh_pct_under ? "hot" : "cool"}">${e ? fmt(e.rh) + "<small>%</small>" : "—"}</td>
-    <td class="r t-num">${e ? fmt(postContSeen(f, e, D)) : "—"}</td></tr>`;
+    <td class="r t-num">${e ? fmt(postContSeen(f, e, D)) : "—"}</td>
+    <td class="t-mob">${e ? `Day ${e.k} · ${wxText(e)}` : `${fmt(p.acres)} AC · CONTAINED ${esc(p.cont_date)}`}</td></tr>`;
 }
 function renderTable(list, D) {
   const N = rule.top_n;
@@ -1244,7 +1379,7 @@ function renderSpark(D) {
 }
 // S-NPP detections inside the listed scars (+375 m), each of the last 7 days.
 function renderDet7(D) {
-  const svg = $("#det7"), W = 600, H = 100, days = [];
+  const svg = $("#det7"), W = isPhone() ? Math.max(280, svg.clientWidth || 600) : 600, H = isPhone() ? Math.max(80, svg.clientHeight || 100) : 100, days = [];
   for (let d = D - 6; d <= D; d++) days.push([d, d < P0 ? 0 : detCount(d, onList(d))]);
   const mx = Math.max(1, ...days.map(x => x[1])), bw = W / 7;
   let s = "";
@@ -1310,6 +1445,10 @@ function seriesFor(f) {
 // Frame a scar in the open map area (after the drawer has slid in, so the padding is right).
 function frame(f) {
   if (f.properties.case_study) map.flyTo(replayCenter(), REPLAY_ZOOM, { duration: 0.6 });
+  else if (isPhone()) {   // phones: the scar in the left part of the narrow map, so its callout card fits to its right
+    const w = map.getSize().x;
+    map.fitBounds(layers.get(f.properties.inc_id).getBounds(), { maxZoom: 11, paddingTopLeft: [30, 70], paddingBottomRight: [Math.round(w * .65), 40] });
+  }
   else map.fitBounds(layers.get(f.properties.inc_id).getBounds(), { maxZoom: 11, ...viewPadding(60) });
 }
 function select(f, pan = false) {
@@ -1598,7 +1737,7 @@ function placeCallout(f) {
   const box = cpos.firstElementChild.getBoundingClientRect(), w = box.width, h = box.height;
   const st = $("#stage").getBoundingClientRect(), W = st.width, H = st.height;
   const obst = [...document.querySelectorAll(".view.on .fl, #layersmenu.open")].map(n => n.getBoundingClientRect())
-    .filter(r => r.width && r.height && r.left < st.right - 1)
+    .filter(r => r.width && r.height && r.left < st.right - 1 && r.top < st.bottom - 1 && r.bottom > st.top + 1)
     .map(r => ({ left: r.left - st.left, right: r.right - st.left, top: r.top - st.top, bottom: r.bottom - st.top }));
   const pt = map.latLngToContainerPoint(f.properties.center);
   const ov = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
@@ -1698,6 +1837,9 @@ function renderTimeline() {
   }
   svg.innerHTML = s;
   svg.setAttribute("aria-valuetext", iso(D));
+  if (isPhone()) {   // phones: the strip scrolls sideways; keep the selected day in the middle
+    const m = $("#tlmain"); if (m.scrollWidth > m.clientWidth + 1) m.scrollLeft = x(D) + 14 - m.clientWidth / 2;
+  }
   $("#tlday").textContent = mode === "replay" ? `DAY ${replayIdx + 1}/${replay.days.length}` : iso(D);
 }
 
@@ -1742,9 +1884,18 @@ function showView(v) {
     const on = a.dataset.v === v; a.classList.toggle("on", on);
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
-  if (isMapView()) { const host = $("#v-" + v); host.appendChild($("#ctrls")); host.appendChild($("#bottom")); }
+  document.body.classList.remove("menu-open"); $("#menubtn").setAttribute("aria-expanded", "false");
+  if (isMapView()) {
+    const host = $("#v-" + v), slot = host.querySelector(".mapslot");
+    if (isPhone()) { slot.appendChild($("#stage")); slot.appendChild($("#ctrls")); }   // phones: map in the 55vh slot, controls on it
+    else { if ($("#stage").parentNode !== document.body) document.body.insertBefore($("#stage"), $("#views")); host.appendChild($("#ctrls")); }
+    host.appendChild($("#bottom"));
+    if (isPhone()) host.scrollTop = 0;
+  }
   else { $("#parking").appendChild($("#ctrls")); $("#parking").appendChild($("#bottom")); }
   if (!ready) return;   // the data load calls showView again
+  // measure the safety strip now, so the map is framed at its final height (not re-sized after the fit)
+  document.documentElement.style.setProperty("--safe-h", `${$("#safety").offsetHeight}px`);
   if (v === "lachman") {
     if (mode !== "replay") setMode("replay", false);
     map.invalidateSize({ pan: false }); syncLayout();
@@ -1775,6 +1926,7 @@ $("#list").addEventListener("click", e => {
   const row = e.target.closest(".row"); if (!row) return;
   const f = allScars().find(s => s.properties.inc_id === row.dataset.id);
   select(f, true);
+  if (isPhone()) $("#v-map").scrollTop = 0;   // back up to the map, with the detail just below it
 });
 $("#tbody").addEventListener("click", e => {
   const row = e.target.closest("tr[data-id]"); if (!row) return;
@@ -1837,7 +1989,30 @@ function afterResize(wait = 0) {
     if (ready && isMapView()) { renderTimeline(); renderCallout(); }
   }, wait);
 }
-window.addEventListener("resize", () => afterResize(0));
+// Crossing the phone width: move the map between the full-screen stage and the phone slot, then lay the view out again.
+// Checked on every resize as well as on the media-query event, so the map is never left in the wrong place.
+function syncPhone() {
+  const inSlot = !!$("#stage").closest(".mapslot");
+  if (!ready || !isMapView() || inSlot === isPhone()) return;
+  if (isPhone()) $("#rail").classList.remove("min");
+  showView(view);
+}
+window.addEventListener("resize", () => { syncPhone(); afterResize(0); });
+PHONE.addEventListener("change", () => {
+  if (isPhone()) {   // the collapsed sidebar and presentation mode are laptop layouts
+    document.body.classList.remove("side-min");
+    if (document.body.classList.contains("pres") && ready) togglePres();
+  } else setMenu(false);
+  syncPhone(); afterResize(0);
+});
+// Phone menu: the six views, data freshness and "Advisory only" in a sheet under the top bar
+function setMenu(open) { document.body.classList.toggle("menu-open", open); $("#menubtn").setAttribute("aria-expanded", open); }
+$("#menubtn").addEventListener("click", () => setMenu(!document.body.classList.contains("menu-open")));
+$("#nav").addEventListener("click", () => setMenu(false));
+document.addEventListener("click", e => {
+  if (document.body.classList.contains("menu-open") && e.target instanceof Element && !e.target.closest("#side")) setMenu(false);
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("menu-open")) setMenu(false); });
 new ResizeObserver(() => {   // the safety strip wraps to two lines on narrow screens; the stage ends where it starts
   document.documentElement.style.setProperty("--safe-h", `${$("#safety").offsetHeight}px`);
   afterResize(0);
@@ -1917,7 +2092,7 @@ function renderResults() {
       <p class="copy" style="margin:0;font-size:16px">${esc(first)}</p></div>
     <div class="card">
       <div class="chd"><span class="t">Caught vs missed · ${lr.positives} test reignitions · scored at containment</span><span class="s">TEST ${yr(y.test)}</span></div>
-      ${caughtBars(R)}
+      <div class="barswrap">${caughtBars(R)}</div>
       <div class="blegend"><span><i style="background:var(--ember-grad)"></i>Caught</span><span><i style="background:var(--hatch),rgba(255,255,255,.02);border:1px solid var(--line2)"></i>Missed</span>
         <span><i style="border-top:1px dashed var(--text);height:0;width:16px;border-radius:0"></i>Random flagging, same number of scars (p = ${R.p_value_vs_random})</span></div></div>
     <div class="card">

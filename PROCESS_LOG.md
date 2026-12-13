@@ -494,3 +494,28 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
 - **Checked:** `node --check` passes. Headless screenshots at 1920×1080 of every view: 0 console lines. BAXTER checked on 2025-06-15 in Live Map (list, drawer and callout) and in a Scars search.
 - **What we learned:** shortening labels makes them easier to read, but it can remove the very detail that tells two things apart. Any change like that needs a check for clashes.
 - **Team Leader support:** 
+
+### 2026-12-12 — Dashboard: phone layout (≤ 768 px)
+- **Who:** Ansh (set the layout rules and checked them), Claude Code (wrote and tested the code).
+- **What we did:** the live site now works on phones. The layout changes only on screens 768 px wide or less; every number and every word is the same.
+  - **Top bar and menu:** the sidebar becomes a top bar with the ZOMBIEWATCH wordmark and a MENU button. The menu opens a sheet with the six views, the data date and "Advisory only — decisions by fire agency". The safety strip stays at the bottom of every view, wrapped as one paragraph.
+  - **One column:** every card is full width, and the four Overview numbers are a 2×2 grid.
+  - **Maps:** the Overview, Live Map and Case Study maps are 55% of the screen height. On Live Map, the timeline, the scar detail, the ranked list and the legend come below the map instead of floating on top of it. On Case Study, the title is above the map and the day stepper and the "what happened" column are below it.
+  - **Scars:** the table becomes stacked rows: rank, name and score, then the status tag, then "Day N · gust · RH".
+  - **Wide pieces scroll sideways:** the timeline and the results bar chart scroll sideways instead of shrinking their text; the timeline keeps the selected day in the middle.
+  - **Laptop only:** presentation mode (P) is hidden on phones, because it is for the laptop and the video.
+- **What broke and how we fixed it:**
+  - Headless Chrome will not open a window narrower than 500 px, so the first "375 px" screenshots were really 500 px. We now load the page inside a frame of the exact phone size.
+  - The map's callout card ran off the right edge of the narrow map. On phones the selected scar is now framed in the left part of the map, and the card is narrower and wraps.
+  - On Case Study, the three event labels needed three levels of height at 600 px, so two labels overlapped. The day strip is now 740 px wide (it scrolls), and the labels fit on two levels. A script checked every label box for overlaps at both phone sizes and at 1920.
+  - Tapping a row in the list opened the detail above the list, and the browser kept the row on screen, so the map scrolled away. The view now jumps back to the map with the detail just below it.
+  - Comparing the laptop screenshots before and after showed the map framed up to 6 px differently on some runs. This was an old timing issue: the map was sometimes framed before the safety strip was measured. The strip is now measured just before framing, so the map is framed the same way every time.
+  - The 7-day satellite chart and the results bar chart had tiny text on phones, because they were drawn at laptop size and then shrunk. The 7-day chart is now drawn at the phone's real width, and the bar chart scrolls sideways.
+- **Checked:**
+  - Every view at 375×812 and 390×844, scrolled top to bottom, with the menu open, a scar selected, and a search: 0 console lines.
+  - The menu closes after you pick a view.
+  - Crossing 768 px in both directions moves the map to the right place and keeps the selected scar.
+  - 1920×1080 and 1440×900 compared pixel by pixel with the previous version: the same apart from animations, tiles still loading, the map framing noted above and a 2-pixel antialiasing difference on one chip.
+  - `node --check` passes.
+- **What we learned:** a "layout only" change can still touch the code that measures the screen. The map framing and callout placement assumed panels float over the map, so they had to learn that on phones the panels sit below it. Comparing old and new screenshots pixel by pixel also turned up an older timing issue.
+- **Team Leader support:** 
