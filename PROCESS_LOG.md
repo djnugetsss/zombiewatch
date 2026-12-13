@@ -534,3 +534,24 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
   - `node --check` passes.
 - **What we learned:** shortening a safety message for a small screen works only if the full text is one tap away and the most important limits are still in the short version.
 - **Team Leader support:** 
+
+### 2026-12-12 — Paper figures captured from the live site
+- **Who:** Ansh (picked the views and the settings), Claude Code (wrote the capture script, took and checked the shots).
+- **What we did:** we captured six figures from the live site (zombiewatch-dashboard.vercel.app). It serves exactly the same `index.html` and data as the repo: the build time is the same and the default day is Sep 7 2025. The figures are in `submission/figures/` and the submission folder's "3 Figures".
+  - **Laptop figures:** 1920×1080 at 2× scale, which makes 3840×2160 images:
+    - fig4_case_study: Case Study on Jan 6 (Day 6/8)
+    - fig2_overview: Overview on the default day
+    - fig5_results_view: Model & Results
+    - fig6_livemap_detail: Live Map with the #1 scar, GOLD, selected and the detail panel open
+    - fig1_pipeline: the pipeline card on its own, 3232×390
+  - **Phone figure:** fig7_phone_case_study is the Case Study at 390×844, 3× scale, 1170×2532.
+  - **Before each shot,** the script waited for the fonts and for every visible map tile layer's "load" event, then 2 s more. It checked that no tile was still loading or broken (0 broken in every shot), hid the mouse cursor, and did not use presentation mode.
+- **What broke and how we fixed it:**
+  - Playwright is not installed, so the script drives the Mac's own Chrome directly through its DevTools protocol instead of downloading a library.
+  - Full-size screenshots of the map views never came back from Chrome. Tests showed this was the image size, not the page: anything over a few MB stalled, and small captures and JPEGs worked.
+  - So each laptop and phone figure is taken as four quarters at full resolution, with animations paused so the quarters show the same instant. A small Swift program joins the quarters and checks every row of the result against its source (0 rows differed in every figure).
+- **What we noticed:**
+  - **Tile seams:** on high-density screens (2× and 3×), the Overview map and the phone map show faint one-pixel lines along the map-tile edges. A row-by-row scan found them only there, not on the large Live Map or Case Study maps. This is how the live site looks on Retina screens, not a loading problem.
+  - **Cut-off content:** the Live Map's detail panel scrolls, so in fig6 its daily-status chart is cut at the bottom of the panel. On Results, the last two cards end just below the window, but all their text is visible.
+- **What we learned:** check figures at the scale they will be printed. The tile seams are invisible at 1×, and a capture tool can fail in ways that have nothing to do with the page.
+- **Team Leader support:** 
