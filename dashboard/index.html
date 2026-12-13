@@ -417,7 +417,9 @@
   .lvl[data-l="3"] b i, .lvl[data-l="2"] b i:nth-child(-n+2), .lvl[data-l="1"] b i:first-child { background: currentColor; }
   .s-send { color: var(--send); } .s-recheck { color: var(--recheck); } .s-lower { color: var(--lower); } .s-none { color: var(--faint); }
   /* Send-crew rows: a 2 px ember left edge and a faint red tint */
-  .row.send:not(.sel), .crow.send { background: rgba(255,77,46,.04); box-shadow: inset 2px 0 0 var(--ember); }
+  /* a straight bar, not an inset shadow: on a rounded row the shadow curved round the corners and read as a box */
+  .row.send:not(.sel), .crow.send { background: rgba(255,77,46,.04); border-radius: 0; position: relative; }
+  .row.send:not(.sel)::before, .crow.send::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--ember); }
   .row.send:not(.sel):hover, .crow.send:hover { background: rgba(255,77,46,.07); }
   table.st tbody tr.send td { background: rgba(255,77,46,.04); }
   table.st tbody tr.send:hover td { background: rgba(255,77,46,.07); }
@@ -571,9 +573,9 @@
     </aside>
     <div id="legend" class="panel fl" aria-label="Map legend">
       <div class="label" style="margin-bottom:5px">Legend</div>
-      <div class="it"><span class="dt"><i style="width:10px;height:10px;background:var(--send);box-shadow:0 0 0 4px rgba(255,77,46,.2),0 0 10px rgba(255,106,43,.6)"></i></span><span class="sw" style="border-color:var(--send);background:rgba(255,77,46,.18);box-shadow:0 0 8px rgba(255,106,43,.55)"></span><span class="lvl s-send" data-l="3"><b aria-hidden="true"><i></i><i></i><i></i></b>SEND CREW</span></div>
-      <div class="it"><span class="dt"><i style="width:7px;height:7px;background:var(--recheck);box-shadow:0 0 0 3px rgba(242,178,51,.16)"></i></span><span class="sw" style="border-color:var(--recheck);background:rgba(242,178,51,.12)"></span><span class="lvl s-recheck" data-l="2"><b aria-hidden="true"><i></i><i></i><i></i></b>RECHECK</span></div>
-      <div class="it"><span class="dt"><i style="width:5px;height:5px;background:var(--lower);box-shadow:0 0 0 2px rgba(138,148,163,.14)"></i></span><span class="sw" style="border-color:var(--lower);background:rgba(138,148,163,.12)"></span><span class="lvl s-lower" data-l="1"><b aria-hidden="true"><i></i><i></i><i></i></b>LOWER RISK — STILL VERIFY</span></div>
+      <div class="it"><span class="dt"><i style="width:10px;height:10px;background:var(--send);box-shadow:0 0 0 4px rgba(255,77,46,.2),0 0 10px rgba(255,106,43,.6)"></i></span><span class="lvl s-send" data-l="3"><b aria-hidden="true"><i></i><i></i><i></i></b>SEND CREW</span></div>
+      <div class="it"><span class="dt"><i style="width:7px;height:7px;background:var(--recheck);box-shadow:0 0 0 3px rgba(242,178,51,.16)"></i></span><span class="lvl s-recheck" data-l="2"><b aria-hidden="true"><i></i><i></i><i></i></b>RECHECK</span></div>
+      <div class="it"><span class="dt"><i style="width:5px;height:5px;background:var(--lower);box-shadow:0 0 0 2px rgba(138,148,163,.14)"></i></span><span class="lvl s-lower" data-l="1"><b aria-hidden="true"><i></i><i></i><i></i></b>LOWER RISK — STILL VERIFY</span></div>
       <div class="it note">DOT ZOOMED OUT · OUTLINE ZOOMED IN</div>
       <div class="it"><span class="dt"></span><span class="sw" style="border-color:var(--text);border-radius:50%;width:12px;height:12px;margin:0 2px"></span>SCHEMATIC OUTLINE (LACHMAN)</div>
       <div class="it"><span class="dt"></span><span class="sw" style="border-color:var(--text);border-style:dashed;border-width:1px"></span>FINAL PERIMETER · 2025 FIRES</div>

@@ -462,3 +462,11 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
 - **Not changed:** statuses, the daily rule, scores and the safety text.
 - **Checked:** headless screenshots at 1920×1080 of Overview, Live Map (with the drawer for a Send-crew and a Lower-risk scar), Scars, Case Study Jan 3 and Jan 6, Results, Data and P mode: 0 console lines. Enlarged crops confirm 3/2/1 filled bars. `node --check` passes.
 - **Team Leader support:** 
+
+### 2026-12-12 — Send-crew rows: left edge only; simpler legend
+- **Who:** Ansh (asked for both tweaks), with Claude Code (made them in `dashboard/index.html`, checked them and drafted this entry; see AI_DISCLOSURE.md)
+- **What broke and how we fixed it:** in the Overview crew list, Send-crew rows looked boxed in ember. The 2 px left edge was an inset shadow on a row with 8 px rounded corners. The shadow curved around the corners and joined the row's bottom line, so it read as a box. The edge is now a straight 2 px bar of its own, and Send-crew rows have square corners. Only the left edge and the 4% red tint are left. The Live Map rail uses the same bar. The Scars table's square cells never showed the problem.
+- **Legend:** each status row is now just the map dot and the level tag. The outline swatch is gone; the "dot zoomed out · outline zoomed in" note still explains the switch.
+- **Checked:** headless screenshots at 1920×1080 of Overview, Live Map (with and without the drawer), Scars, Case Study, Results and Data: 0 console lines. Enlarged crops of the crew list, rail and legend. `node --check` passes.
+- **What we learned:** an inset shadow on a rounded box follows the curve. For a straight accent edge, draw it as its own element.
+- **Team Leader support:** 
