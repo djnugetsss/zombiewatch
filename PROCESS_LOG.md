@@ -519,3 +519,18 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
   - `node --check` passes.
 - **What we learned:** a "layout only" change can still touch the code that measures the screen. The map framing and callout placement assumed panels float over the map, so they had to learn that on phones the panels sit below it. Comparing old and new screenshots pixel by pixel also turned up an older timing issue.
 - **Team Leader support:** 
+
+### 2026-12-12 — Dashboard: advisory tag and a one-line safety strip on phones
+- **Who:** Ansh (asked for the change and checked it), Claude Code (wrote and tested the code).
+- **What we did (phones only, ≤ 768 px):**
+  - **Advisory tag:** a small "ADVISORY ONLY" tag now sits in the top bar next to the wordmark, so the advisory line is on screen in every view again. Before, on phones it was only inside the menu.
+  - **Safety strip:** it now starts as one line, "NOT FOR EVACUATION DECISIONS · ADVISORY ONLY · tap for details". A tap shows the full, unchanged safety text, followed by "tap to close". It also works with the keyboard (it is a button with `aria-expanded`). Folded, the strip is 30 px tall instead of 87 px, so the views get more room.
+- **What broke and how we fixed it:** the summary line did not fit on one line in the strip's monospace font: it needs about 397 px, and a 375 px phone has 351. We measured several fonts in the browser. The line now uses the UI font at 10.5 px, slightly smaller on narrower screens. It fits on one line at 360, 375 and 390 px.
+- **Checked:**
+  - Every view at 375×812 and 390×844: 0 console lines.
+  - The strip opens on a tap and closes on a second tap, and `aria-expanded` follows.
+  - The tag sits clear of the menu button.
+  - 1920×1080 and 1440×900 compared pixel by pixel with the previous commit: only animations differ (the number count-up and the map's pulse rings), plus the same 2-pixel antialiasing difference on one chip.
+  - `node --check` passes.
+- **What we learned:** shortening a safety message for a small screen works only if the full text is one tap away and the most important limits are still in the short version.
+- **Team Leader support:** 

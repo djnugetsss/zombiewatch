@@ -61,7 +61,7 @@
               box-shadow: 0 6px 18px rgba(255,106,43,.28); }
   #side .grow { flex: 1; }
   .sheet { display: contents; }               /* phones: the menu sheet; wider screens: no box, so the sidebar is unchanged */
-  #menubtn, .mapslot, .t-mob { display: none; }   /* phone-only pieces (see the max-width: 768px block) */
+  #menubtn, .mapslot, .t-mob, .advtag, #safetoggle { display: none; }   /* phone-only pieces (see the max-width: 768px block) */
   #side .foot { padding: 14px 16px 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
   #fresh { font: 11px/1.5 var(--mono); letter-spacing: .03em; color: var(--muted); }
   .advisory { font: 600 11.5px/1.35 var(--ui); letter-spacing: .08em; color: var(--text); padding: 8px 10px; text-align: center;
@@ -521,7 +521,23 @@
     /* the safety strip stays docked at the bottom on every view, wrapping as one paragraph */
     #safety { display: block; z-index: 7; padding: 6px 12px 7px; font-size: 10.5px; line-height: 1.4; }
     #safety span { white-space: normal; }
-    #safety span + span::before { content: " · "; color: var(--faint); }
+    #safety > span + span::before { content: " · "; color: var(--faint); }
+    /* collapsed (default): one line that names the two most important limits; a tap shows the full, unchanged text */
+    #safetoggle { display: inline; padding: 0; font: inherit; color: var(--muted); text-align: left; }
+    #safetoggle b { color: var(--text); font-weight: 600; }
+    #safetoggle u { text-decoration: underline; text-underline-offset: 2px; color: var(--muted); }
+    #safetoggle .cls { display: none; color: var(--faint); text-decoration: underline; text-underline-offset: 2px; }
+    #safety:not(.open) > span { display: none; }
+    #safety:not(.open) #safetoggle { display: block; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                                     font: 500 min(10.5px, 2.85vw)/1.5 var(--ui); letter-spacing: 0; }   /* one line down to 360 px wide */
+    #safetoggle .sum { white-space: nowrap; }
+    #safety.open #safetoggle .sum { display: none; }
+    #safety.open #safetoggle .cls { display: inline; }
+    #safety.open #safetoggle::before { content: " · "; color: var(--faint); }
+    /* top bar: the advisory line stays on screen next to the wordmark */
+    #side .brand { gap: 10px; }
+    .advtag { display: inline-block; margin-right: auto; font: 600 9.5px/1 var(--ui); letter-spacing: .1em; color: var(--text); white-space: nowrap;
+              padding: 5px 7px; border: 1px solid var(--line2); border-radius: 6px; background: rgba(255,255,255,.03); }
 
     /* views: each one scrolls as a single column below the top bar */
     #views { top: var(--top-h); pointer-events: auto; transition: none; }
@@ -623,6 +639,7 @@
 <nav id="side" aria-label="ZombieWatch">
   <div class="brand">
     <div class="wm">Z<span>OMBIEWATCH</span></div>
+    <span class="advtag">ADVISORY ONLY</span>
     <button id="sidemin" aria-label="Collapse sidebar" title="Collapse sidebar">
       <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8.5 3 4.5 7l4 4M12 3 8 7l4 4" opacity=".55"/><path d="M8.5 3 4.5 7l4 4"/></svg></button>
     <button id="menubtn" aria-label="Open menu" aria-expanded="false" aria-controls="sheet">
@@ -808,6 +825,7 @@
   <span>LOWER RISK ≠ SAFE — STILL VERIFY</span>
   <span>VIIRS PIXELS ARE 375 M: SMALL AND DEEP SMOLDERS ARE MISSED</span>
   <span>NO PERSONAL DATA · PUBLIC DATA ONLY</span>
+  <button id="safetoggle" aria-expanded="false" aria-controls="safety"><span class="sum"><b>NOT FOR EVACUATION DECISIONS</b> · <b>ADVISORY ONLY</b> · <u>tap for details</u></span><span class="cls">tap to close</span></button>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
@@ -2008,6 +2026,9 @@ PHONE.addEventListener("change", () => {
 // Phone menu: the six views, data freshness and "Advisory only" in a sheet under the top bar
 function setMenu(open) { document.body.classList.toggle("menu-open", open); $("#menubtn").setAttribute("aria-expanded", open); }
 $("#menubtn").addEventListener("click", () => setMenu(!document.body.classList.contains("menu-open")));
+// Phone safety strip: one line by default; tapping it shows the full text (and tapping again folds it back)
+function setSafety(open) { $("#safety").classList.toggle("open", open); $("#safetoggle").setAttribute("aria-expanded", open); }
+$("#safety").addEventListener("click", () => { if (isPhone()) setSafety(!$("#safety").classList.contains("open")); });
 $("#nav").addEventListener("click", () => setMenu(false));
 document.addEventListener("click", e => {
   if (document.body.classList.contains("menu-open") && e.target instanceof Element && !e.target.closest("#side")) setMenu(false);
