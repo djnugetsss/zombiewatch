@@ -84,6 +84,9 @@
               background: radial-gradient(ellipse 75% 70% at 50% 48%, rgba(11,12,14,0) 55%, rgba(11,12,14,.55) 100%); }
   .leaflet-container { font-family: var(--ui); background: var(--bg); }
   .sat { filter: brightness(.7) saturate(.75) contrast(1.06); }
+  /* Retina screens: tiles sit at fractional device pixels, so a hairline of background showed between them.
+     Each tile is drawn 0.4% larger around its centre (about 0.5 px on each side of a 256 px tile), so neighbours overlap. */
+  .leaflet-container img.leaflet-tile { scale: 1.004; }
   .leaflet-control-attribution { background: rgba(11,12,14,.78) !important; color: var(--muted) !important; font-size: 11px;
                                  border-radius: 6px; padding: 1px 7px !important; max-width: var(--aw, 600px); }
   .leaflet-control-attribution a { color: var(--muted) !important; }
@@ -335,6 +338,8 @@
   #v-lachman #tlctl { gap: 14px; padding: 16px 18px; }
   #v-lachman #tlctl .steps button { padding: 9px 14px; font-size: 13px; border-radius: 9px; }
   #v-lachman #tlday { font-size: 16px; }
+  #tlctl .steps { flex-wrap: wrap; row-gap: 6px; }   /* the day label drops below the buttons when the row is too narrow */
+  @media (min-width: 769px) { #v-lachman #tlday { flex-basis: 100%; margin: 4px 0 0 2px; } }   /* "JAN 06 · 6 OF 8" on its own line */
   #casebar { left: var(--g); top: var(--g); padding: 14px 18px 15px; max-width: calc(100% - var(--col-w) - var(--col-x, 0px) - 3 * var(--g) - 56px); }
   #casebar .tag { display: inline-block; font: 600 11px var(--ui); letter-spacing: .1em; color: var(--ember); border: 1px solid rgba(255,106,43,.45);
                   background: rgba(255,106,43,.08); border-radius: 6px; padding: 3px 8px; }
@@ -1858,7 +1863,8 @@ function renderTimeline() {
   if (isPhone()) {   // phones: the strip scrolls sideways; keep the selected day in the middle
     const m = $("#tlmain"); if (m.scrollWidth > m.clientWidth + 1) m.scrollLeft = x(D) + 14 - m.clientWidth / 2;
   }
-  $("#tlday").textContent = mode === "replay" ? `DAY ${replayIdx + 1}/${replay.days.length}` : iso(D);
+  // the replay day as a date plus its place in the replay ("JAN 06 · 6 OF 8"); "Day N" is kept for days since containment
+  $("#tlday").textContent = mode === "replay" ? `${MON[+iso(D).slice(5, 7) - 1]} ${iso(D).slice(8)} · ${replayIdx + 1} OF ${replay.days.length}` : iso(D);
 }
 
 function gotoDay(d) {

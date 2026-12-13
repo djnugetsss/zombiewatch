@@ -7,7 +7,7 @@ SYSTEM_PYTHON ?= $(shell command -v python3.11 2>/dev/null || uv python find 3.1
 VENV := .venv
 PY := $(VENV)/bin/python
 
-.PHONY: help setup download perimeters detections labels weather features model lachman dashboard numbers export serve all
+.PHONY: help setup download perimeters detections labels weather features model lachman dashboard numbers figures export serve all
 
 help:
 	@echo "make setup       create .venv (Python 3.11+) and install requirements.txt"
@@ -21,6 +21,8 @@ help:
 	@echo "make lachman     08  Lachman Jan 1-8 2025 replay            -> results/lachman_replay.*, dashboard/data/"
 	@echo "make dashboard   09  export map layers                       -> dashboard/data/"
 	@echo "make numbers     10  every number the paper may use         -> results/paper_numbers.md"
+	@echo "make figures     11  paper figures from the live dashboard   -> submission/figures/ (macOS, Chrome, Node 24)"
+	@echo "                     shoot a local copy instead: make figures SITE=http://localhost:8000/"
 	@echo "make serve       open the dashboard at http://localhost:8000"
 	@echo "make all         run 01-10 in order"
 
@@ -60,6 +62,15 @@ dashboard:
 
 numbers:
 	$(PY) src/10_paper_numbers.py
+
+# Needs Google Chrome, Node 24+ and the Xcode command line tools (swiftc). Not part of `make all`:
+# it reads the deployed site, so run it after the site has redeployed.
+figures: build/stitch_png
+	SITE=$(SITE) node src/11_capture_figures.mjs submission/figures
+
+build/stitch_png: src/stitch_png.swift
+	@mkdir -p build
+	swiftc -O -o $@ $<
 
 export: dashboard   # PLAN.md calls this step `make export`
 

@@ -4,3 +4,4 @@ data/raw/
 *.parquet
 .DS_Store
 design/inspiration/
+build/
