@@ -435,3 +435,20 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
 - **Checked:** headless screenshots at 1920×1080 of Overview, Live Map (zoomed out, zoomed in on a scar with the drawer), Scars, Case Study Jan 5–7, Results, Data, and P mode on Case Study and Overview: 0 console lines, every safety line visible. `node --check` passes.
 - **What we learned:** a 10-acre scar is under one pixel at state zoom. A minimum on-screen size is what makes the statewide map readable. Picking the opening day with a stated rule in the export script also means we can say why the app opens on the day it does.
 - **Team Leader support:** 
+
+### 2026-12-12 — Bug: a stale cached meta.json broke the dashboard
+- **Who:** Ansh (found and reported the bug), with Claude Code (fixed `dashboard/index.html`, tested it and drafted this entry; see AI_DISCLOSURE.md)
+- **What broke:** the browser kept an old cached `meta.json` from before `default_day` existed. The page read `m.default_day.day`, threw "Cannot read properties of undefined (reading 'day')", and stopped loading. Overview showed "Data not loaded", and the Live Map showed day 0, which displays as JAN 01 1970.
+- **How we fixed it:**
+  1. **No stale data files.** Every file in `dashboard/data/` is now fetched with `cache: "no-store"`. `meta.json` gets a new `?v=` on every load. The other three files get `?v=<meta.generated_utc>`, so they always match the `meta.json` in use.
+  2. **A fallback, not a crash.** If `default_day` is missing, the page opens on the latest day in the daily data (the last day any scar is on the list) and logs a console warning to re-run `09`. If `meta.json` has no `period`, it is taken from the scars too. If the Results or Data block is missing, only that view shows a "re-run make dashboard" note.
+  3. **Never 1970.** Nothing renders until every file has loaded and the opening day is set, so an empty day 0 can no longer reach the screen.
+- **How we tested it:** on a separate copy of the site, one headless Chrome profile across three loads:
+  - (1) current `meta.json` → Sep 7 2025, 77 scars.
+  - (2) the server switched to the `meta.json` from commit 4d1b288 (no `default_day`) → every view (Overview, Live Map, Scars, Case Study, Results) rendered on Dec 17 2025, the latest listed day (1 scar on the list). No "1970", no "Data not loaded". The only console output is the intended warning.
+  - Same old file with the previous commit's page → the original TypeError, so the test does reproduce the bug.
+  - (3) current `meta.json` back → Sep 7 again, so nothing was served stale.
+  - The server log shows every data request from the new page carrying `?v=`.
+  - All six views with the current data: 0 console lines. `node --check` passes.
+- **What we learned:** a static page and its data files can come from different builds when the browser caches one and not the other. The data needs a version in its URL, and the page must handle an older file without crashing.
+- **Team Leader support:** 

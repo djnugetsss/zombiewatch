@@ -694,6 +694,7 @@ const EMBER = "#FF6A2B", TXT = "#E6E8EB", MUTED = "#8B929C", FAINT = "#5B626C", 
 const MONO = "Geist Mono";
 
 let scars = [], lach = null, replay = null, meta = null, rule = null;
+let ready = false;   // true once every data file has loaded and the opening day is set; nothing renders before that
 const layers = new Map();
 let mode = "ops", opsDay = 0, replayIdx = 5, filter = "ALL", query = "", selected = null, playTimer = null;
 let P0 = 0, P1 = 0, opsCounts = null, replayRank = new Map();
@@ -895,6 +896,7 @@ function detCount(D, list) {
 }
 
 function render() {
+  if (!ready) return;   // no data yet: never draw a day (it would read as Jan 1 1970)
   if (ipopFor && ipopFor.closest("#detail")) hideTip();   // the detail panel is about to be redrawn
   const D = curDay(), list = onList(D);
   const n = { "SEND CREW": 0, "RECHECK": 0, "LOWER RISK": 0 };
@@ -954,7 +956,7 @@ function renderPulses(shown = lastShown) {
   }
 }
 map.on("moveend", () => renderPulses());
-map.on("zoomend", () => { if (meta && isMapView()) { renderScars(lastShown); renderHalos(lastShown); } });   // dots <-> outlines
+map.on("zoomend", () => { if (ready && isMapView()) { renderScars(lastShown); renderHalos(lastShown); } });   // dots <-> outlines
 map.on("zoomend", () => { if (lach && isMapView()) { if (mode === "replay") renderReplayLayer(); renderCallout(); } });   // sizes follow the zoom
 // A scar's width on screen at the current zoom, in pixels.
 function scarPx(f, m = map) {
@@ -1690,7 +1692,7 @@ function showView(v) {
   });
   if (isMapView()) { const host = $("#v-" + v); host.appendChild($("#ctrls")); host.appendChild($("#bottom")); }
   else { $("#parking").appendChild($("#ctrls")); $("#parking").appendChild($("#bottom")); }
-  if (!meta) return;   // the data load calls showView again
+  if (!ready) return;   // the data load calls showView again
   if (v === "lachman") {
     if (mode !== "replay") setMode("replay", false);
     map.invalidateSize({ pan: false }); syncLayout();
@@ -1731,7 +1733,7 @@ $("#crewlist").addEventListener("click", e => {
   openInMap(scars.find(s => s.properties.inc_id === row.dataset.id));
 });
 document.addEventListener("click", e => {
-  const b = e.target instanceof Element && e.target.closest("[data-dstep]"); if (!b || !meta) return;
+  const b = e.target instanceof Element && e.target.closest("[data-dstep]"); if (!b || !ready) return;
   step(+b.dataset.dstep);
 });
 $("#spark").addEventListener("mousemove", ev => {
@@ -1780,7 +1782,7 @@ function afterResize(wait = 0) {
     map.invalidateSize({ pan: false });
     if (omap && view === "overview") { omap.invalidateSize({ pan: false }); omap.fitBounds(CA_BOUNDS, { padding: [12, 12], animate: false }); }
     syncLayout();
-    if (meta && isMapView()) { renderTimeline(); renderCallout(); }
+    if (ready && isMapView()) { renderTimeline(); renderCallout(); }
   }, wait);
 }
 window.addEventListener("resize", () => afterResize(0));
@@ -1935,8 +1937,13 @@ function renderData() {
 // ---------- load ----------
 const scarById = new Map();
 showView(hashView());
-Promise.all(["data/scars.geojson", "data/meta.json", "data/lachman_replay.geojson", "data/detections.geojson"].map(u => fetch(u).then(r => {
-  if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); })))
+// Never use a cached copy of the data: meta.json is fetched fresh (no-store, plus a per-load query so no proxy or
+// cache can answer it), and the other files carry ?v=<meta.generated_utc>, so they always match the meta.json in use.
+const getJSON = (u, v) => fetch(`${u}?v=${encodeURIComponent(v)}`, { cache: "no-store" }).then(r => {
+  if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); });
+getJSON("data/meta.json", `load-${Date.now()}`)
+  .then(m => Promise.all(["data/scars.geojson", "data/lachman_replay.geojson", "data/detections.geojson"]
+    .map(u => getJSON(u, m.generated_utc || `load-${Date.now()}`))).then(([geo, lr, dt]) => [geo, m, lr, dt]))
   .then(([geo, m, lr, dt]) => {
     meta = m; rule = m.rule; scars = geo.features; replay = lr.replay; lach = lr.features[0]; det = dt;
     for (const f of scars) scarById.set(f.properties.fire_id, f);
@@ -1957,8 +1964,10 @@ Promise.all(["data/scars.geojson", "data/meta.json", "data/lachman_replay.geojso
       }
     }
     for (const xs of detByFire.values()) xs.sort((a, b) => a.properties.t < b.properties.t ? -1 : 1);
-    [P0, P1] = m.period.map(day);
     for (const f of scars) f.properties.d0 = day(f.properties.cont_date);
+    // the last day any scar is on the daily list (each scar is listed C+0 ... C+30)
+    const lastListed = Math.max(...scars.map(f => f.properties.d0 + f.properties.daily.st.length - 1));
+    [P0, P1] = Array.isArray(m.period) ? m.period.map(day) : [Math.min(...scars.map(f => f.properties.d0)), lastListed];
     lach.properties.d0 = day(lach.properties.cont_date);
     for (const [d, rows] of Object.entries(replay.ranking)) replayRank.set(d, new Map(rows.map(r => [r.fire_id, r])));
     opsCounts = new Map();
@@ -1981,16 +1990,26 @@ Promise.all(["data/scars.geojson", "data/meta.json", "data/lachman_replay.geojso
     const g = new Date(meta.generated_utc);
     const pt = g.toLocaleString("sv-SE", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
     $("#fresh").innerHTML = `FIRMS S-NPP THRU ${esc(det.archive_last_day)}<br>BUILT ${esc(pt)} PT`;
-    // open on the test-period day with the most Send-crew scars (latest if tied), chosen by 09 from results/daily_status.csv
-    opsDay = Math.max(P0, Math.min(P1, day(m.default_day.day)));
+    // open on the test-period day with the most Send-crew scars (latest if tied), chosen by 09 from results/daily_status.csv.
+    // An older meta.json has no default_day: then open on the latest day in the daily data instead of failing.
+    const dd = m.default_day && typeof m.default_day.day === "string" ? day(m.default_day.day) : NaN;
+    if (!Number.isFinite(dd)) console.warn("meta.json has no default_day (built before it was added); opening on the latest listed day. Re-run src/09_export_dashboard.py.");
+    opsDay = Math.max(P0, Math.min(P1, Number.isFinite(dd) ? dd : lastListed));
+    if (!Number.isFinite(opsDay) || !Number.isFinite(P0) || !Number.isFinite(P1)) throw new Error("no usable day in the daily data");
     mode = "ops";
     // the lower-right Overview card: satellite detections over the last 7 days, unless that is mostly zeros on the
     // opening day; then scars by days since containment (C+0 ... C+30) on the day's list
     const z7 = Array.from({ length: 7 }, (_, i) => opsDay - 6 + i).filter(d => d < P0 || detCount(d, onList(d)) === 0).length;
     ovCard = z7 >= 4 ? "age" : "det7";
     setOvCard();
-    renderResults();
-    renderData();
+    // a meta.json from an older build may lack the Results / Data blocks: blank those views, keep the rest working
+    for (const [fn, id] of [[renderResults, "#rgrid"], [renderData, "#dgrid"]]) {
+      try { fn(); } catch (e) {
+        console.warn(e);
+        $(id).innerHTML = `<div class="card"><p class="copy" style="margin:0">This part of meta.json is missing or from an older build. Re-run <span class="mono">make dashboard</span>.</p></div>`;
+      }
+    }
+    ready = true;
     showView(hashView());
   })
   .catch(err => {
