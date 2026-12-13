@@ -470,3 +470,19 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
 - **Checked:** headless screenshots at 1920×1080 of Overview, Live Map (with and without the drawer), Scars, Case Study, Results and Data: 0 console lines. Enlarged crops of the crew list, rail and legend. `node --check` passes.
 - **What we learned:** an inset shadow on a rounded box follows the curve. For a straight accent edge, draw it as its own element.
 - **Team Leader support:** 
+
+### 2026-12-12 — Final copy cleanup: words a judge understands on first read
+- **Who:** Ansh (wrote the list of changes), with Claude Code (applied them in `dashboard/index.html`, `submission/paper.md` and `submission/video_script.md`, checked the views and drafted this entry; see AI_DISCLOSURE.md)
+- **What we did (text only, no data, logic or layout changes):**
+  - **"Red flag" → "fire weather"** everywhere in the app, the paper and the video script. Our rule (gust > 40 mph or humidity < 15%) is not an NWS Red Flag Warning, so the old name overclaimed. The rule's ⓘ now says "Our fire-weather check, not an official NWS warning." The paper says the same where it defines the rule. The paper still names the real NWS Red Flag Warnings once, as future work.
+  - **"C+N" → "Day N",** defined once in the map legend ("Day = days since containment"). Weather reads "gust 24 mph · RH 9%" instead of "G24 MPH · RH9%".
+  - **Fire names without hash suffixes** (INC-2025-PANOCHE-FA3F → INC-2025-PANOCHE). The suffix is removed only when it matches that scar's own record ID. The full ID shows on hover.
+  - **Developer wording removed:** "copied from results/ by src/09", "COUNTS FROM results/ SUMMARIES" (now "ALL PUBLIC, ALL FREE"), "v2 as first scored" (now "With satellite heat, before the leakage check"), and the UTC times next to PT.
+  - **One-sentence intros** on Overview, Scars, Results and the Case Study subheader ("Jan 1–8, 2025 · Santa Monica Mountains"). The Results paragraph is now "Caught 9 of 20 reignitions on fires it never saw, a median of 17 days early. Doing nothing catches 0; random guessing about 4.4." Every number in it is still read from `meta.json`. The Case Study satellite text says no heat was detected by the 3 satellites checked (S-NPP, NOAA-20, NOAA-21). It is worded that way only while the data shows 0 for all three; otherwise it states the counts.
+  - **KPI labels:** "SATELLITE HEAT · TODAY", "TOP 5 = DAILY CREW CAPACITY". The sparkline caption is "AVG 2 PER DAY · 2023–2025": the average, 1.98, rounded. The exact 1.98 is still on Model & Results.
+  - **Honest limits:** "it does not predict" → "it can't promise a scar will reignite".
+- **What broke and how we fixed it:** "FIRE WEATHER" is longer than "RED FLAG", so the Live Map list's third line cut off the gust and humidity. The line now puts the weather before the containment date, which is also in the drawer, and the full line shows on hover.
+- **Not changed:** every number, status, the daily rule and the safety strip. "Advisory only" no longer repeats in the Overview intro, but it is still in the sidebar box and the safety strip on every view.
+- **Checked:** headless screenshots at 1920×1080 of Overview, Live Map (with the drawer for a Send-crew and a Lower-risk scar), Scars, Case Study Jan 6 and Jan 8, Results, Data and P mode: 0 console lines. `node --check` passes.
+- **What we learned:** borrowing an official term ("Red Flag") for our own rule makes it sound more authoritative than it is. Naming it plainly is more honest, and easier for a judge to follow.
+- **Team Leader support:** 

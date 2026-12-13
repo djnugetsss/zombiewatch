@@ -534,7 +534,7 @@
       <div class="kpi card"><div class="label">Scars monitored</div><div class="v" id="nScars">—</div><div class="cap" id="capScars">—</div></div>
       <div class="kpi card ember"><div class="label">Send crew today</div><div class="v" id="nSend">—</div><div class="cap" id="capSend">—</div></div>
       <div class="kpi card"><div class="label">Recheck</div><div class="v" id="nRecheck">—</div><div class="cap" id="capRecheck">—</div></div>
-      <div class="kpi card"><div class="label">VIIRS detections · 24H</div><div class="v" id="nDet">—</div><div class="cap" id="capDet">—</div></div>
+      <div class="kpi card"><div class="label">Satellite heat · today</div><div class="v" id="nDet">—</div><div class="cap" id="capDet">—</div></div>
     </section>
     <div class="ovgrid">
       <div class="card mapcard"><div class="chd"><span class="t">Statewide · scars on today's list</span><span class="s" id="omapcap"></span></div><div class="omapwrap"><div id="omap"></div></div></div>
@@ -577,6 +577,7 @@
       <div class="it"><span class="dt"><i style="width:7px;height:7px;background:var(--recheck);box-shadow:0 0 0 3px rgba(242,178,51,.16)"></i></span><span class="lvl s-recheck" data-l="2"><b aria-hidden="true"><i></i><i></i><i></i></b>RECHECK</span></div>
       <div class="it"><span class="dt"><i style="width:5px;height:5px;background:var(--lower);box-shadow:0 0 0 2px rgba(138,148,163,.14)"></i></span><span class="lvl s-lower" data-l="1"><b aria-hidden="true"><i></i><i></i><i></i></b>LOWER RISK — STILL VERIFY</span></div>
       <div class="it note">DOT ZOOMED OUT · OUTLINE ZOOMED IN</div>
+      <div class="it note" style="margin-top:2px">DAY = DAYS SINCE CONTAINMENT</div>
       <div class="it"><span class="dt"></span><span class="sw" style="border-color:var(--text);border-radius:50%;width:12px;height:12px;margin:0 2px"></span>SCHEMATIC OUTLINE (LACHMAN)</div>
       <div class="it"><span class="dt"></span><span class="sw" style="border-color:var(--text);border-style:dashed;border-width:1px"></span>FINAL PERIMETER · 2025 FIRES</div>
       <div class="it"><span class="dt"></span><span class="detsw"></span><span id="detlegend">VIIRS DETECTION · S-NPP · LAST 7 D</span></div>
@@ -602,7 +603,7 @@
     </div>
     <div class="card tcard">
       <div class="tscroll"><table class="st" aria-label="Ranked scars">
-        <thead><tr><th>Rank</th><th>Scar</th><th>C+day</th><th>Score · band</th><th>Status</th><th class="r">Gust 72 h</th><th class="r">Min RH 72 h</th><th class="r">VIIRS</th></tr></thead>
+        <thead><tr><th>Rank</th><th>Scar</th><th>Day</th><th>Score · band</th><th>Status</th><th class="r">Gust 72 h</th><th class="r">Min RH 72 h</th><th class="r">VIIRS</th></tr></thead>
         <tbody id="tbody"></tbody></table></div>
       <div class="tfoot" id="tfoot"></div>
     </div>
@@ -696,7 +697,6 @@ const dname = (d) => { const s = iso(d); return `${MON[+s.slice(5, 7) - 1]} ${s.
 const fmt = (n, d = 0) => Number(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (x, d = 0) => (x * 100).toFixed(d) + "%";
 const localPos = (t) => day(t) + (+t.slice(11, 13) * 60 + +t.slice(14, 16)) / 1440;   // ISO with offset -> local day + fraction
-const utcHM = (t) => new Date(t).toISOString().slice(11, 16);
 const EMBER = "#FF6A2B", TXT = "#E6E8EB", MUTED = "#8B929C", FAINT = "#5B626C", HAIR = "rgba(255,255,255,.08)";
 const MONO = "Geist Mono";
 
@@ -849,7 +849,7 @@ function asDot(f, m = map) {
 }
 function scarTip(f) {
   const e = entry(f);
-  return `${f.properties.inc_id} · ${e ? (e.status ? `#${e.rank} · ${e.status}` : "BURNING") : "NOT ON LIST"} · ${f.properties.score.toFixed(1)}`;
+  return `${shortId(f.properties)} · ${e ? (e.status ? `#${e.rank} · ${e.status}` : "BURNING") : "NOT ON LIST"} · ${f.properties.score.toFixed(1)}`;
 }
 // Draws one dot (glow, optional selection ring, core) and returns a larger invisible hit target for hover and click.
 function addDot(group, f, e, isSel) {
@@ -913,8 +913,8 @@ function render() {
   setKPI("#nScars", list.length); setKPI("#nSend", n["SEND CREW"]); setKPI("#nRecheck", n["RECHECK"]); setKPI("#nDet", detCount(D, list));
   kpiCounted = true;
   $("#capScars").textContent = `${n["LOWER RISK"]} LOWER RISK — STILL VERIFY`;
-  $("#capSend").textContent = `TOP ${rule.top_n} AND RED FLAG`;
-  $("#capRecheck").textContent = `TOP ${rule.top_n}, NO RED FLAG`;
+  $("#capSend").textContent = `TOP ${rule.top_n} AND FIRE WEATHER`;
+  $("#capRecheck").textContent = `TOP ${rule.top_n}, NO FIRE WEATHER`;
   $("#capDet").textContent = mode === "replay" ? "S-NPP · REPLAY AREA" : "S-NPP · LISTED SCARS +375 M";
 
   const shown = list;   // the map always shows the whole list; status filters live on the Scars table
@@ -973,8 +973,8 @@ function scarPx(f, m = map) {
 
 // ---------- satellite detections: small points with a faint glow, newest brightest ----------
 function detTip(p) {
-  const k = p.k ? p.fires.map((id, i) => `C+${p.k[i]} OF ${esc(scarById.get(id)?.properties.inc_id || "SCAR")}`).join(" · ") : "";
-  return `VIIRS ${p.sat} · ${p.t.slice(0, 10)} ${p.t.slice(11, 16)} UTC · ${p.pt} PT · FRP ${fmt(p.frp, 1)} MW · CONF ${p.conf === "h" ? "HIGH" : "NOMINAL"}${k ? " · " + k : ""}`;
+  const k = p.k ? p.fires.map((id, i) => `${esc(scarById.get(id) ? shortId(scarById.get(id).properties) : "SCAR")} DAY ${p.k[i]}`).join(" · ") : "";
+  return `VIIRS ${p.sat} · ${p.day} ${p.pt} PT · FRP ${fmt(p.frp, 1)} MW · CONF ${p.conf === "h" ? "HIGH" : "NOMINAL"}${k ? " · " + k : ""}`;
 }
 // Lachman: S-NPP detections in the scar after containment and before the Palisades ignition, seen by the end of day D.
 function lachHoldoverSeen(D) {
@@ -1014,6 +1014,13 @@ function renderDetections(D, shown) {
 }
 
 // ---------- Live Map: the slim ranked list rail ----------
+// Display name without the hash suffix 09 adds when two fires share a name (the full ID stays in a hover title).
+function shortId(p) {
+  const suf = p.fire_id ? "-" + String(p.fire_id).slice(0, 4).toUpperCase() : null;
+  return suf && p.inc_id.endsWith(suf) ? p.inc_id.slice(0, -suf.length) : p.inc_id;
+}
+const idAttr = (p) => shortId(p) !== p.inc_id ? ` title="${esc(p.inc_id)}"` : "";
+const wxText = (e) => `gust ${fmt(e.gust)} mph · RH ${fmt(e.rh)}%`;
 function chipText(e) { return e ? (e.status ? e.status : "BURNING") : "NOT ON LIST"; }
 // The one status tag used everywhere: level meter (3 / 2 / 1 bars filled) + label, in the status color.
 const LEVEL = { "SEND CREW": 3, "RECHECK": 2, "LOWER RISK": 1 };
@@ -1025,13 +1032,14 @@ function rowHTML(f, e) {
   const rk = e ? "#" + String(e.rank).padStart(2, "0") : "—";
   const k = e ? e.k : null, pctk = k == null ? 0 : Math.min(100, k / 30 * 100);
   const cont = p.contained_pt ? `${p.contained_pt.slice(5, 10)} ${p.contained_pt.slice(11, 16)} PT` : p.cont_date;
-  const r3 = `${fmt(p.acres)} AC · CONTAINED ${esc(cont)}${e ? `${e.rf ? ' · <span class="rf">RED FLAG</span>' : ""} · G${fmt(e.gust)} RH${fmt(e.rh)}%` : " · NOT ON TODAY'S LIST"}`;
+  // weather first: the line is cut off at the rail's edge (full text in the hover title), and the date is in the drawer
+  const r3 = `${fmt(p.acres)} AC · ${e ? `${wxText(e)}${e.rf ? ' · <span class="rf">FIRE WEATHER</span>' : ""} · ` : "NOT ON TODAY'S LIST · "}CONTAINED ${esc(cont)}`;
   return `<button class="row${selected === f ? " sel" : ""}${e ? "" : " off"}${e && e.status === "SEND CREW" ? " send" : ""}" role="listitem" data-id="${esc(p.inc_id)}">
-    <div class="r1"><span class="id">${esc(p.inc_id)}</span>${levelTag(e && e.status, chipText(e))}</div>
-    <div class="r2"><span class="rk">${rk}</span><span>C+0</span>
+    <div class="r1"><span class="id"${idAttr(p)}>${esc(shortId(p))}</span>${levelTag(e && e.status, chipText(e))}</div>
+    <div class="r2"><span class="rk">${rk}</span><span>DAY 0</span>
       <span class="trk ${s.cls}">${k == null ? "" : `<span class="done" style="width:${pctk}%"></span><i style="left:${pctk}%"></i>`}</span>
-      <span>${k == null ? "C+30" : "C+" + k + "/30"}</span><span class="sc">${p.score.toFixed(1)}</span></div>
-    <div class="r3">${r3}</div></button>`;
+      <span>${k == null ? "DAY 30" : "DAY " + k + "/30"}</span><span class="sc">${p.score.toFixed(1)}</span></div>
+    <div class="r3" title="${esc(r3.replace(/<[^>]+>/g, ""))}">${r3}</div></button>`;
 }
 const cutHTML = (N) => `TOP ${N} · CREW CAPACITY <span>· BELOW: LOWER RISK — STILL VERIFY</span>`;
 function renderList(list) {
@@ -1055,9 +1063,9 @@ function trHTML(f, e, D) {
   const bl = Math.max(0, p.band_lo), bh = Math.min(100, p.band_hi);
   return `<tr data-id="${esc(p.inc_id)}"${e ? (e.status === "SEND CREW" ? ' class="send"' : "") : ' class="off"'}>
     <td class="t-rk">${e ? "#" + String(e.rank).padStart(2, "0") : "—"}</td>
-    <td class="t-id">${esc(p.inc_id)}<small>${fmt(p.acres)} AC · CONTAINED ${esc(p.cont_date)}</small></td>
+    <td class="t-id"><span${idAttr(p)}>${esc(shortId(p))}</span><small>${fmt(p.acres)} AC · CONTAINED ${esc(p.cont_date)}</small></td>
     <td><div class="ck ${s.cls}"><span class="trk">${k == null ? "" : `<span class="done" style="width:${pk}%"></span><i style="left:${pk}%"></i>`}</span>
-      <span>${k == null ? "—" : "C+" + k + "/30"}</span></div></td>
+      <span>${k == null ? "—" : "Day " + k + "/30"}</span></div></td>
     <td><div class="scc"><b>${p.score.toFixed(1)}</b><span class="msbar" title="Score ${p.score.toFixed(1)} · band ${p.band_lo.toFixed(1)}–${p.band_hi.toFixed(1)}">
       <span class="fill" style="width:${Math.max(.8, p.score)}%"></span><span class="band" style="left:${bl}%;width:${Math.max(.8, bh - bl)}%"></span></span></div></td>
     <td>${levelTag(e && e.status, chipText(e))}</td>
@@ -1086,8 +1094,7 @@ function renderTable(list, D) {
   }
   $("#tbody").innerHTML = html;
   $("#tfoot").textContent = foot;
-  $("#scsub").textContent = `Every scar from its containment day through C+30, ranked statewide by risk score. The top ${N} are the assumed daily recheck capacity; `
-    + `red-flag weather in the next ${rule.forecast_hours} h (gust > ${rule.red_flag_gust_mph_over} mph or humidity < ${rule.red_flag_rh_pct_under}%) turns a recheck into Send crew.`;
+  $("#scsub").textContent = "Every scar contained in the last 30 days, ranked by risk.";
 }
 
 // ---------- Overview ----------
@@ -1108,17 +1115,16 @@ function renderOmap(list) {
   if (!omap) return;
   omapLayer.clearLayers();
   for (const [f, e] of [...list].sort((a, b) => DOT_ORDER[a[1].status] - DOT_ORDER[b[1].status])) {
-    if (asDot(f, omap)) addDot(omapLayer, f, e, false).bindTooltip(`${f.properties.inc_id} · #${e.rank} · ${e.status}`, { className: "zw", direction: "top", offset: [0, -6] })
+    if (asDot(f, omap)) addDot(omapLayer, f, e, false).bindTooltip(`${shortId(f.properties)} · #${e.rank} · ${e.status}`, { className: "zw", direction: "top", offset: [0, -6] })
       .on("click", () => openInMap(f));
-    else L.geoJSON(f, { style: styleFor(f, e, false) }).bindTooltip(`${f.properties.inc_id} · #${e.rank} · ${e.status}`, { className: "zw", sticky: true, direction: "top" })
+    else L.geoJSON(f, { style: styleFor(f, e, false) }).bindTooltip(`${shortId(f.properties)} · #${e.rank} · ${e.status}`, { className: "zw", sticky: true, direction: "top" })
       .on("click", () => openInMap(f)).addTo(omapLayer);
   }
 }
 function renderOverview(list, D, n) {
   const N = rule.top_n;
   $("#ovsub").textContent = list.length
-    ? `${list.length} burn scars are on the daily list: every scar from its containment day through C+30. The top ${N} statewide get a recheck; `
-      + `red-flag weather in the next ${rule.forecast_hours} h turns a recheck into Send crew. Advisory only — a fire official decides.`
+    ? `The ${N} scars most likely to reignite today, and whether fire weather is coming.`
     : `No scars are on the daily list on ${dname(D)}.`;
   $("#omapcap").textContent = `${n["SEND CREW"]} SEND CREW · ${n["RECHECK"]} RECHECK · ${n["LOWER RISK"]} LOWER RISK`;
   // today's crew list: the top N only
@@ -1127,10 +1133,10 @@ function renderOverview(list, D, n) {
   $("#crewlist").innerHTML = top.length ? top.map(([f, e]) => {
     const p = f.properties, s = S(e.status);
     return `<button class="crow${e.status === "SEND CREW" ? " send" : ""}" data-id="${esc(p.inc_id)}"><span class="rk">${String(e.rank).padStart(2, "0")}</span>
-      <span class="id">${esc(p.inc_id)}</span>${levelTag(e.status)}
-      <span class="m">C+${e.k} · ${fmt(p.acres)} AC · G${fmt(e.gust)} MPH · RH ${fmt(e.rh)}%</span><span class="sc">${p.score.toFixed(1)}</span></button>`;
+      <span class="id"${idAttr(p)}>${esc(shortId(p))}</span>${levelTag(e.status)}
+      <span class="m">Day ${e.k} · ${fmt(p.acres)} AC · ${wxText(e)}</span><span class="sc">${p.score.toFixed(1)}</span></button>`;
   }).join("") : `<div class="empty">No scars on the list today.</div>`;
-  $("#crewnote").textContent = `TOP ${N} = ASSUMED DAILY RECHECK CAPACITY`;
+  $("#crewnote").textContent = `TOP ${N} = DAILY CREW CAPACITY`;
   renderOmap(list);
   renderSpark(D);
   if (ovCard === "age") renderAge(list); else renderDet7(D);
@@ -1141,7 +1147,7 @@ function setOvCard() {
   $("#det7t").textContent = "Scars by days since containment";
   $("#det7s").innerHTML = ["SEND CREW", "RECHECK", "LOWER RISK"].map(k =>
     `<span class="lgk"><i style="background:${STATUS[k].color}"></i>${k}</span>`).join("");
-  $("#det7").setAttribute("aria-label", "Scars on the day's list by days since containment, C+0 to C+30, stacked by status");
+  $("#det7").setAttribute("aria-label", "Scars on the day's list by days since containment, day 0 to day 30, stacked by status");
 }
 // Scars on day D's list by days since containment (C+0 ... C+30), stacked by status. Hover reads a bar.
 let ageBins = [];
@@ -1163,16 +1169,16 @@ function renderAge(list) {
       s += `<rect x="${x.toFixed(1)}" y="${(y0 - h).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, h - gap).toFixed(1)}" rx="1.5" fill="${STATUS[st].color}"${st === "LOWER RISK" ? ' opacity=".7"' : ""}/>`;
       y0 -= h;
     }
-    s += `<rect class="hit" data-k="${k}" x="${(k * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}" fill="transparent"><title>C+${k}: ${b.n} scar${b.n === 1 ? "" : "s"}</title></rect>`;
+    s += `<rect class="hit" data-k="${k}" x="${(k * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}" fill="transparent"><title>Day ${k}: ${b.n} scar${b.n === 1 ? "" : "s"}</title></rect>`;
   });
   s += `<line x1="0" x2="${W}" y1="${base + .5}" y2="${base + .5}" stroke="${HAIR}"/>`;
-  for (const k of [0, 7, 14, 21, 30]) s += `<text x="${(k * bw + bw / 2).toFixed(1)}" y="${H - 2}" text-anchor="${k === 0 ? "start" : k === 30 ? "end" : "middle"}" font-family="${MONO}" font-size="11" fill="${FAINT}">C+${k}</text>`;
+  for (const k of [0, 7, 14, 21, 30]) s += `<text x="${(k * bw + bw / 2).toFixed(1)}" y="${H - 2}" text-anchor="${k === 0 ? "start" : k === 30 ? "end" : "middle"}" font-family="${MONO}" font-size="11" fill="${FAINT}">DAY ${k}</text>`;
   s += `<rect class="hl" x="-100" y="0" width="${bw.toFixed(1)}" height="${base}" fill="rgba(255,255,255,.05)" pointer-events="none"/>`;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute("preserveAspectRatio", "none");
   svg.innerHTML = s;
   const n = list.length, ks = list.map(([, e]) => e.k).sort((a, b) => a - b), med = n ? ks[Math.floor((n - 1) / 2)] : 0;
-  const cap = n ? `${n} SCARS ON THE LIST · MEDIAN C+${med} · LISTED UNTIL C+30` : "NO SCARS ON THE LIST";
+  const cap = n ? `${n} SCARS ON THE LIST · MEDIAN DAY ${med} · LISTED UNTIL DAY 30` : "NO SCARS ON THE LIST";
   $("#det7cap").textContent = cap; $("#det7cap").dataset.base = cap;
 }
 $("#det7").addEventListener("mousemove", ev => {
@@ -1181,7 +1187,7 @@ $("#det7").addEventListener("mousemove", ev => {
   if (!h || !hl) return;
   const k = +h.dataset.k, b = ageBins[k];
   hl.setAttribute("x", h.getAttribute("x"));
-  $("#det7cap").textContent = `C+${k} · ${b.n} SCAR${b.n === 1 ? "" : "S"} · ${b["SEND CREW"]} SEND CREW · ${b["RECHECK"]} RECHECK · ${b["LOWER RISK"]} LOWER RISK`;
+  $("#det7cap").textContent = `DAY ${k} · ${b.n} SCAR${b.n === 1 ? "" : "S"} · ${b["SEND CREW"]} SEND CREW · ${b["RECHECK"]} RECHECK · ${b["LOWER RISK"]} LOWER RISK`;
 });
 $("#det7").addEventListener("mouseleave", ev => {
   if (ovCard !== "age") return;
@@ -1203,7 +1209,7 @@ function renderSpark(D) {
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.innerHTML = s;
   const c = opsCounts.get(D) || { S: 0 };
-  const base = `${iso(D)} · ${c.S} SEND CREW · AVG ${fmt(pd.mean, 2)}/DAY (DASHED) · MAX ${pd.max} · ${fmt(pd.days_with_any)} OF ${fmt(pd.days)} DAYS WITH ANY`;
+  const base = `AVG ${fmt(Math.round(pd.mean))} PER DAY · ${iso(P0).slice(0, 4)}–${iso(P1).slice(0, 4)}`;
   $("#sparkcap").textContent = base; $("#sparkcap").dataset.base = base;
   $("#sparkcap0").textContent = `${iso(P0).slice(0, 4)}–${iso(P1).slice(0, 4)}`;
 }
@@ -1258,7 +1264,7 @@ function dailyChart(series, curK, fireK, detK = []) {
   const mid = Math.round((n - 1) / 2);
   return `<div class="cgrid"><div class="yax">${yax}</div><div>
     <svg class="chart daily" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" data-n="${n}">${s}</svg>
-    <div class="scale ax"><span>C+0</span><span>C+${mid}</span><span>C+${n - 1}</span></div></div></div>`;
+    <div class="scale ax"><span>DAY 0</span><span>DAY ${mid}</span><span>DAY ${n - 1}</span></div></div></div>`;
 }
 
 function seriesFor(f) {
@@ -1326,19 +1332,19 @@ function renderDetail() {
       <span>${esc(r.text)}</span><span class="p">${r.push >= 0 ? "RAISES" : "LOWERS"} ${Math.abs(r.push).toFixed(2)}</span>
       <span class="wbar"><b style="width:${(Math.abs(r.push) / maxPush * 100).toFixed(1)}%;background:${r.push >= 0 ? "var(--ember-grad)" : "var(--lower)"}"></b></span></li>`).join("");
   const outcome = p.outcome.reignited
-    ? `<span class="s-send">NEW FIRE ${esc(p.outcome.new_fire)}</span> STARTED ${esc(p.outcome.new_fire_alarm)} (C+${p.outcome.days_after_cont} D), ORIGIN WITHIN 2 KM OF THIS SCAR`
-    : `NO NEW FIRE WITH ITS ORIGIN WITHIN 2 KM IN C+1…C+30 (FRAP RECORDS ≥10 AC ONLY)`;
+    ? `<span class="s-send">NEW FIRE ${esc(p.outcome.new_fire)}</span> STARTED ${esc(p.outcome.new_fire_alarm)} (DAY ${p.outcome.days_after_cont}), ORIGIN WITHIN 2 KM OF THIS SCAR`
+    : `NO NEW FIRE WITH ITS ORIGIN WITHIN 2 KM ON DAYS 1–30 (FRAP RECORDS ≥10 AC ONLY)`;
   let logic;
   if (!e) {
-    logic = `<div class="note">Not on the list on ${dname(D)}. A scar is listed from its containment day through C+30.</div>`;
+    logic = `<div class="note">Not on the list on ${dname(D)}. A scar is listed from its containment day through day 30.</div>`;
   } else if (!e.status) {
     logic = `<div class="note">${esc(e.note || "No status this day.")}</div>`;
   } else {
     const top = e.rank <= N;
     logic = `<div class="logic">
       <div><span class="n">1</span><span class="${top ? "ok" : "no"}">RANK #${e.rank} OF ${e.n} ON TODAY'S LIST</span><span class="${top ? "ok" : "no"}">${top ? "IN TOP " + N : "OUTSIDE TOP " + N}</span></div>
-      <div><span class="n">2</span><span class="${e.rf ? "ok" : "no"}">NEXT 72 H · GUST ${fmt(e.gust, 1)} MPH · MIN RH ${fmt(e.rh)}%</span><span class="${e.rf ? "ok" : "no"}">${e.rf ? "RED FLAG" : "NO RED FLAG"}</span></div>
-      <div><span class="n">=</span><span>${top ? (e.rf ? "TOP " + N + " AND RED FLAG" : "TOP " + N + ", NO RED FLAG") : "NOT IN TOP " + N}</span><span class="${s.cls}">${e.status}</span></div>
+      <div><span class="n">2</span><span class="${e.rf ? "ok" : "no"}">NEXT 72 H · GUST ${fmt(e.gust, 1)} MPH · MIN RH ${fmt(e.rh)}%</span><span class="${e.rf ? "ok" : "no"}">${e.rf ? "FIRE WEATHER" : "NO FIRE WEATHER"}</span></div>
+      <div><span class="n">=</span><span>${top ? (e.rf ? "TOP " + N + " AND FIRE WEATHER" : "TOP " + N + ", NO FIRE WEATHER") : "NOT IN TOP " + N}</span><span class="${s.cls}">${e.status}</span></div>
     </div>`;
   }
   // 2x2 weather tiles: next-72 h gust and humidity (the daily rule's inputs), wind direction, VIIRS in the scar
@@ -1346,14 +1352,14 @@ function renderDetail() {
   const viirsN = postContSeen(f, e, D);
   const wx = `<div class="wx">
       <div class="wt${e && e.gust > rule.red_flag_gust_mph_over ? " hot" : ""}"><div class="label">Max gust · next 72 h</div>
-        <div class="v">${e ? fmt(e.gust, 1) : "—"}<small>mph</small></div><div class="c">RED FLAG ABOVE ${rule.red_flag_gust_mph_over} MPH</div></div>
+        <div class="v">${e ? fmt(e.gust, 1) : "—"}<small>mph</small></div><div class="c">FIRE WEATHER ABOVE ${rule.red_flag_gust_mph_over} MPH</div></div>
       <div class="wt${e && e.rh < rule.red_flag_rh_pct_under ? " hot" : ""}"><div class="label">Min RH · next 72 h</div>
-        <div class="v">${e ? fmt(e.rh) : "—"}<small>%</small></div><div class="c">RED FLAG BELOW ${rule.red_flag_rh_pct_under}%</div></div>
+        <div class="v">${e ? fmt(e.rh) : "—"}<small>%</small></div><div class="c">FIRE WEATHER BELOW ${rule.red_flag_rh_pct_under}%</div></div>
       <div class="wt"><div class="label">Wind from</div>
         <div class="v">${pk ? COMPASS[Math.round(pk.dir / 22.5) % 16] : "—"}${pk ? `<small>${fmt(pk.dir)}°</small>` : ""}</div>
         <div class="c">${pk ? `AT PEAK GUST · ${pk.when}` : "NO HOURLY DIRECTION FOR THIS SCAR"}</div>${dialSVG(pk ? pk.dir : null)}</div>
       <div class="wt"><div class="label">VIIRS in scar</div>
-        <div class="v">${fmt(viirsN)}<small>det</small></div><div class="c">S-NPP · C+1…${e ? "C+" + e.k : "C+30"} · SCAR +375 M</div></div>
+        <div class="v">${fmt(viirsN)}<small>det</small></div><div class="c">S-NPP · DAYS 1–${e ? e.k : 30} · SCAR +375 M</div></div>
     </div>`;
   const series = seriesFor(f);
   const curK = series.findIndex(x => x.day === D);
@@ -1363,16 +1369,16 @@ function renderDetail() {
   const last = post.length ? post[post.length - 1].q : null;
   const c0 = xs.filter(x => x.k === 0).length;
   const sat = `<div class="logic">
-      <div><span class="n">·</span><span>ON CONTAINMENT DAY (C+0)</span><span>${c0} DET</span></div>
-      <div><span class="n">·</span><span>AFTER CONTAINMENT · C+1…${e ? "C+" + e.k + " (TODAY)" : "C+30"}</span><span>${post.length} DET</span></div>
+      <div><span class="n">·</span><span>ON CONTAINMENT DAY (DAY 0)</span><span>${c0} DET</span></div>
+      <div><span class="n">·</span><span>AFTER CONTAINMENT · DAYS 1–${e ? e.k + " (TODAY)" : 30}</span><span>${post.length} DET</span></div>
       <div><span class="n">·</span><span>MAX FRP SO FAR</span><span>${post.length ? fmt(Math.max(...post.map(x => x.q.frp)), 1) + " MW" : "—"}</span></div>
-      <div><span class="n">·</span><span>LAST DETECTION</span><span>${last ? `${last.t.slice(5, 10).replace("-", "/")} ${last.t.slice(11, 16)} UTC · ${last.pt} PT` : "NONE"}</span></div></div>
+      <div><span class="n">·</span><span>LAST DETECTION</span><span>${last ? `${last.day.slice(5).replace("-", "/")} ${last.pt} PT` : "NONE"}</span></div></div>
       <div class="note">${post.length ? "Heat inside the scar (+375 m) after containment. Shown for awareness; the daily score does not use it (see Model & Results)." : "None seen. 375 m pixels miss small and underground smolders, so no detection is not proof of no heat."}</div>`;
   const bl = Math.max(0, p.band_lo), bh = Math.min(100, p.band_hi);
   $("#detail").innerHTML = `
     <div class="sec dhead">
       <div class="label">Selected scar</div>
-      <div class="hrow"><div class="id">${esc(p.inc_id)}</div>${levelTag(e && e.status, e && e.status ? s.label : e ? "BURNING" : NONE.label)}</div>
+      <div class="hrow"><div class="id"${idAttr(p)}>${esc(shortId(p))}</div>${levelTag(e && e.status, e && e.status ? s.label : e ? "BURNING" : NONE.label)}</div>
       <div class="kv4">
         <div><div class="label">Contained</div><div class="v">${esc(p.cont_date)}</div></div>
         <div><div class="label">Size</div><div class="v">${fmt(p.acres)} AC</div></div>
@@ -1393,13 +1399,13 @@ function renderDetail() {
       <div class="scale"><span>0</span><span>50</span><span>100</span></div>
     </div>
     <div class="sec">
-      <div class="label">Status · ${dname(D)}${e ? ` · C+${e.k}` : ""}</div>
+      <div class="label">Status · ${dname(D)}${e ? ` · Day ${e.k}` : ""}</div>
       ${logic}
       ${wx}
     </div>
     <div class="sec why"><div class="label">Why this score — top 3 drivers</div><ul>${reasons}</ul></div>
     <div class="sec">
-      <div class="label">Daily status and next-72 h weather · C+0 … C+${series.length - 1}</div>
+      <div class="label">Daily status and next-72 h weather · Day 0 … Day ${series.length - 1}</div>
       ${dailyChart(series, curK, fireK, (detByFire.get(p.fire_id) || []).map(x => x.properties.k[x.properties.fires.indexOf(p.fire_id)]))}
       <div class="tip" id="dtip">STRIP: STATUS · LIGHT: MAX GUST · GRAY: MIN RH · DASHED: ${rule.red_flag_gust_mph_over} MPH / ${rule.red_flag_rh_pct_under}%${fireK != null ? " · DOTTED: NEW FIRE" : ""}${detByFire.has(p.fire_id) ? " · TICKS: VIIRS" : ""}</div>
     </div>
@@ -1422,7 +1428,7 @@ function renderDetail() {
     const xh = dsvg.querySelector(".xh"), xx = (i + .5) * 360 / n;
     xh.setAttribute("x1", xx); xh.setAttribute("x2", xx);
     const d = series[i];
-    dtip.textContent = `C+${i} · ${iso(d.day)} · #${d.rank}/${d.n} · G ${fmt(d.gust, 1)} MPH · RH ${fmt(d.rh)}% · ${d.status || "BURNING"}`;
+    dtip.textContent = `DAY ${i} · ${iso(d.day)} · #${d.rank}/${d.n} · GUST ${fmt(d.gust, 1)} MPH · RH ${fmt(d.rh)}% · ${d.status || "BURNING"}`;
   });
   dsvg.addEventListener("mouseleave", () => { const xh = dsvg.querySelector(".xh"); xh.setAttribute("x1", -10); xh.setAttribute("x2", -10); dtip.textContent = dtip0; });
   dsvg.addEventListener("click", ev => {   // click a day in the chart to jump there
@@ -1442,10 +1448,16 @@ function renderCase(D) {
   const sb = p.satellite_detail && p.satellite_detail["S-NPP (primary)"], nb = p.satellite_detail && p.satellite_detail["NOAA-20/21 (sensitivity)"];
   const hold = sb ? sb.holdover_contained_to_palisades.inside_scar_375m : lachHoldoverSeen(day(replay.days[replay.days.length - 1]));
   const ignDay = pal && pal.time ? day(pal.time) : Infinity;
-  $("#casemeta").textContent = `${p.inc_id} · SCHEMATIC ${fmt(p.acres)} AC OUTLINE · ${replay.days[0].slice(5)} → ${replay.days[replay.days.length - 1].slice(5)} ${replay.days[0].slice(0, 4)} · NOW ${dname(D)}`;
+  // S-NPP, plus NOAA-20 and NOAA-21 (reported together as the sensitivity check)
+  const nbN = nb ? nb.holdover_contained_to_palisades.inside_scar_375m : null, nSat = nb ? 3 : 1;
+  const satLine = hold === 0 && (nbN === null || nbN === 0)
+    ? `No heat detected in the scar between containment and ignition (${nSat} satellite${nSat === 1 ? "" : "s"} checked).`
+    : `Heat detections in the scar between containment and ignition: S-NPP ${hold}${nb ? `, NOAA-20/21 ${nbN}` : ""}.`;
+  const d0 = replay.days[0], d1 = replay.days[replay.days.length - 1], monName = (t) => ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+t.slice(5, 7) - 1];
+  $("#casemeta").textContent = `${monName(d0)} ${+d0.slice(8, 10)}–${+d1.slice(8, 10)}, ${d0.slice(0, 4)} · Santa Monica Mountains`;
   const said = e && e.status
-    ? `<div class="said">${levelTag(e.status)}<span class="mono" style="font-size:13px">RANK #${e.rank} OF ${e.n} · C+${e.k}</span></div>
-       <p class="copy" style="margin:10px 0 0">Next ${rule.forecast_hours} h: gusts to <b>${fmt(e.gust, 1)} mph</b>, humidity down to <b>${fmt(e.rh)}%</b> — ${e.rf ? "red-flag weather" : "no red flag"}.
+    ? `<div class="said">${levelTag(e.status)}<span class="mono" style="font-size:13px">RANK #${e.rank} OF ${e.n} · DAY ${e.k}</span></div>
+       <p class="copy" style="margin:10px 0 0">Next ${rule.forecast_hours} h: gusts to <b>${fmt(e.gust, 1)} mph</b>, humidity down to <b>${fmt(e.rh)}%</b> — ${e.rf ? "fire weather" : "no fire weather"}.
          ${e.rank <= rule.top_n ? `In the statewide top ${rule.top_n}` : `Outside the top ${rule.top_n}`}, so the daily rule says <b>${e.status === "LOWER RISK" ? "lower risk — still verify" : e.status.toLowerCase()}</b>.</p>`
     : `<p class="copy" style="margin:0">${esc(e && e.note ? e.note : "The Palisades Fire is burning; the scar is inside its perimeter.")}</p>`;
   $("#casecol").innerHTML = `
@@ -1455,15 +1467,14 @@ function renderCase(D) {
         <span>PALISADES</span><span>${pal && pal.time ? when(pal.time) + " · START" : "—"}</span>
         ${sa && sa.time ? `<span>SANTA ANA</span><span>${when(sa.time)} · ONSET</span>` : ""}
         <span>GAP</span><span>${gapD} DAYS AFTER CONTAINMENT</span></div>
-      <p class="copy m" style="margin:10px 0 0">The Palisades Fire started ${esc(p.outcome.new_fire_alarm)} at this scar (C+${p.outcome.days_after_cont} d), per LAFD and federal investigators.</p></div>
+      <p class="copy m" style="margin:10px 0 0">The Palisades Fire started ${esc(p.outcome.new_fire_alarm)} at this scar (day ${p.outcome.days_after_cont}), per LAFD and federal investigators.</p></div>
     <div class="csec"><h3>What ZombieWatch said · ${dname(D).slice(0, 6)}</h3>${said}
       <p class="copy m" style="margin:10px 0 0">Score ${p.score.toFixed(1)}/100 at containment (band ${p.band_lo.toFixed(1)}–${p.band_hi.toFixed(1)}).
-        ${first ? `First Send crew: ${dname(day(first.day)).slice(0, 6)} (C+${first.day_index}), ${day(first.day) < ignDay ? `${Math.round(ignDay - day(first.day))} day${Math.round(ignDay - day(first.day)) === 1 ? "" : "s"} before the ignition day` : "not before the ignition day"}.` : "Never reached Send crew."}</p></div>
+        ${first ? `First Send crew: ${dname(day(first.day)).slice(0, 6)} (day ${first.day_index}), ${day(first.day) < ignDay ? `${Math.round(ignDay - day(first.day))} day${Math.round(ignDay - day(first.day)) === 1 ? "" : "s"} before the ignition day` : "not before the ignition day"}.` : "Never reached Send crew."}</p></div>
     <div class="csec"><h3>What satellites saw</h3>
       <div class="bigs">${hold}<small>detections</small></div>
-      <p class="copy m" style="margin:8px 0 0">S-NPP VIIRS heat inside the schematic outline + 375 m between containment and the Palisades ignition${sb ? ` (${sb.while_burning.inside_scar_375m} while it burned on Jan 1)` : ""}.
-        ${D >= ignDay ? `After the ignition: ${lachAfterIgnitionSeen(D)} by the end of ${dname(D).slice(0, 6)}.` : ""} ${nb ? `NOAA-20/21 check: ${nb.holdover_contained_to_palisades.inside_scar_375m}.` : ""}
-        375 m pixels miss small and underground smolders, so no detection is not proof of no heat.</p></div>`;
+      <p class="copy m" style="margin:8px 0 0">${satLine}${D >= ignDay ? ` After the ignition: ${lachAfterIgnitionSeen(D)} by the end of ${dname(D).slice(0, 6)}.` : ""}
+        Satellites miss small or underground heat.</p></div>`;
 }
 
 // ---------- replay layer (Lachman + January 2025 perimeters) ----------
@@ -1534,14 +1545,14 @@ function renderCallout() {
   let l1, l2;
   if (p.case_study) {
     const ign = day(replay.ignition_utc.slice(0, 10));
-    l1 = e && e.status ? `${e.status} · C+${e.k}` : `PALISADES FIRE BURNING · C+${e ? e.k : "—"}`;
+    l1 = e && e.status ? `${e.status} · DAY ${e.k}` : `PALISADES FIRE BURNING · DAY ${e ? e.k : "—"}`;
     l2 = `${e ? `GUST ${fmt(e.gust, 1)} MPH <span>·</span> RH ${fmt(e.rh)}% <span>·</span> ` : ""}VIIRS ${lachHoldoverSeen(D)}`
        + (D >= ign ? `</div><div class="l3 a">VIIRS ${lachHoldoverSeen(D)} BEFORE IGNITION · ${lachAfterIgnitionSeen(D)} AFTER` : "");
   } else {
-    l1 = e ? `${e.status || "BURNING"} · C+${e.k}` : "NOT ON TODAY'S LIST";
+    l1 = e ? `${e.status || "BURNING"} · DAY ${e.k}` : "NOT ON TODAY'S LIST";
     l2 = e ? `GUST ${fmt(e.gust, 1)} MPH <span>·</span> RH ${fmt(e.rh)}% <span>·</span> VIIRS ${postContSeen(f, e, D)}` : `CONTAINED ${esc(p.cont_date)}`;
   }
-  const l3 = `${esc(p.inc_id)}${p.case_study ? ` · SCHEMATIC ${fmt(p.acres)} AC` : ""} · ${dname(D)} PT`;
+  const l3 = `${esc(shortId(p))}${p.case_study ? ` · SCHEMATIC ${fmt(p.acres)} AC` : ""} · ${dname(D)} PT`;
   const off = Math.round(Math.min(90, Math.max(30, scarPx(f) * .6))) + 12;
   L.marker(p.center, { interactive: false, keyboard: false, zIndexOffset: 1000,
     icon: L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="callout" data-off="${off}">
@@ -1642,7 +1653,7 @@ function renderTimeline() {
     const evs = replay.events.filter(e => e.time).map(e => ({ ...e, xp: x(localPos(e.time)) })).sort((p, q) => p.xp - q.xp);
     const lv = [base - 40 * K, base - 61 * K, base - 82 * K], boxes = [[], [], []], CH = 6.3 * K;
     evs.forEach(ev => {
-      const t = `${ev.label} · ${ev.time.slice(5, 10).replace("-", "/")} ${ev.time.slice(11, 16)} PT · ${utcHM(ev.time)} UTC`;
+      const t = `${ev.label} · ${ev.time.slice(5, 10).replace("-", "/")} ${ev.time.slice(11, 16)} PT`;
       const w = t.length * CH + 8, right = ev.xp > W * .6, x0 = right ? ev.xp - 10 - w : ev.xp + 10, x1 = x0 + w;
       const free = boxes.findIndex(b => !b.some(([a0, a1]) => x0 < a1 + 8 && x1 > a0 - 8));
       const L = free < 0 || lv[free] - 11 * K < 0 ? Math.min(1, boxes.length - 1) : free;
@@ -1867,9 +1878,10 @@ function renderResults() {
   const fv = R.firms_v2, raw = fv.raw, lk = fv.leakage_checked, v = R.validation_lr, rf = dr.red_flag_alone, km = meta.data_counts.origin_distance_m / 1000;
   const yr = (a) => a.length > 1 ? `${a[0]}–${a[a.length - 1]}` : `${a[0]}`;
   const ci = (m) => m.recall_95ci ? `${pct(m.recall_95ci[0])}–${pct(m.recall_95ci[1])}` : "—";
-  $("#ressub").textContent = `Trained on ${yr(y.train)} (${fmt(c.train.fires)} fires), cutoffs set on ${yr(y.val)}, then tested once on ${fmt(c.test.fires)} fires contained in ${yr(y.test)} that the model never saw. `
-    + `${c.test.positives} of them reignited: a new fire started within ${km} km of the scar 1–30 days after containment. Every number here is copied from results/ by src/09.`;
-  const first = meta.headline.split(/\.\s+(?=[A-Z])/)[0].replace(/\.?$/, ".");
+  $("#ressub").textContent = `Trained on ${yr(y.train)} (${fmt(c.train.fires)} fires), tuned on ${yr(y.val)}, then tested once on ${fmt(c.test.fires)} fires from ${yr(y.test)} it never saw, `
+    + `${c.test.positives} of which reignited (a new fire within ${km} km, 1–30 days after containment).`;
+  const first = `Caught ${lr.caught} of ${lr.positives} reignitions on fires it never saw, a median of ${fmt(lr.median_lead_days)} days early. `
+    + `Doing nothing catches ${R.test.contained_safe.caught}; random guessing about ${fmt(R.random_expected_caught, 1)}.`;
   $("#rgrid").innerHTML = `
     <div class="card span2 hero">
       <div class="bign">${lr.caught} of ${lr.positives}<small>caught</small></div>
@@ -1880,7 +1892,7 @@ function renderResults() {
       <div class="blegend"><span><i style="background:var(--ember-grad)"></i>Caught</span><span><i style="background:var(--hatch),rgba(255,255,255,.02);border:1px solid var(--line2)"></i>Missed</span>
         <span><i style="border-top:1px dashed var(--text);height:0;width:16px;border-radius:0"></i>Random flagging, same number of scars (p = ${R.p_value_vs_random})</span></div></div>
     <div class="card">
-      <div class="chd"><span class="t">Daily rule · top ${rule.top_n} × red flag</span><span class="s">TEST ${yr(y.test)}</span></div>
+      <div class="chd"><span class="t">Daily rule · top ${rule.top_n} × fire weather</span><span class="s">TEST ${yr(y.test)}</span></div>
       <div class="statbig">${sc.caught} / ${sc.positives}<small>crew sent before the new fire</small></div>
       <div class="kvl">
         <div><span>Recall · 95% interval</span><span>${pct(sc.recall)} · ${ci(sc)}</span></div>
@@ -1893,7 +1905,7 @@ function renderResults() {
       <div class="chd"><span class="t">Adding satellite heat (model v2) · leakage-checked</span><span class="s">EVALUATION ONLY</span></div>
       <div class="statbig">${lk.caught} / ${lk.positives}<small>caught, counting only heat seen before each new fire</small></div>
       <div class="kvl">
-        <div><span>v2 as first scored</span><span>${raw.caught} / ${raw.positives}</span></div>
+        <div><span>With satellite heat, before the leakage check</span><span>${raw.caught} / ${raw.positives}</span></div>
         <div><span>Catches lost when the new fire's own heat is removed</span><span>${raw.caught - lk.caught}</span></div>
         <div><span>Precision after the check</span><span>${pct(lk.precision, 1)}</span></div>
         <div><span>Test reignitions with heat in the scar before the new fire</span><span>${fv.with_detection_before_new_fire} of ${lk.positives}</span></div>
@@ -1902,9 +1914,9 @@ function renderResults() {
     <div class="card">
       <div class="chd"><span class="t">Honest limits</span><span class="s">READ BEFORE TRUSTING A FLAG</span></div>
       <ul class="limits">
-        <li><b>${pct(lr.precision, 1)}<small>precision</small></b><p><strong>Most flags are false alarms.</strong> About 1 in ${Math.round(1 / lr.precision)} flagged scars reignited (${fmt(lr.false_alarms_per_100_fires, 1)} false alarms per 100 fires). It ranks where to look first; it does not predict.</p></li>
+        <li><b>${pct(lr.precision, 1)}<small>precision</small></b><p><strong>Most flags are false alarms.</strong> About 1 in ${Math.round(1 / lr.precision)} flagged scars reignited (${fmt(lr.false_alarms_per_100_fires, 1)} false alarms per 100 fires). It ranks where to look first; it can't promise a scar will reignite.</p></li>
         <li><b>${v.caught} / ${v.positives}<small>in ${yr(y.val)}</small></b><p><strong>Validation was weaker than test.</strong> On the ${yr(y.val)} validation year it caught ${v.caught} of ${v.positives}, so the test result may be partly luck.</p></li>
-        <li><b>${fmt(rf.fires_flagged)} / ${fmt(rf.fires)}<small>red flag</small></b><p><strong>The red-flag check is loose.</strong> ${fmt(rf.fires_flagged)} of ${fmt(rf.fires)} test scars meet gust &gt; ${rule.red_flag_gust_mph_over} mph or humidity &lt; ${rule.red_flag_rh_pct_under}% at some point in their 30 days, so it filters little.</p></li>
+        <li><b>${fmt(rf.fires_flagged)} / ${fmt(rf.fires)}<small>fire weather</small></b><p><strong>The fire-weather check is loose.</strong> ${fmt(rf.fires_flagged)} of ${fmt(rf.fires)} test scars meet gust &gt; ${rule.red_flag_gust_mph_over} mph or humidity &lt; ${rule.red_flag_rh_pct_under}% at some point in their 30 days, so it filters little.</p></li>
         <li><b>${lr.positives}<small>reignitions</small></b><p><strong>Small numbers, wide intervals.</strong> With ${lr.positives} test reignitions, recall ${pct(lr.recall)} has a 95% interval of ${ci(lr)}.</p></li>
       </ul></div>`;
 }
@@ -1913,9 +1925,9 @@ function renderData() {
   const steps = [
     ["01", "Download", "CAL FIRE perimeters, NIFC origins, NASA FIRMS heat, Open-Meteo weather"],
     ["02–03", "Clean + join", `Fire perimeters ${d.frap_years[0]}–${d.frap_years[1]}; satellite heat inside each scar + 375 m`],
-    ["04", "Label", `A new fire starting within ${km} km of a scar, C+1 … C+30`],
+    ["04", "Label", `A new fire starting within ${km} km of a scar, days 1–30 after containment`],
     ["05–06", "Weather + features", "Size, burn days, season, place, nearby scars, gusts and humidity"],
-    ["07", "Model + daily rule", `Logistic regression on a time split; top ${N} × red flag each day`],
+    ["07", "Model + daily rule", `Logistic regression on a time split; top ${N} × fire weather each day`],
     ["08", "Case study", "Lachman → Palisades replay, never trained or tested on"],
     ["09", "This app", "Map layers, the ranked list and the results you see here"],
   ];
@@ -1924,7 +1936,7 @@ function renderData() {
   $("#dgrid").innerHTML = `
     <div class="card span2"><div class="chd"><span class="t">Pipeline · numbered scripts in src/, re-run with make</span><span class="s">ALL PUBLIC DATA</span></div>
       <div class="pipe">${steps.map(([n, h, t]) => `<div class="pstep"><div class="n">${n}</div><div class="h">${h}</div><div class="d">${esc(t)}</div></div>`).join("")}</div></div>
-    <div class="card"><div class="chd"><span class="t">Data sources</span><span class="s">COUNTS FROM results/ SUMMARIES</span></div>
+    <div class="card"><div class="chd"><span class="t">Data sources</span><span class="s">ALL PUBLIC, ALL FREE</span></div>
       <div class="srcs">
         ${src("CAL FIRE FRAP fire perimeters", `${fmt(d.frap_records)} records; kept fires ${d.frap_years[0]}–${d.frap_years[1]} with a containment date · ${esc(fresh("CAL FIRE"))}`, fmt(d.frap_fires_kept), "FIRES")}
         ${src("NIFC WFIGS incident locations", `California incidents, used for where each new fire started · downloaded ${esc(fresh("NIFC"))}`, fmt(d.wfigs_ca_incidents), "INCIDENTS")}
@@ -1997,8 +2009,9 @@ getJSON("data/meta.json", `load-${Date.now()}`)
       lyr.on("click", () => select(f));
       layers.set(f.properties.inc_id, lyr);
     }
-    $("#rulebox").innerHTML = `<b>SEND CREW</b> = TOP ${rule.top_n} TODAY <b>AND</b> RED FLAG IN NEXT ${rule.forecast_hours} H
-      (GUST &gt; ${rule.red_flag_gust_mph_over} MPH OR RH &lt; ${rule.red_flag_rh_pct_under}%) · <b>RECHECK</b> = TOP ${rule.top_n} ONLY · LISTED C+0…C+30`;
+    $("#rulebox").innerHTML = `<b>SEND CREW</b> = TOP ${rule.top_n} TODAY <b>AND</b> FIRE WEATHER IN NEXT ${rule.forecast_hours} H
+      (GUST &gt; ${rule.red_flag_gust_mph_over} MPH OR RH &lt; ${rule.red_flag_rh_pct_under}%) · <b>RECHECK</b> = TOP ${rule.top_n} ONLY · LISTED DAY 0…DAY 30
+      <br>Our fire-weather check, not an official NWS warning.`;
     const g = new Date(meta.generated_utc);
     const pt = g.toLocaleString("sv-SE", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
     $("#fresh").innerHTML = `FIRMS S-NPP THRU ${esc(det.archive_last_day)}<br>BUILT ${esc(pt)} PT`;

@@ -33,7 +33,7 @@ RULES FOR EDITING
 
 **How SI helps.** ZombieWatch is a two-step system:
 1. **Which scars are risky.** A logistic-regression model scores every newly contained California fire. We trained it on 2,233 fires (2014–2021) and tested it on 955 fires (2023–2025) that it never saw.
-2. **When to act.** Each day, a statewide ranking combines that score with the next 72 hours of wind and humidity. The top scars move to "Send crew" when red-flag weather is coming.
+2. **When to act.** Each day, a statewide ranking combines that score with the next 72 hours of wind and humidity. The top scars move to "Send crew" when fire weather is coming.
 
 A public dashboard shows the ranked list, why each scar scored high, NASA satellite heat detections, and a day-by-day replay of the Lachman → Palisades week.
 
@@ -69,7 +69,7 @@ LAFD's own conclusion was that the Lachman holdover was "undetectable" [refs 7, 
 
 ## 3. The Solution
 
-[FIGURE 1: architecture diagram — public data → labels → features → model → daily ranking + red-flag check → dashboard. File: submission/figures/architecture.png]
+[FIGURE 1: architecture diagram — public data → labels → features → model → daily ranking + fire-weather check → dashboard. File: submission/figures/architecture.png]
 
 ### 3.1 What's new
 
@@ -108,9 +108,9 @@ We found no tool that predicts **short-term (days-to-weeks) holdover reignition 
 
 We chose logistic regression over XGBoost because with few positive examples, a simpler model is less likely to memorize noise, and we can explain every weight. Alert cutoffs were set on 2022 data only, never on the test years.
 
-**Step 4 — The daily ranking and red-flag check.** Every day, each scar from its containment day to 30 days later goes on one statewide list, ranked by score.
-- **SEND CREW** = in today's top 5 **and** red-flag weather in the next 72 hours (gust > 40 mph or humidity < 15%).
-- **RECHECK** = top 5, no red flag.
+**Step 4 — The daily ranking and fire-weather check.** Every day, each scar from its containment day to 30 days later goes on one statewide list, ranked by score.
+- **SEND CREW** = in today's top 5 **and** fire weather in the next 72 hours (gust > 40 mph or humidity < 15%). This is our own fire-weather check, not an official NWS Red Flag Warning.
+- **RECHECK** = top 5, no fire weather.
 - **LOWER RISK — STILL VERIFY** = everything else.
 
 N = 5 stands for a realistic statewide daily recheck capacity. We fixed it before computing any results.
@@ -184,7 +184,7 @@ We split by **time**, never at random: we trained on 2014–2021, set cutoffs on
 **Limits we found and report:**
 - **Precision is low.** About 4% of flagged scars reignite. That's expected when only about 2% of scars reignite, but it means the ranking matters more than any single flag.
 - **Validation (2022) was weak.** The model caught 2 of 8. The intervals are wide, and more data would help.
-- **The red-flag check is loose.** 866 of 955 test scars meet "gust > 40 mph OR humidity < 15%" at some point in their 30 days. A stricter wind-AND-dryness rule is a next step.
+- **The fire-weather check is loose.** 866 of 955 test scars meet "gust > 40 mph OR humidity < 15%" at some point in their 30 days. A stricter wind-AND-dryness rule is a next step.
 - **Wind didn't help the containment-day score.** The 72 hours of weather right after containment don't predict a fire that comes back weeks later. That's why we made wind the timing layer instead.
 
 ### 5.3 The Lachman replay (never used in training or testing)
@@ -228,7 +228,7 @@ Lachman isn't in CAL FIRE's dataset, because it was too small. We found it in fe
 
 **With three more weeks:**
 - **A real daily model.** Score each scar every day using satellite heat seen *so far*. This is the leakage-free way to use FIRMS.
-- **Real forecasts and red-flag warnings.** Replace observed weather with archived NWS forecasts and official Red Flag Warnings, and test a stricter wind-AND-dryness rule.
+- **Real forecasts and official warnings.** Replace observed weather with archived NWS forecasts and official Red Flag Warnings, and test a stricter wind-AND-dryness rule.
 - **More data.** Add LANDFIRE fuel types (chaparral vs. grass vs. timber), terrain slope, and GOES satellite data every 10 minutes for faster heat detection.
 - **Better origins.** Use each new fire's first satellite detections as an origin when the incident record has none. This could recover up to 46 pairs we had to drop.
 
@@ -236,7 +236,7 @@ Lachman isn't in CAL FIRE's dataset, because it was too small. We found it in fe
 
 **To deploy it:** partner with a fire agency (CAL FIRE, LAFD) to:
 1. get the full incident list, including small fires like Lachman
-2. run ZombieWatch as a morning briefing during red-flag season
+2. run ZombieWatch as a morning briefing during fire-weather season
 3. compare its list with which scars crews actually recheck
 
 The pipeline already runs from public data with one command (`make all`). Hosting costs almost nothing, since the dashboard is a static page.

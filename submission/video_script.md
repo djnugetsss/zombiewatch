@@ -30,7 +30,7 @@ Here we're hand-checking one of our reignitions: where the new fire actually sta
 **VO ([NAME]):**
 "ZombieWatch answers two questions.
 First, *which* scars are risky. An SI model scores every newly contained fire using its size, how long it burned, the season, its location and nearby scars. It learned from fires we know came back.
-Second, *when* to act. Every morning, the top five scars statewide are checked against the next 72 hours of wind and humidity. Top five plus red-flag weather means Send crew.
+Second, *when* to act. Every morning, the top five scars statewide are checked against the next 72 hours of wind and humidity. Top five plus fire weather means Send crew.
 And every score comes with its reasons, in plain English, so a fire official can see *why*."
 **SCREEN:** Hover a satellite dot, then point to the "ADVISORY ONLY" line.
 "Satellite heat shows up when there is any, but the decision always stays with the fire agency."
