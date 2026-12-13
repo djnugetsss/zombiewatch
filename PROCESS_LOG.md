@@ -419,3 +419,19 @@ One entry per work session. This becomes the "Process & Learning" section (15 pt
   - Real Chrome: routing, drawer open/close, rail and sidebar collapse, popovers, table row → map, P mode, fonts loaded. No console errors.
 - **What we learned:** one page can't be a monitor, a report and a video set at once. Giving each job its own view made every screen calmer, and putting the results in `meta.json` means the app can't show a number the scripts didn't produce.
 - **Team Leader support:** 
+
+### 2026-12-12 — v3 polish: opening day, scar dots, satellite overview map
+- **Who:** Ansh (asked for the four changes), with Claude Code (made them in `dashboard/index.html` and `src/09_export_dashboard.py`, checked them and drafted this entry; see AI_DISCLOSURE.md)
+- **What we did:**
+  1. **Opening day chosen in code.** `09` now reads `results/daily_status.csv` and picks the 2023–2025 test-period day with the most Send-crew scars, the latest if several tie. It writes that day to `meta.json` (`default_day`). Overview, Live Map and Scars all open on it: **Sep 7 2025, 5 Send crew of 77 scars**. Five is the most any day can have (crew capacity N = 5), and 189 days reach it, so "latest if tied" is what decides.
+  2. **Scars as glowing dots when zoomed out.** On both maps a scar is drawn as a dot (about 10 px Send crew, 7 px Recheck, 5 px Lower risk, each with a soft glow) below zoom 9, or whenever it is under 16 px wide on screen. Zoomed in, it switches back to its outline. Before, most scars were too small to see at state zoom. Lachman keeps its schematic outline at every zoom. Dots have a larger invisible click target, and the legend shows both forms.
+  3. **Overview map** uses the same dimmed satellite imagery as the Live Map, with a soft edge vignette, and fits all of California.
+  4. **Lower-right Overview card.** The rule: if the "satellite detections, last 7 days" card is mostly zeros (4 or more of 7 days) on the opening day, the page shows "Scars by days since containment" (C+0…C+30, stacked by status) instead. The check runs in code. On Sep 7 2025 only 2 of the 7 days are zero (22 detections in all), so the satellite card stays. The histogram was tested by forcing it on in the test harness.
+- **Not changed:** the daily rule, scores, statuses, replay logic, P mode and the safety-strip text. Re-running 09 left `scars.geojson` and `detections.geojson` byte-identical; only `meta.json` gained `default_day`.
+- **What broke and how we fixed it:**
+  - In P mode at 1920×1080 the Case Study column ran past the bottom: the last lines of "What satellites saw" were hidden. This was already true in the last commit. The column now gets 64 px more width in P mode, and the map controls and title strip move over with it. At 1440×900 in P mode it still scrolls.
+  - The satellite Overview map showed faint straight lines: tile seams from fractional zoom. Dimming the whole tile pane once (not each tile) and using whole zoom levels removed them. Overlapping the tiles by 1 px made them brighter, so we dropped that.
+  - Headless Chrome froze CSS transitions, so P-mode screenshots showed the sidebar still 240 px wide. Turning transitions off in the test harness only gave the real 72 px layout.
+- **Checked:** headless screenshots at 1920×1080 of Overview, Live Map (zoomed out, zoomed in on a scar with the drawer), Scars, Case Study Jan 5–7, Results, Data, and P mode on Case Study and Overview: 0 console lines, every safety line visible. `node --check` passes.
+- **What we learned:** a 10-acre scar is under one pixel at state zoom. A minimum on-screen size is what makes the statewide map readable. Picking the opening day with a stated rule in the export script also means we can say why the app opens on the day it does.
+- **Team Leader support:** 

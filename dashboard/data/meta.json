@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-12T23:57:59+00:00",
+  "generated_utc": "2026-12-13T04:32:29+00:00",
   "mode": "DAILY LIST \u00b7 TOP 5 \u00d7 RED FLAG \u00b7 2023\u201325 EVAL",
   "period": [
     "2023-01-01",
@@ -303,5 +303,12 @@
       "test": 20
     },
     "origin_distance_m": 2000
+  },
+  "default_day": {
+    "day": "2025-09-07",
+    "send_crew": 5,
+    "scars_on_list": 77,
+    "days_tied": 189,
+    "why": "the 2023-2025 test-period day with the most Send-crew scars (the latest if tied)"
   }
 }

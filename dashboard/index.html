@@ -133,8 +133,12 @@
   /* Overview */
   .ovgrid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--gut); flex: 1 0 auto; min-height: 330px; }
   .mapcard { display: flex; flex-direction: column; }
-  #omap { flex: 1; min-height: 240px; border-radius: 9px; overflow: hidden; border: 1px solid var(--line); }
+  .omapwrap { flex: 1; min-height: 240px; position: relative; display: flex; }
+  #omap { flex: 1; border-radius: 9px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); }
+  .omapwrap::after { content: ""; position: absolute; inset: 1px; border-radius: 8px; z-index: 401; pointer-events: none;
+                     background: radial-gradient(ellipse 72% 68% at 50% 50%, rgba(11,12,14,0) 55%, rgba(11,12,14,.5) 100%); }
   #omap .leaflet-control-attribution { font-size: 10px; }
+  #omap .leaflet-tile-pane { filter: brightness(.7) saturate(.75) contrast(1.06); }   /* the same dimming as the Live Map, once for the whole pane */
   .crew { display: flex; flex-direction: column; }
   #crewlist { display: flex; flex-direction: column; flex: 1; }
   .crow { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 3px; align-items: center;
@@ -151,6 +155,8 @@
   .ovrow .card { height: 176px; display: flex; flex-direction: column; }
   .spark { width: 100%; flex: 1; min-height: 0; display: block; cursor: crosshair; }
   .sparkx { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--faint); margin-top: 6px; }
+  .lgk { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; }
+  .lgk i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
   .sparkcap { font: 12px var(--mono); color: var(--muted); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* Scars table */
@@ -284,7 +290,7 @@
   /* floating square map controls + layers menu */
   #ctrls { position: absolute; top: var(--g); right: var(--g); display: flex; flex-direction: column; gap: 6px; pointer-events: none; transition: right 180ms ease-out; }
   body.drawer-open[data-view="map"] #ctrls { right: calc(2 * var(--g) + var(--drawer-w)); }
-  #v-lachman #ctrls { right: calc(2 * var(--g) + var(--col-w)); top: calc(var(--g) + 92px); }
+  #v-lachman #ctrls { right: calc(2 * var(--g) + var(--col-w) + var(--col-x, 0px)); top: calc(var(--g) + 92px); }
   #ctrls button { pointer-events: auto; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--text);
                   background: var(--sheen), var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow);
                   font: 600 11px var(--ui); letter-spacing: .04em; transition: border-color 160ms ease-out, color 160ms ease-out; }
@@ -300,6 +306,9 @@
   body.drawer-open #legend { right: calc(2 * var(--g) + var(--drawer-w)); }
   #legend div.it { display: flex; align-items: center; gap: 9px; margin: 4px 0; white-space: nowrap; text-transform: uppercase; }
   #legend .sw { width: 16px; height: 10px; border: 2px solid; border-radius: 3px; flex-shrink: 0; }
+  #legend .dt { width: 12px; display: flex; justify-content: center; flex-shrink: 0; margin-right: -3px; }
+  #legend .dt i { display: block; border-radius: 50%; }
+  #legend div.it.note { color: var(--faint); font-size: 10.5px; margin-top: 6px; }
   .detsw { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin: 0 3px;
            background: radial-gradient(circle, #FFE9C4 0 28%, rgba(255,233,196,.3) 48%, transparent 72%); }
 
@@ -324,12 +333,12 @@
   #v-lachman #tlctl { gap: 14px; padding: 16px 18px; }
   #v-lachman #tlctl .steps button { padding: 9px 14px; font-size: 13px; border-radius: 9px; }
   #v-lachman #tlday { font-size: 16px; }
-  #casebar { left: var(--g); top: var(--g); padding: 14px 18px 15px; max-width: calc(100% - var(--col-w) - 3 * var(--g) - 56px); }
+  #casebar { left: var(--g); top: var(--g); padding: 14px 18px 15px; max-width: calc(100% - var(--col-w) - var(--col-x, 0px) - 3 * var(--g) - 56px); }
   #casebar .tag { display: inline-block; font: 600 11px var(--ui); letter-spacing: .1em; color: var(--ember); border: 1px solid rgba(255,106,43,.45);
                   background: rgba(255,106,43,.08); border-radius: 6px; padding: 3px 8px; }
   #casebar h1 { font: 500 26px/1.15 var(--display); margin: 9px 0 0; }
   #casebar .meta { font: 12px var(--mono); color: var(--muted); letter-spacing: .03em; margin-top: 6px; }
-  #casecol { right: var(--g); top: var(--g); bottom: calc(var(--tl-h) + 2 * var(--g)); width: var(--col-w); overflow-y: auto; padding: 4px 0;
+  #casecol { right: var(--g); top: var(--g); bottom: calc(var(--tl-h) + 2 * var(--g)); width: calc(var(--col-w) + var(--col-x, 0px)); overflow-y: auto; padding: 4px 0;
              scrollbar-width: thin; scrollbar-color: #2A2D33 transparent; }
   .csec { padding: 16px 20px; border-bottom: 1px solid var(--line); }
   .csec:last-child { border-bottom: 0; }
@@ -465,6 +474,7 @@
   /* presentation mode (press P): sidebar collapsed, the view's content at 125%, search and filters hidden; map and safety strip not scaled */
   body.pres .view { zoom: 1.25; }
   body.pres .filters, body.pres #search { display: none; }
+  body.pres { --col-x: 64px; }   /* Case Study column: zoomed text needs the width, or the column scrolls in the video */
   body.pres #ctrls button[data-c="pres"] { color: var(--ember); border-color: rgba(255,106,43,.55); }
 
   /* laptops */
@@ -520,7 +530,7 @@
       <div class="kpi card"><div class="label">VIIRS detections · 24H</div><div class="v" id="nDet">—</div><div class="cap" id="capDet">—</div></div>
     </section>
     <div class="ovgrid">
-      <div class="card mapcard"><div class="chd"><span class="t">Statewide · scars on today's list</span><span class="s" id="omapcap"></span></div><div id="omap"></div></div>
+      <div class="card mapcard"><div class="chd"><span class="t">Statewide · scars on today's list</span><span class="s" id="omapcap"></span></div><div class="omapwrap"><div id="omap"></div></div></div>
       <div class="card crew"><div class="chd"><span class="t">Today's crew list</span><span class="s" id="crewcap"></span></div>
         <div id="crewlist"></div>
         <div class="cardfoot"><span id="crewnote"></span><a href="#scars">Full ranked table →</a></div></div>
@@ -529,7 +539,7 @@
       <div class="card"><div class="chd"><span class="t">Send-crew scars per day</span><span class="s" id="sparkcap0"></span></div>
         <svg class="spark" id="spark" preserveAspectRatio="none" aria-label="Send-crew scars per day"></svg>
         <div class="sparkcap" id="sparkcap"></div></div>
-      <div class="card"><div class="chd"><span class="t">Satellite detections, last 7 days</span><span class="s">S-NPP · LISTED SCARS +375 M</span></div>
+      <div class="card"><div class="chd"><span class="t" id="det7t">Satellite detections, last 7 days</span><span class="s" id="det7s">S-NPP · LISTED SCARS +375 M</span></div>
         <svg class="spark" id="det7" preserveAspectRatio="none" aria-label="Satellite detections in listed scars, last 7 days"></svg>
         <div class="sparkcap" id="det7cap"></div></div>
     </div>
@@ -556,12 +566,13 @@
     </aside>
     <div id="legend" class="panel fl" aria-label="Map legend">
       <div class="label" style="margin-bottom:5px">Legend</div>
-      <div class="it"><span class="sw" style="border-color:var(--send);background:rgba(255,77,46,.18);box-shadow:0 0 8px rgba(255,106,43,.55)"></span>SEND CREW</div>
-      <div class="it"><span class="sw" style="border-color:var(--recheck);background:rgba(242,178,51,.12)"></span>RECHECK</div>
-      <div class="it"><span class="sw" style="border-color:var(--lower);background:rgba(138,148,163,.12)"></span>LOWER RISK — STILL VERIFY</div>
-      <div class="it"><span class="sw" style="border-color:var(--text);border-radius:50%;width:12px;height:12px;margin:0 2px"></span>SCHEMATIC OUTLINE (LACHMAN)</div>
-      <div class="it"><span class="sw" style="border-color:var(--text);border-style:dashed;border-width:1px"></span>FINAL PERIMETER · 2025 FIRES</div>
-      <div class="it"><span class="detsw"></span><span id="detlegend">VIIRS DETECTION · S-NPP · LAST 7 D</span></div>
+      <div class="it"><span class="dt"><i style="width:10px;height:10px;background:var(--send);box-shadow:0 0 0 4px rgba(255,77,46,.2),0 0 10px rgba(255,106,43,.6)"></i></span><span class="sw" style="border-color:var(--send);background:rgba(255,77,46,.18);box-shadow:0 0 8px rgba(255,106,43,.55)"></span>SEND CREW</div>
+      <div class="it"><span class="dt"><i style="width:7px;height:7px;background:var(--recheck);box-shadow:0 0 0 3px rgba(242,178,51,.16)"></i></span><span class="sw" style="border-color:var(--recheck);background:rgba(242,178,51,.12)"></span>RECHECK</div>
+      <div class="it"><span class="dt"><i style="width:5px;height:5px;background:var(--lower);box-shadow:0 0 0 2px rgba(138,148,163,.14)"></i></span><span class="sw" style="border-color:var(--lower);background:rgba(138,148,163,.12)"></span>LOWER RISK — STILL VERIFY</div>
+      <div class="it note">DOT ZOOMED OUT · OUTLINE ZOOMED IN</div>
+      <div class="it"><span class="dt"></span><span class="sw" style="border-color:var(--text);border-radius:50%;width:12px;height:12px;margin:0 2px"></span>SCHEMATIC OUTLINE (LACHMAN)</div>
+      <div class="it"><span class="dt"></span><span class="sw" style="border-color:var(--text);border-style:dashed;border-width:1px"></span>FINAL PERIMETER · 2025 FIRES</div>
+      <div class="it"><span class="dt"></span><span class="detsw"></span><span id="detlegend">VIIRS DETECTION · S-NPP · LAST 7 D</span></div>
     </div>
     <!-- #ctrls and #bottom are moved here or into Case Study by the router -->
   </section>
@@ -754,6 +765,7 @@ for (let lat = 32; lat <= 43; lat++) L.polyline([[lat, -125], [lat, -113]], { co
 for (let lon = -125; lon <= -113; lon++) L.polyline([[32, lon], [43, lon]], { color: "#E6E8EB", weight: 0.5, opacity: .06, interactive: false }).addTo(grid);
 const haloLayer = L.layerGroup().addTo(map);   // soft ember glow under SEND CREW scars
 const scarLayer = L.layerGroup().addTo(map);
+const dotLayer = L.layerGroup().addTo(map);    // scars too small to read as outlines: glowing dots
 const eventLayer = L.layerGroup().addTo(map);
 const pulses = L.layerGroup().addTo(map);
 const detLayer = L.layerGroup().addTo(map);
@@ -816,6 +828,47 @@ function styleFor(f, e, isSel) {
            fillColor: s.color, fillOpacity: isSel ? s.fill + .1 : s.fill };
 }
 
+// Scars as glowing dots while they are too small on screen to read as outlines: always below OUTLINE_ZOOM, and above it
+// for any scar still narrower than OUTLINE_MIN_PX. Zoomed in, they switch to outlines. Dot size follows the status.
+const OUTLINE_ZOOM = 9, OUTLINE_MIN_PX = 16;
+const DOT = { "SEND CREW": { r: 5, glow: [[15, .1], [9, .2]] }, "RECHECK": { r: 3.5, glow: [[8, .16]] },
+              "LOWER RISK": { r: 2.5, glow: [[5, .14]] } };
+const DOT_NONE = { r: 2.5, glow: [] };
+const DOT_ORDER = { "LOWER RISK": 1, "RECHECK": 2, "SEND CREW": 3 };
+function asDot(f, m = map) {
+  if (f.properties.case_study) return false;   // Lachman keeps its schematic outline at every zoom
+  return m.getZoom() < OUTLINE_ZOOM || scarPx(f, m) < OUTLINE_MIN_PX;
+}
+function scarTip(f) {
+  const e = entry(f);
+  return `${f.properties.inc_id} · ${e ? (e.status ? `#${e.rank} · ${e.status}` : "BURNING") : "NOT ON LIST"} · ${f.properties.score.toFixed(1)}`;
+}
+// Draws one dot (glow, optional selection ring, core) and returns a larger invisible hit target for hover and click.
+function addDot(group, f, e, isSel) {
+  const s = S(e && e.status), d = (e && DOT[e.status]) || DOT_NONE, ll = f.properties.center;
+  for (const [r, op] of d.glow) L.circleMarker(ll, { radius: r, stroke: false, fillColor: s.color, fillOpacity: op, interactive: false }).addTo(group);
+  if (isSel) L.circleMarker(ll, { radius: d.r + 4, color: TXT, weight: 1.5, opacity: .9, fill: false, interactive: false }).addTo(group);
+  L.circleMarker(ll, { radius: d.r, color: "#0B0C0E", weight: 1, fillColor: s.color, fillOpacity: 1, interactive: false }).addTo(group);
+  return L.circleMarker(ll, { radius: Math.max(9, d.r + 4), stroke: false, fillOpacity: 0 }).addTo(group);
+}
+// The day's scars on the Live Map / Case Study map: outlines where they read, dots where they do not.
+function renderScars(shown) {
+  scarLayer.clearLayers(); dotLayer.clearLayers();
+  const D = curDay(), items = [...shown];
+  if (selected && !shown.some(([f]) => f === selected)) items.push([selected, entry(selected, D)]);
+  const dots = [];
+  for (const [f, e] of items) {
+    if (asDot(f)) { dots.push([f, e]); continue; }
+    const lyr = layers.get(f.properties.inc_id);
+    lyr.setStyle(styleFor(f, e, selected === f)); scarLayer.addLayer(lyr);
+  }
+  if (selected && scarLayer.hasLayer(layers.get(selected.properties.inc_id))) layers.get(selected.properties.inc_id).bringToFront();
+  dots.sort((a, b) => (a[0] === selected) - (b[0] === selected) || (DOT_ORDER[a[1] && a[1].status] || 0) - (DOT_ORDER[b[1] && b[1].status] || 0));
+  for (const [f, e] of dots)
+    addDot(dotLayer, f, e, selected === f).bindTooltip(() => scarTip(f), { className: "zw", direction: "top", offset: [0, -6] })
+      .on("click", () => select(f));
+}
+
 // KPI numbers count up once, on the first render after the data loads.
 let kpiCounted = false;
 function setKPI(id, v) {
@@ -856,17 +909,7 @@ function render() {
   $("#capDet").textContent = mode === "replay" ? "S-NPP · REPLAY AREA" : "S-NPP · LISTED SCARS +375 M";
 
   const shown = list;   // the map always shows the whole list; status filters live on the Scars table
-  scarLayer.clearLayers();
-  const shownSet = new Set();
-  for (const [f, e] of shown) {
-    const lyr = layers.get(f.properties.inc_id);
-    lyr.setStyle(styleFor(f, e, selected === f)); scarLayer.addLayer(lyr); shownSet.add(f);
-  }
-  if (selected && !shownSet.has(selected)) {
-    const lyr = layers.get(selected.properties.inc_id);
-    lyr.setStyle(styleFor(selected, entry(selected, D), true)); scarLayer.addLayer(lyr);
-  }
-  if (selected) layers.get(selected.properties.inc_id).bringToFront();
+  renderScars(shown);
   renderHalos(shown);
   renderPulses(shown);
   renderDetections(D, shown);
@@ -880,12 +923,12 @@ function render() {
   if (isMapView()) { renderCallout(); renderTimeline(); } else calloutLayer.clearLayers();
 }
 
-// Soft ember glow under every SEND CREW scar (a wide, faint outline drawn below the scar).
+// Soft ember glow under every SEND CREW scar drawn as an outline (a wide, faint outline below it; dots carry their own glow).
 const halos = new Map();
 function renderHalos(shown) {
   haloLayer.clearLayers();
   for (const [f, e] of shown) {
-    if (e.status !== "SEND CREW") continue;
+    if (e.status !== "SEND CREW" || asDot(f)) continue;
     let h = halos.get(f.properties.inc_id);
     if (!h) { h = L.geoJSON(f, { interactive: false, style: { color: EMBER, weight: 9, opacity: .22, fill: false } }); halos.set(f.properties.inc_id, h); }
     haloLayer.addLayer(h);
@@ -911,11 +954,12 @@ function renderPulses(shown = lastShown) {
   }
 }
 map.on("moveend", () => renderPulses());
+map.on("zoomend", () => { if (meta && isMapView()) { renderScars(lastShown); renderHalos(lastShown); } });   // dots <-> outlines
 map.on("zoomend", () => { if (lach && isMapView()) { if (mode === "replay") renderReplayLayer(); renderCallout(); } });   // sizes follow the zoom
 // A scar's width on screen at the current zoom, in pixels.
-function scarPx(f) {
+function scarPx(f, m = map) {
   const bb = layers.get(f.properties.inc_id).getBounds();
-  return Math.abs(map.latLngToContainerPoint(bb.getNorthEast()).x - map.latLngToContainerPoint(bb.getSouthWest()).x);
+  return Math.abs(m.latLngToContainerPoint(bb.getNorthEast()).x - m.latLngToContainerPoint(bb.getSouthWest()).x);
 }
 
 // ---------- satellite detections: small points with a faint glow, newest brightest ----------
@@ -1037,24 +1081,22 @@ let omap = null, omapLayer = null;
 function ensureOmap() {
   if (!omap) {
     omap = L.map("omap", { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false,
-                           boxZoom: false, keyboard: false, touchZoom: false, zoomSnap: .25, preferCanvas: true });
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-      maxZoom: 16, attribution: "Tiles &copy; Esri — Esri, HERE, Garmin, &copy; OpenStreetMap contributors" }).addTo(omap);
+                           boxZoom: false, keyboard: false, touchZoom: false, zoomSnap: 1, preferCanvas: true });   // whole zooms: scaled tiles show seams
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 18,
+      attribution: "Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community" }).addTo(omap);
     omapLayer = L.layerGroup().addTo(omap);
   }
   omap.invalidateSize({ pan: false });
-  omap.fitBounds(CA_BOUNDS, { padding: [10, 10], animate: false });
+  omap.fitBounds(CA_BOUNDS, { padding: [12, 12], animate: false });
 }
 function renderOmap(list) {
   if (!omap) return;
   omapLayer.clearLayers();
-  const order = { "LOWER RISK": 0, "RECHECK": 1, "SEND CREW": 2 };
-  for (const [f, e] of [...list].sort((a, b) => order[a[1].status] - order[b[1].status])) {
-    const s = S(e.status), send = e.status === "SEND CREW", low = e.status === "LOWER RISK";
-    const ll = f.properties.center;
-    L.circleMarker(ll, { radius: send ? 16 : low ? 7 : 12, stroke: false, fillColor: s.color, fillOpacity: send ? .2 : low ? .1 : .16, interactive: false }).addTo(omapLayer);
-    L.circleMarker(ll, { radius: send ? 5.5 : low ? 3 : 4.5, color: "#0B0C0E", weight: 1, fillColor: s.color, fillOpacity: low ? .75 : 1 })
-      .bindTooltip(`${f.properties.inc_id} · #${e.rank} · ${e.status}`, { className: "zw", direction: "top" })
+  for (const [f, e] of [...list].sort((a, b) => DOT_ORDER[a[1].status] - DOT_ORDER[b[1].status])) {
+    if (asDot(f, omap)) addDot(omapLayer, f, e, false).bindTooltip(`${f.properties.inc_id} · #${e.rank} · ${e.status}`, { className: "zw", direction: "top", offset: [0, -6] })
+      .on("click", () => openInMap(f));
+    else L.geoJSON(f, { style: styleFor(f, e, false) }).bindTooltip(`${f.properties.inc_id} · #${e.rank} · ${e.status}`, { className: "zw", sticky: true, direction: "top" })
       .on("click", () => openInMap(f)).addTo(omapLayer);
   }
 }
@@ -1077,8 +1119,61 @@ function renderOverview(list, D, n) {
   $("#crewnote").textContent = `TOP ${N} = ASSUMED DAILY RECHECK CAPACITY`;
   renderOmap(list);
   renderSpark(D);
-  renderDet7(D);
+  if (ovCard === "age") renderAge(list); else renderDet7(D);
 }
+let ovCard = "det7";
+function setOvCard() {
+  if (ovCard !== "age") return;
+  $("#det7t").textContent = "Scars by days since containment";
+  $("#det7s").innerHTML = ["SEND CREW", "RECHECK", "LOWER RISK"].map(k =>
+    `<span class="lgk"><i style="background:${STATUS[k].color}"></i>${k}</span>`).join("");
+  $("#det7").setAttribute("aria-label", "Scars on the day's list by days since containment, C+0 to C+30, stacked by status");
+}
+// Scars on day D's list by days since containment (C+0 ... C+30), stacked by status. Hover reads a bar.
+let ageBins = [];
+function renderAge(list) {
+  const svg = $("#det7"), W = Math.max(300, svg.clientWidth || 600), H = Math.max(80, svg.clientHeight || 100), K = 31;
+  ageBins = Array.from({ length: K }, () => ({ "SEND CREW": 0, "RECHECK": 0, "LOWER RISK": 0, n: 0 }));
+  for (const [, e] of list) if (e.status && e.k >= 0 && e.k < K) { ageBins[e.k][e.status]++; ageBins[e.k].n++; }
+  const mx = Math.max(1, ...ageBins.map(b => b.n)), top = 16, base = H - 16, bw = W / K, w = Math.max(3, bw - 3);
+  const y = v => (base - top) * v / mx;
+  let s = "";
+  for (const v of [mx]) s += `<line x1="0" x2="${W}" y1="${base - y(v)}" y2="${base - y(v)}" stroke="${HAIR}" stroke-dasharray="2 3"/>`
+    + `<text x="0" y="${base - y(v) - 4}" font-family="${MONO}" font-size="10.5" fill="${FAINT}">${v} MAX</text>`;
+  ageBins.forEach((b, k) => {
+    const x = k * bw + (bw - w) / 2;
+    let y0 = base;
+    for (const st of ["LOWER RISK", "RECHECK", "SEND CREW"]) {
+      if (!b[st]) continue;
+      const h = y(b[st]), gap = y0 < base ? 1.5 : 0;
+      s += `<rect x="${x.toFixed(1)}" y="${(y0 - h).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, h - gap).toFixed(1)}" rx="1.5" fill="${STATUS[st].color}"${st === "LOWER RISK" ? ' opacity=".7"' : ""}/>`;
+      y0 -= h;
+    }
+    s += `<rect class="hit" data-k="${k}" x="${(k * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}" fill="transparent"><title>C+${k}: ${b.n} scar${b.n === 1 ? "" : "s"}</title></rect>`;
+  });
+  s += `<line x1="0" x2="${W}" y1="${base + .5}" y2="${base + .5}" stroke="${HAIR}"/>`;
+  for (const k of [0, 7, 14, 21, 30]) s += `<text x="${(k * bw + bw / 2).toFixed(1)}" y="${H - 2}" text-anchor="${k === 0 ? "start" : k === 30 ? "end" : "middle"}" font-family="${MONO}" font-size="11" fill="${FAINT}">C+${k}</text>`;
+  s += `<rect class="hl" x="-100" y="0" width="${bw.toFixed(1)}" height="${base}" fill="rgba(255,255,255,.05)" pointer-events="none"/>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.innerHTML = s;
+  const n = list.length, ks = list.map(([, e]) => e.k).sort((a, b) => a - b), med = n ? ks[Math.floor((n - 1) / 2)] : 0;
+  const cap = n ? `${n} SCARS ON THE LIST · MEDIAN C+${med} · LISTED UNTIL C+30` : "NO SCARS ON THE LIST";
+  $("#det7cap").textContent = cap; $("#det7cap").dataset.base = cap;
+}
+$("#det7").addEventListener("mousemove", ev => {
+  if (ovCard !== "age") return;
+  const h = ev.target instanceof Element && ev.target.closest(".hit"), hl = ev.currentTarget.querySelector(".hl");
+  if (!h || !hl) return;
+  const k = +h.dataset.k, b = ageBins[k];
+  hl.setAttribute("x", h.getAttribute("x"));
+  $("#det7cap").textContent = `C+${k} · ${b.n} SCAR${b.n === 1 ? "" : "S"} · ${b["SEND CREW"]} SEND CREW · ${b["RECHECK"]} RECHECK · ${b["LOWER RISK"]} LOWER RISK`;
+});
+$("#det7").addEventListener("mouseleave", ev => {
+  if (ovCard !== "age") return;
+  const hl = ev.currentTarget.querySelector(".hl"); if (hl) hl.setAttribute("x", -100);
+  $("#det7cap").textContent = $("#det7cap").dataset.base || "";
+});
 // Send-crew scars per day over the whole period, with today marked. Hover reads a day; click goes there.
 function renderSpark(D) {
   const svg = $("#spark"), W = 600, H = 100, N = rule.top_n, nd = P1 - P0 + 1;
@@ -1683,7 +1778,7 @@ $("#play").addEventListener("click", () => {
 function afterResize(wait = 0) {
   setTimeout(() => {
     map.invalidateSize({ pan: false });
-    if (omap && view === "overview") { omap.invalidateSize({ pan: false }); omap.fitBounds(CA_BOUNDS, { padding: [10, 10], animate: false }); }
+    if (omap && view === "overview") { omap.invalidateSize({ pan: false }); omap.fitBounds(CA_BOUNDS, { padding: [12, 12], animate: false }); }
     syncLayout();
     if (meta && isMapView()) { renderTimeline(); renderCallout(); }
   }, wait);
@@ -1877,8 +1972,7 @@ Promise.all(["data/scars.geojson", "data/meta.json", "data/lachman_replay.geojso
     }
     for (const f of [lach, ...scars]) {
       const lyr = L.geoJSON(f, { style: styleFor(f, null, false) });
-      lyr.bindTooltip(() => { const e = entry(f); return `${f.properties.inc_id} · ${e ? (e.status ? `#${e.rank} · ${e.status}` : "BURNING") : "NOT ON LIST"} · ${f.properties.score.toFixed(1)}`; },
-                      { className: "zw", sticky: true, direction: "top" });
+      lyr.bindTooltip(() => scarTip(f), { className: "zw", sticky: true, direction: "top" });
       lyr.on("click", () => select(f));
       layers.set(f.properties.inc_id, lyr);
     }
@@ -1887,10 +1981,14 @@ Promise.all(["data/scars.geojson", "data/meta.json", "data/lachman_replay.geojso
     const g = new Date(meta.generated_utc);
     const pt = g.toLocaleString("sv-SE", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
     $("#fresh").innerHTML = `FIRMS S-NPP THRU ${esc(det.archive_last_day)}<br>BUILT ${esc(pt)} PT`;
-    // open on the last containment day in the export: after it no new scars join the list (fires contained after the
-    // labeling cutoff are not exported), so later days show incomplete lists
-    opsDay = Math.min(P1, Math.max(...scars.map(f => f.properties.d0)));
+    // open on the test-period day with the most Send-crew scars (latest if tied), chosen by 09 from results/daily_status.csv
+    opsDay = Math.max(P0, Math.min(P1, day(m.default_day.day)));
     mode = "ops";
+    // the lower-right Overview card: satellite detections over the last 7 days, unless that is mostly zeros on the
+    // opening day; then scars by days since containment (C+0 ... C+30) on the day's list
+    const z7 = Array.from({ length: 7 }, (_, i) => opsDay - 6 + i).filter(d => d < P0 || detCount(d, onList(d)) === 0).length;
+    ovCard = z7 >= 4 ? "age" : "det7";
+    setOvCard();
     renderResults();
     renderData();
     showView(hashView());

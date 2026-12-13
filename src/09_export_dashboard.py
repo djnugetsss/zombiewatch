@@ -28,7 +28,10 @@ What it does, in plain English:
       results/metrics.json, data sources and freshness, plus everything the
       Model & Results view shows ("results": baselines, validation, the
       FIRMS v2 leakage check) and the Data & Safety view's record counts
-      ("data_counts", from the perimeter, detection and label summaries).
+      ("data_counts", from the perimeter, detection and label summaries),
+      and the day the dashboard opens on ("default_day"): the test-period
+      day with the most SEND CREW scars in results/daily_status.csv (the
+      latest such day if several tie).
       The page shows these numbers; it never types its own.
   The Lachman replay layer is written by step 8, not here.
 
@@ -130,6 +133,17 @@ def data_counts(snpp, wfigs_note, feat):
                         **{k.split()[0]: v[dist] for k, v in lab["positives_by_split"].items()}},
         "origin_distance_m": lab["definition"]["origin_distance_m_primary"],
     }
+
+
+def default_day(daily, first_day, last_day):
+    """The day the dashboard opens on: the test-period day with the most SEND CREW scars (latest if tied)."""
+    d = daily[(daily["day"] >= first_day) & (daily["day"] <= last_day)]
+    per_day = d[d["status"] == "SEND CREW"].groupby("day").size()
+    top = int(per_day.max())
+    best = max(per_day[per_day == top].index)
+    return {"day": best, "send_crew": top, "scars_on_list": int((d["day"] == best).sum()),
+            "days_tied": int((per_day == top).sum()),
+            "why": "the 2023-2025 test-period day with the most Send-crew scars (the latest if tied)"}
 
 
 def main():
@@ -234,6 +248,8 @@ def main():
         "results": results_block(metrics),
         # Data & Safety view: how much of each source the pipeline used
         "data_counts": data_counts(snpp, wfigs_note, feat),
+        # the day the dashboard opens on, chosen from results/daily_status.csv
+        "default_day": default_day(daily, first_day.strftime("%Y-%m-%d"), f"{max(cfg.TEST_YEARS)}-12-31"),
     }
     OUT_META.write_text(json.dumps(meta, indent=2))
 
@@ -244,6 +260,9 @@ def main():
           "scar-days: " + ", ".join(f"{inv[k]} {v:,}" for k, v in codes.value_counts().items()))
     print(f"  detections: {meta['firms']['scar_points']} points on {det['fire_id'].nunique()} scars (C+0..C+30), "
           f"{meta['firms']['replay_points']} in the Jan 1-8 2025 replay box")
+    dd = meta["default_day"]
+    print(f"  dashboard opens on {dd['day']}: {dd['send_crew']} SEND CREW of {dd['scars_on_list']} scars on the list "
+          f"({dd['days_tied']} days tie at {dd['send_crew']}; latest chosen)")
     for p in [OUT_SCARS, OUT_DET, OUT_META]:
         print(f"  wrote {p.relative_to(cfg.ROOT)} ({p.stat().st_size / 1e6:.2f} MB)")
 
